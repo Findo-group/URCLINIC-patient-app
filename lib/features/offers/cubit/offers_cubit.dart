@@ -81,13 +81,22 @@ class OffersState extends Equatable {
   final List<String> specialtyOptions;
   final List<String> serviceOptions;
 
+  /// Percent offers come before amount offers; each group goes by its
+  /// discount (BACKEND: "الأعلى خصم" / "الأقل خصم").
+  static int _byDiscount(Offer a, Offer b, {required bool descending}) {
+    if (a.isAmount != b.isAmount) return a.isAmount ? 1 : -1;
+    return descending
+        ? b.discount.compareTo(a.discount)
+        : a.discount.compareTo(b.discount);
+  }
+
   List<Offer> get offers {
     final list = source.where(filter.matches).toList();
     switch (sort) {
       case OffersSort.highest:
-        list.sort((a, b) => b.percent.compareTo(a.percent));
+        list.sort((a, b) => _byDiscount(a, b, descending: true));
       case OffersSort.lowest:
-        list.sort((a, b) => a.percent.compareTo(b.percent));
+        list.sort((a, b) => _byDiscount(a, b, descending: false));
       case OffersSort.soonest:
         list.sort((a, b) => a.endDate.compareTo(b.endDate));
     }

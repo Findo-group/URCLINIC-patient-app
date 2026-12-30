@@ -24,9 +24,11 @@ import 'data/repositories/appointment_repository.dart';
 import 'data/repositories/clinic_repository.dart';
 import 'data/repositories/api_notification_repository.dart';
 import 'data/repositories/notification_repository.dart';
+import 'data/repositories/app_settings_repository.dart';
 import 'data/repositories/profile_repository.dart';
 
 import 'data/datasources/auth_remote_datasource.dart';
+import 'data/datasources/social_auth_datasource.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'features/auth/cubit/auth_session_cubit.dart';
 import 'features/home/cubit/home_cubit.dart';
@@ -56,10 +58,14 @@ class UrclinicPatientApp extends StatelessWidget {
           create: (context) =>
               AuthRemoteDataSource(context.read<ApiClient>().dio),
         ),
+        RepositoryProvider<SocialAuthDataSource>(
+          create: (_) => SocialAuthDataSource(),
+        ),
         RepositoryProvider<AuthRepository>(
           create: (context) => AuthRepositoryImpl(
             context.read<AuthRemoteDataSource>(),
             context.read<TokenStorage>(),
+            context.read<SocialAuthDataSource>(),
           ),
         ),
         RepositoryProvider<HomeRepository>(
@@ -84,6 +90,10 @@ class UrclinicPatientApp extends StatelessWidget {
               ApiMedicalRepository(context.read<ApiClient>().dio),
         ),
         RepositoryProvider<ReportPicker>(create: (_) => DeviceReportPicker()),
+        RepositoryProvider<AppSettingsRepository>(
+          create: (context) =>
+              ApiAppSettingsRepository(context.read<ApiClient>().dio),
+        ),
         RepositoryProvider<ProfileRepository>(
           create: (context) =>
               ApiProfileRepository(context.read<ApiClient>().dio),
@@ -102,8 +112,10 @@ class UrclinicPatientApp extends StatelessWidget {
           ),
           // App level: the splash loads both once after sign-in.
           BlocProvider<ProfileCubit>(
-            create: (context) =>
-                ProfileCubit(context.read<ProfileRepository>()),
+            create: (context) => ProfileCubit(
+              context.read<ProfileRepository>(),
+              settings: context.read<AppSettingsRepository>(),
+            ),
           ),
           BlocProvider<HomeCubit>(
             create: (context) => HomeCubit(

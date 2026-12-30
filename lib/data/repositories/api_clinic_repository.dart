@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/clinic.dart';
 import '../models/doctor.dart';
 import '../models/insurance_company.dart';
+import '../models/map_branch.dart';
 import '../models/home_feed.dart';
 import '../models/offer.dart';
 import '../models/search_branch.dart';
@@ -42,6 +43,67 @@ class ApiClinicRepository extends MockClinicRepository {
   }
 
   String get _base => _dio.options.baseUrl;
+
+  // GET /areas as sent (governorates with their areas, both languages).
+  List<Map<String, dynamic>>? _areas;
+
+  Future<List<Map<String, dynamic>>> _loadAreas() async =>
+      _areas ??= ((await _dio.get<List<dynamic>>('/areas')).data ?? const [])
+          .cast<Map<String, dynamic>>();
+
+  /// Area id -> name in [lang], from the areas already loaded (empty before).
+  Map<int, String> _areaNames(String lang) => {
+    for (final governorate in _areas ?? const <Map<String, dynamic>>[])
+      for (final area
+          in (governorate['areas'] as List? ?? const []).cast<Map>())
+        if (area['id'] is int && serverText(area['name'], lang).isNotEmpty)
+          area['id'] as int: serverText(area['name'], lang),
+  };
+
+  /// GET /map: every published branch with its place. The names come in both
+  /// languages; the area name is added when the areas could be loaded.
+  @override
+  Future<List<MapBranch>> mapBranches(String lang) async {
+    final r = await _dio.get<List<dynamic>>('/map');
+    try {
+      await _loadAreas();
+    } on DioException {
+      // Only the area line of the card is lost.
+    }
+    final areas = _areaNames(lang);
+    return [
+      for (final m in (r.data ?? const []).cast<Map<String, dynamic>>())
+        _mapBranch(m, lang, areas),
+    ];
+  }
+
+  static MapBranch _mapBranch(
+    Map<String, dynamic> m,
+    String lang,
+    Map<int, String> areas,
+  ) {
+    final clinic = serverText(m['clinicName'], lang);
+    final branch = serverText(m['branchName'], lang);
+    final coordinates = m['coordinates'] as Map<String, dynamic>?;
+    final url = m['mapsUrl'] as String? ?? '';
+    return MapBranch(
+      id: '${m['id']}',
+      label: branch.isEmpty ? clinic : '$clinic – $branch',
+      area: areas[m['areaId']],
+      mapsUrl: url.isEmpty ? null : url,
+      latitude: (coordinates?['latitude'] as num?)?.toDouble(),
+      longitude: (coordinates?['longitude'] as num?)?.toDouble(),
+    );
+  }
+
+  @override
+  Future<String?> areaName(String clinicId, String lang) async {
+    if (!_isServerId(clinicId)) return super.areaName(clinicId, lang);
+    final areaId = ((await _branch(clinicId))['profile'] as Map?)?['areaId'];
+    if (areaId is! int) return null;
+    await _loadAreas();
+    return _areaNames(lang)[areaId];
+  }
 
   // GET /insurance-companies as sent (both languages), so a language switch
   // re-maps the names with no request.
@@ -140,15 +202,26 @@ class ApiClinicRepository extends MockClinicRepository {
         // Only the insurance filter is lost; the search still works.
       }
     }
+    try {
+      await _loadAreas();
+    } on DioException {
+      // Only the area line of the clinic results is lost.
+    }
   }
 
   List<SearchBranch> get _searchBranches {
     if (_index == null || _indexLang != _allLang) {
       _indexLang = _allLang;
+      final areas = _areaNames(_allLang);
       _index = [
         for (final b in _allBranches)
           SearchBranch(
-            clinic: BranchMapper.clinic(b, _allLang, baseUrl: _base),
+            clinic: BranchMapper.clinic(
+              b,
+              _allLang,
+              baseUrl: _base,
+              areaNames: areas,
+            ),
             doctors: BranchMapper.doctors(b, _allLang, baseUrl: _base),
           ),
       ];

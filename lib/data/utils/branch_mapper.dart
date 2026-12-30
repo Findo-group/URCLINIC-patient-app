@@ -44,7 +44,9 @@ abstract final class BranchMapper {
       result.add(
         Offer(
           id: '${o['id']}',
-          percent: (o['discount'] as num).toDouble(),
+          discount: (o['discount'] as num).toDouble(),
+          // Missing on branches published before 2026-12-19: a percent.
+          isAmount: o['discountType'] == 'amount',
           title: title.isNotEmpty
               ? title
               : (lang == 'ar' ? 'عرض خاص' : 'Special offer'),
@@ -64,9 +66,13 @@ abstract final class BranchMapper {
     if (offers.isEmpty) return null;
     final o = offers.first;
     final title = o.title;
-    return lang == 'ar'
-        ? 'خصم ${o.percentLabel}٪${title.isEmpty ? '' : ' على $title'}'
-        : '${o.percentLabel}% off${title.isEmpty ? '' : ' on $title'}';
+    final value = o.discountLabel;
+    final ar = lang == 'ar';
+    final amount = o.isAmount;
+    final head = ar
+        ? (amount ? 'خصم $value د.ك' : 'خصم $value٪')
+        : (amount ? '$value KD off' : '$value% off');
+    return '$head${title.isEmpty ? '' : (ar ? ' على $title' : ' on $title')}';
   }
 
   /// The clinic with everything the list and the clinic page need.
@@ -74,6 +80,7 @@ abstract final class BranchMapper {
     Map<String, dynamic> branch,
     String lang, {
     String baseUrl = '',
+    Map<int, String> areaNames = const {},
   }) {
     final profile = branch['profile'] as Map<String, dynamic>?;
     final name = serverText(profile?['name'], lang);
@@ -83,6 +90,7 @@ abstract final class BranchMapper {
       id: '${branch['id']}',
       name: serverText(branch['clinicName'], lang),
       branch: name.isEmpty ? null : name,
+      area: areaNames[profile?['areaId']],
       address: _nullIfEmpty(serverText(profile?['address'], lang)),
       phone: _nullIfEmpty(profile?['phone'] as String? ?? ''),
       mapsUrl: _nullIfEmpty(profile?['mapsUrl'] as String? ?? ''),

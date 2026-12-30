@@ -49,16 +49,18 @@ class _ChangePasswordFormState extends State<ChangePasswordForm> {
       builder: (context, state) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppField(
-            label: copy.settingsCurrentPassword,
-            required: true,
-            child: AppPasswordField(
-              controller: _current,
-              hint: copy.settingsCurrentPassword,
-              errorText: _error(state, ChangePasswordField.current),
+          if (!context.read<ChangePasswordCubit>().firstPassword) ...[
+            AppField(
+              label: copy.settingsCurrentPassword,
+              required: true,
+              child: AppPasswordField(
+                controller: _current,
+                hint: copy.settingsCurrentPassword,
+                errorText: _error(state, ChangePasswordField.current),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.s16),
+            const SizedBox(height: AppSpacing.s16),
+          ],
           AppField(
             label: copy.settingsNewPassword,
             required: true,

@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 
+import '../models/civil_country.dart';
 import '../models/patient.dart';
+import '../models/verification_challenge.dart';
+import '../utils/server_text.dart';
 import 'profile_repository.dart';
 
 /// Account holder and dependants from the API. Medical file, content pages
@@ -10,16 +13,58 @@ class ApiProfileRepository extends MockProfileRepository {
 
   final Dio _dio;
 
+  /// GET /medical-questions and GET /medical-file: each question with the
+  /// answer saved for it, if any.
+  @override
+  Future<MedicalProfile> medical(String lang) async {
+    final questions = await _dio.get<List<dynamic>>('/medical-questions');
+    final file = await _dio.get<Map<String, dynamic>>('/medical-file');
+    final answers = {
+      for (final a in (file.data?['answers'] as List? ?? const []).cast<Map>())
+        a['questionId'] as int: a['answer'] as bool,
+    };
+    return MedicalProfile(
+      questions: [
+        for (final q
+            in (questions.data ?? const []).cast<Map<String, dynamic>>())
+          MedicalQuestion(
+            id: q['id'] as int,
+            text: serverText(q['name'], lang),
+            answer: answers[q['id'] as int],
+          ),
+      ],
+    );
+  }
+
+  /// PUT /medical-file: only the answered questions are sent.
+  @override
+  Future<void> saveMedical(List<MedicalQuestion> questions) async {
+    await _dio.put<void>(
+      '/medical-file',
+      data: {
+        'answers': [
+          for (final q in questions)
+            if (q.answer != null) {'questionId': q.id, 'answer': q.answer},
+        ],
+      },
+    );
+  }
+
   @override
   Future<UserProfile> profile() async {
     final r = await _dio.get<Map<String, dynamic>>('/me');
     return _profile(r.data ?? const <String, dynamic>{});
   }
 
-  /// PUT /me with the same shape GET /me returns. When the server answers
-  /// without a body, the sent values are what was saved.
+  /// PUT /me. Phone and email are not sent (they change through the code
+  /// routes). When the server answers without a body, the sent values are what
+  /// was saved.
   @override
-  Future<UserProfile> updateProfile(UserProfile profile) async {
+  Future<UserProfile> updateProfile(
+    UserProfile profile, {
+    bool sendCivil = false,
+    bool sendAddress = false,
+  }) async {
     final r = await _dio.put<Map<String, dynamic>>(
       '/me',
       data: {
@@ -28,14 +73,86 @@ class ApiProfileRepository extends MockProfileRepository {
           'middle': profile.secondName,
           'family': profile.lastName,
         },
-        'email': profile.email,
-        'phone': profile.phone.replaceAll(RegExp(r'\s'), ''),
         'birthDate': profile.birthDate.toIso8601String().substring(0, 10),
         'gender': profile.gender.name,
+        if (sendCivil) ...{
+          'civilId': profile.civilId,
+          'civilCountry': profile.civilCountry.code,
+        },
+        if (sendAddress) 'address': profile.address,
       },
     );
     final data = r.data;
     return data == null || data.isEmpty ? profile : _profile(data);
+  }
+
+  static VerificationChallenge _challenge(Map<String, dynamic>? j) =>
+      VerificationChallenge(
+        challenge: j?['challenge'] as String? ?? '',
+        expiresIn: j?['expiresIn'] as int? ?? 600,
+        channel: j?['channel'] as String? ?? 'email',
+      );
+
+  @override
+  Future<VerificationChallenge> requestPhoneChange(String phone) async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/me/phone/challenge',
+      data: {'phone': phone},
+    );
+    return _challenge(r.data);
+  }
+
+  @override
+  Future<VerificationChallenge> resendPhoneCode(String challenge) async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/me/phone/resend',
+      data: {'challenge': challenge},
+    );
+    return _challenge(r.data);
+  }
+
+  @override
+  Future<void> verifyPhoneChange(String challenge, String code) async {
+    await _dio.post<void>(
+      '/me/phone/verify',
+      data: {'challenge': challenge, 'code': code},
+    );
+  }
+
+  /// Round 4, item 3: the route does not exist on the server yet.
+  @override
+  Future<VerificationChallenge> requestEmailChange(String email) async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/me/email/challenge',
+      data: {'email': email},
+    );
+    return _challenge(r.data);
+  }
+
+  @override
+  Future<VerificationChallenge> resendEmailCode(String challenge) async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/me/email/resend',
+      data: {'challenge': challenge},
+    );
+    return _challenge(r.data);
+  }
+
+  @override
+  Future<void> verifyEmailChange(
+    String email,
+    String challenge,
+    String code,
+  ) async {
+    await _dio.put<void>(
+      '/me/email',
+      data: {'email': email, 'challenge': challenge, 'code': code},
+    );
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    await _dio.post<void>('/me/email/verification');
   }
 
   static UserProfile _profile(Map<String, dynamic> p) {
@@ -50,6 +167,13 @@ class ApiProfileRepository extends MockProfileRepository {
       gender: _gender(p['gender']) ?? Gender.female,
       locale: p['locale'] == 'en' ? 'en' : 'ar',
       notificationsOn: p['notificationsOn'] as bool? ?? true,
+      civilId: p['civilId'] as String? ?? '',
+      civilCountry: CivilCountry.values.firstWhere(
+        (c) => c.code == p['civilCountry'],
+        orElse: () => CivilCountry.kw,
+      ),
+      address: p['address'] as String? ?? '',
+      emailVerified: p['emailVerified'] as bool? ?? true,
     );
   }
 
@@ -102,16 +226,22 @@ class ApiProfileRepository extends MockProfileRepository {
     return _dependant(r.data!);
   }
 
+  /// Only what was filled: the optional fields are left out when empty, so
+  /// the server never gets an empty name, civil ID or phone.
   static Map<String, dynamic> _body(DependantInput i) => {
     'name': {
       'first': i.firstName,
-      'middle': i.secondName,
-      'family': i.lastName,
+      if (i.secondName != null) 'middle': i.secondName,
+      if (i.lastName != null) 'family': i.lastName,
     },
     'gender': i.gender.name,
     'birthDate': i.birthDate.toIso8601String().substring(0, 10),
-    'civilId': i.civilId,
     'relationship': i.relationship.name,
+    if (i.civilId != null) ...{
+      'civilId': i.civilId,
+      'civilCountry': (i.civilCountry ?? CivilCountry.kw).code,
+    },
+    'phone': ?i.phone,
   };
 
   static Dependant _dependant(Map<String, dynamic> d) {
@@ -123,6 +253,8 @@ class ApiProfileRepository extends MockProfileRepository {
       lastName: name['family'] as String? ?? '',
       relationship: Relationship.fromCode(d['relationship'] as String?),
       civilId: d['civilId'] as String?,
+      civilCountry: CivilCountry.fromCode(d['civilCountry'] as String?),
+      phone: d['phone'] as String?,
       birthDate: _date(d['birthDate']),
       gender: _gender(d['gender']),
     );

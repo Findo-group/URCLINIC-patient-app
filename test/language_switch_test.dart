@@ -95,7 +95,6 @@ void main() {
       expect(ar.clinics.single.branch, 'فرع السالمية');
       expect(ar.offers.single.title, 'تقويم شفاف');
       expect(ar.clinics.single.offerLine, 'خصم 20٪ على تقويم شفاف');
-      expect(ar.mostSearched.single.name, 'عيادة تجريبية ١');
       final requests = adapter.requests;
 
       final en = repo.localized('en')!;
@@ -105,7 +104,6 @@ void main() {
       expect(en.offers.single.title, 'Clear aligners');
       expect(en.offers.single.clinicLabel, 'Demo Clinic 1 – Salmiya Branch');
       expect(en.clinics.single.offerLine, '20% off on Clear aligners');
-      expect(en.mostSearched.single.name, 'Demo Clinic 1');
 
       expect(repo.localized('ar')!.clinics.single.name, 'عيادة تجريبية ١');
       expect(adapter.requests, requests, reason: 'no new request');

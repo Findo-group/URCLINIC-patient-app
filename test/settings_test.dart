@@ -5,13 +5,46 @@ import 'package:urclinic_patient_app/core/l10n/l10n.dart';
 import 'package:urclinic_patient_app/core/locale/app_locale_cubit.dart';
 import 'package:urclinic_patient_app/core/storage/locale_storage.dart';
 import 'package:urclinic_patient_app/core/widgets/app_controls.dart';
+import 'package:urclinic_patient_app/data/models/app_settings.dart';
+import 'package:urclinic_patient_app/data/repositories/app_settings_repository.dart';
+import 'package:urclinic_patient_app/data/repositories/auth_repository.dart';
 import 'package:urclinic_patient_app/data/repositories/profile_repository.dart';
-import 'package:urclinic_patient_app/features/settings/view/settings_screens.dart';
+import 'package:urclinic_patient_app/features/auth/cubit/auth_session_cubit.dart';
+import 'package:urclinic_patient_app/features/profile/cubit/profile_cubits.dart';
+import 'package:urclinic_patient_app/features/settings/view/settings_screen.dart';
+import 'package:urclinic_patient_app/features/settings/view/about_screen.dart';
 
-Widget _app(Widget child) => RepositoryProvider<ProfileRepository>(
-  create: (_) => MockProfileRepository(),
-  child: BlocProvider(
-    create: (_) => AppLocaleCubit(LocaleStorage()),
+class _FakeSettings implements AppSettingsRepository {
+  @override
+  Future<AppSettings> load({bool refresh = false}) async => const AppSettings(
+    privacyUrl: 'https://x/privacy',
+    termsUrl: 'https://x/terms',
+    helpUrl: 'https://x/help',
+    cancellationUrl: 'https://x/cancel',
+    aboutUrl: 'https://x/about',
+  );
+}
+
+/// Only what the settings screens read; nothing else of the auth API is used.
+class _FakeAuth implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+Widget _app(Widget child) => MultiRepositoryProvider(
+  providers: [
+    RepositoryProvider<ProfileRepository>(
+      create: (_) => MockProfileRepository(),
+    ),
+    RepositoryProvider<AuthRepository>(create: (_) => _FakeAuth()),
+    RepositoryProvider<AppSettingsRepository>(create: (_) => _FakeSettings()),
+  ],
+  child: MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => AppLocaleCubit(LocaleStorage())),
+      BlocProvider(create: (_) => AuthSessionCubit(_FakeAuth())),
+      BlocProvider(create: (c) => ProfileCubit(c.read<ProfileRepository>())),
+    ],
     child: MaterialApp(
       locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -29,27 +62,22 @@ void main() {
     await t.tap(toggle);
     await t.pump();
     expect(t.widget<AppToggle>(toggle).value, isFalse);
-    for (final s in [
-      'اللغة',
-      'العربية',
-      'English',
-      'تغيير كلمة المرور',
-      'حذف الحساب',
-    ]) {
+    for (final s in ['لغة', 'العربية', 'تغيير كلمة المرور', 'حذف الحساب']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
   });
 
-  testWidgets('I3: delete dialog text', (t) async {
+  testWidgets('I3: delete dialog text (60 days)', (t) async {
     await t.pumpWidget(_app(const SettingsScreen()));
     await t.tap(find.text('حذف الحساب'));
     await t.pumpAndSettle();
     expect(find.text('تأكيد طلب الحذف'), findsOneWidget);
-    expect(find.textContaining('بعد ٣٠ يوم'), findsOneWidget);
+    expect(find.textContaining('بعد ٦٠ يوم'), findsOneWidget);
   });
 
   testWidgets('I5: six items', (t) async {
     await t.pumpWidget(_app(const AboutScreen()));
+    await t.pumpAndSettle();
     for (final s in [
       'سياسة الخصوصية',
       'الشروط والأحكام',
@@ -62,9 +90,23 @@ void main() {
     }
   });
 
-  test('I4 days left and I6 sections', () async {
-    final r = MockProfileRepository();
-    expect(await r.deletionDaysLeft(), 24);
-    expect((await r.contentPage('x')).length, 5);
+  test('I4 days left', () async {
+    expect(await MockProfileRepository().deletionDaysLeft(), 24);
+  });
+
+  test('a page without a link is left out of the list', () {
+    const settings = AppSettings(privacyUrl: 'https://x/privacy');
+    expect(settings.urlOf(LegalPage.terms), isNull);
+    expect(settings.urlOf(LegalPage.privacy), 'https://x/privacy');
+  });
+
+  test('GET /app-settings maps the links and ignores empty ones', () {
+    final s = AppSettings.fromJson({
+      'contact': {'whatsapp': '1', 'whatsappUrl': 'https://wa.me/1'},
+      'about': {'privacyPolicyUrl': '', 'termsUrl': 'https://x/terms'},
+    });
+    expect(s.whatsappUrl, 'https://wa.me/1');
+    expect(s.privacyUrl, isNull);
+    expect(s.termsUrl, 'https://x/terms');
   });
 }

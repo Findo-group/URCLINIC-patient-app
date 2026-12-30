@@ -6,7 +6,7 @@ info:
     Asia/Kuwait. Send Accept: application/json. Optional X-Locale accepts ar or en.
     Enable the local development environment to test phone verification.'
 servers:
-- url: https://clinics.findosystem.com/v1
+- url: https://api.urclinicapp.com/v1
   description: Production
 - url: http://clinic.localhost:8000/v1
   description: Local Laravel development server
@@ -123,9 +123,21 @@ paths:
                   type: string
                   format: date
                   example: '2027-01-15'
+                civilCountry:
+                  type: string
+                  enum:
+                  - KW
+                  - SA
+                  - AE
+                  - QA
+                  - BH
+                  - OM
+                  default: KW
+                  description: 'The country of civilId, which decides its number of digits: KW 12, SA
+                    10, AE 15, QA 11, BH 9, OM 8.'
                 civilId:
                   type: string
-                  pattern: ^\d{12}$
+                  pattern: ^\d{8,15}$
                   example: '295010100001'
                 email:
                   type: string
@@ -152,7 +164,7 @@ paths:
       description: The code goes by SMS. Until an SMS provider is configured, the server
         emails it to the account email instead and answers channel email. Local development
         logs it. 503 sms_unavailable means neither is available. An email, phone or civil
-        ID that already belongs to an account (also one deleted and not yet purged) answers
+        ID (country and number together) that already belongs to an account (also one deleted and not yet purged) answers
         409 account_exists before any code is sent; errors names the taken fields.
   /register/verify:
     post:
@@ -196,7 +208,7 @@ paths:
                   maxLength: 64
                 code:
                   type: string
-                  pattern: ^\d{6}$
+                  pattern: ^\d{4}$
               required:
               - challenge
               - code
@@ -264,6 +276,216 @@ paths:
               - email
               - password
       description: The token expires after 30 days.
+  /auth/social:
+    post:
+      summary: Sign in with Google or Apple
+      description: |-
+        The app signs the patient in with the Google or Apple SDK and sends the ID token.
+        The server checks its signature, issuer, expiry and audience (the app's client IDs).
+        - 200: the Google/Apple account is linked to a patient, or its email (verified by
+          the provider) belongs to one; the link is saved. Same body as POST /login.
+        - 202 profile_required: no account yet. Show the sign-up form with email and names
+          filled in (email read-only), without password, then POST /auth/social/register
+          with signup.
+        - 409 deletion_pending: the account is waiting for deletion. Send again with
+          restore true to restore it (same as POST /account/restore).
+        - 409 account_exists: an account has this email but the provider has not verified
+          it, or the patient already linked a different Google/Apple account. Ask the
+          patient to log in with email and password.
+        - 401 invalid_social_token: the token is invalid, expired or for another app.
+        - 503 social_unavailable: this provider is not configured on the server.
+        Apple sends the name only on the first sign-in: keep it in the app to fill the form.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                idToken:
+                  type: string
+                  description: Google ID token (google_sign_in idToken), or Apple identityToken.
+                nonce:
+                  type: string
+                  description: Optional, recommended for Apple. The raw nonce; the token
+                    must carry it or its SHA-256 hex.
+                authorizationCode:
+                  type: string
+                  description: Apple only. The authorizationCode from the Apple sign-in result.
+                    The server exchanges it so it can revoke the grant when the account is
+                    deleted (App Store guideline 5.1.1(v)). Send it on every Apple sign-in.
+                restore:
+                  type: boolean
+                  description: true restores an account that is waiting for deletion.
+              required:
+              - provider
+              - idToken
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '202':
+          description: profile_required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: profile_required
+                  signup:
+                    type: string
+                    minLength: 64
+                    maxLength: 64
+                  expiresIn:
+                    type: integer
+                    example: 1800
+                  email:
+                    type: string
+                    nullable: true
+                  name:
+                    type: object
+                    properties:
+                      first:
+                        type: string
+                        nullable: true
+                      family:
+                        type: string
+                        nullable: true
+                required:
+                - status
+                - signup
+                - expiresIn
+                - email
+                - name
+        '401':
+          description: invalid_social_token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: deletion_pending (with restoreUntil) or account_exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: social_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/social/register:
+    post:
+      summary: Finish a Google or Apple sign-up
+      description: |-
+        The same person fields as POST /register, with signup from POST /auth/social
+        and no password. email is needed only when /auth/social returned email null;
+        otherwise the provider's email is used. Answers like POST /register (202 with
+        a phone challenge, or 409 account_exists before any code is sent). Then call
+        POST /register/verify and POST /register/resend as usual; verify returns the
+        token and links the Google/Apple account. 422 signup_expired: start again with
+        POST /auth/social (the ticket lasts 30 minutes).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Person'
+              - type: object
+                properties:
+                  signup:
+                    type: string
+                    minLength: 64
+                    maxLength: 64
+                  email:
+                    type: string
+                    format: email
+                    nullable: true
+                  phone:
+                    type: string
+                    example: '55555001'
+                  acceptTerms:
+                    type: boolean
+                    enum:
+                    - true
+                required:
+                - signup
+                - phone
+                - acceptTerms
+      responses:
+        '202':
+          description: Verification requested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge:
+                    type: string
+                    minLength: 64
+                    maxLength: 64
+                  expiresIn:
+                    type: integer
+                    example: 600
+                  channel:
+                    type: string
+                    enum:
+                    - sms
+                    - email
+                required:
+                - challenge
+                - expiresIn
+                - channel
+        '409':
+          description: account_exists; errors names the taken fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed or signup_expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: sms_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /logout:
     post:
       summary: Revoke the current token
@@ -307,12 +529,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          description: account_exists. Another account has this civil ID; errors.civilId
+            is taken. Nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '422':
           description: Validation failed. Read message and optional errors.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      description: civilId, civilCountry, address, notificationsOn and locale keep their
+        value when not sent. Changing civilCountry needs civilId too.
       requestBody:
         required: true
         content:
@@ -345,6 +576,27 @@ paths:
                   type: string
                   format: date
                   example: '2027-01-15'
+                civilCountry:
+                  type: string
+                  enum:
+                  - KW
+                  - SA
+                  - AE
+                  - QA
+                  - BH
+                  - OM
+                  default: KW
+                  description: 'The country of civilId, which decides its number of digits: KW 12, SA
+                    10, AE 15, QA 11, BH 9, OM 8.'
+                civilId:
+                  type: string
+                  pattern: ^\d{8,15}$
+                  example: '295010100001'
+                address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: null or empty clears it.
                 notificationsOn:
                   type: boolean
                 locale:
@@ -383,9 +635,24 @@ paths:
                 password:
                   type: string
                   format: password
-              required:
-              - password
-      description: Cancels upcoming bookings and revokes all patient tokens.
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                  description: With idToken, instead of the password, for an account
+                    linked to Google or Apple (Profile.signInProviders).
+                idToken:
+                  type: string
+                  description: A fresh ID token from that provider, for the signed-in
+                    patient's own Google/Apple account.
+                nonce:
+                  type: string
+                  description: Optional. The raw nonce the app put in the sign-in request.
+      description: Cancels upcoming bookings and revokes all patient tokens. Send password,
+        or provider + idToken for an account made with Google or Apple. A Sign in with
+        Apple grant is revoked at Apple too. Within 60 days the patient can restore the
+        account with POST /account/restore or POST /auth/social with restore true.
   /dependants:
     get:
       summary: List dependants
@@ -397,53 +664,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    name:
-                      type: object
-                      properties:
-                        first:
-                          type: string
-                          example: Sara
-                        middle:
-                          type: string
-                          example: Ali
-                        family:
-                          type: string
-                          example: Salem
-                      required:
-                      - first
-                      - middle
-                      - family
-                    gender:
-                      type: string
-                      enum:
-                      - female
-                      - male
-                    birthDate:
-                      type: string
-                      format: date
-                      example: '2027-01-15'
-                    civilId:
-                      type: string
-                      pattern: ^\d{12}$
-                      example: '295010100001'
-                    relationship:
-                      type: string
-                      enum:
-                      - parent
-                      - sibling
-                      - child
-                      - other
-                    id:
-                      type: integer
-                  required:
-                  - name
-                  - gender
-                  - birthDate
-                  - civilId
-                  - relationship
-                  - id
+                  $ref: '#/components/schemas/Dependant'
         '401':
           description: Authentication required or invalid_credentials
           content:
@@ -458,53 +679,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  name:
-                    type: object
-                    properties:
-                      first:
-                        type: string
-                        example: Sara
-                      middle:
-                        type: string
-                        example: Ali
-                      family:
-                        type: string
-                        example: Salem
-                    required:
-                    - first
-                    - middle
-                    - family
-                  gender:
-                    type: string
-                    enum:
-                    - female
-                    - male
-                  birthDate:
-                    type: string
-                    format: date
-                    example: '2027-01-15'
-                  civilId:
-                    type: string
-                    pattern: ^\d{12}$
-                    example: '295010100001'
-                  relationship:
-                    type: string
-                    enum:
-                    - parent
-                    - sibling
-                    - child
-                    - other
-                  id:
-                    type: integer
-                required:
-                - name
-                - gender
-                - birthDate
-                - civilId
-                - relationship
-                - id
+                $ref: '#/components/schemas/Dependant'
         '401':
           description: Authentication required or invalid_credentials
           content:
@@ -522,50 +697,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: object
-                  properties:
-                    first:
-                      type: string
-                      example: Sara
-                    middle:
-                      type: string
-                      example: Ali
-                    family:
-                      type: string
-                      example: Salem
-                  required:
-                  - first
-                  - middle
-                  - family
-                gender:
-                  type: string
-                  enum:
-                  - female
-                  - male
-                birthDate:
-                  type: string
-                  format: date
-                  example: '2027-01-15'
-                civilId:
-                  type: string
-                  pattern: ^\d{12}$
-                  example: '295010100001'
-                relationship:
-                  type: string
-                  enum:
-                  - parent
-                  - sibling
-                  - child
-                  - other
-              required:
-              - name
-              - gender
-              - birthDate
-              - civilId
-              - relationship
+              $ref: '#/components/schemas/DependantInput'
   /device-token:
     put:
       summary: Register or transfer a push device token
@@ -628,6 +760,15 @@ paths:
   /notifications:
     get:
       summary: List in-app notifications
+      description: 'Newest first. kind and payload: appointment_confirmed {appointmentId,
+        day, time} after the patient books; appointment_cancelled {appointmentId, reason,
+        by} when the clinic or the patient cancels: by is clinic or patient, reason is
+        null for the patient and may be empty for the clinic (notices from before 2026-12-28
+        have no by and are the clinic''s). Deleting the account sends none. appointment_reminder {appointmentId,
+        title, body} before an appointment, text ready to show in the patient''s language;
+        broadcast {title, body, notificationId} sent by the URCLINIC team. Ignore unknown
+        kinds. A push carries event = kind and reference = patient-notice:{id}; read
+        it with GET /notifications/{id}.'
       responses:
         '200':
           description: OK
@@ -683,6 +824,79 @@ paths:
         required: false
         schema:
           type: integer
+  /notifications/seen-all:
+    post:
+      summary: Mark every notification as seen
+      description: «اقرأ الكل». unread-count is 0 afterwards.
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notifications/unread-count:
+    get:
+      summary: Number of unseen notifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                - count
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notifications/{id}:
+    get:
+      summary: One notification, same shape as a GET /notifications item
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  kind:
+                    type: string
+                  payload:
+                    type: object
+                  createdAt:
+                    type: string
+                  seen:
+                    type: boolean
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: notification_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /areas:
     get:
       summary: List governorates with their areas
@@ -789,15 +1003,321 @@ paths:
       - name: insuranceId
         in: query
         required: false
-        description: Only branches that accept this insurance company (an id from
-          GET /insurance-companies).
+        description: Only branches that accept any of these insurance companies (ids
+          from GET /insurance-companies). Send insuranceId=1, insuranceId[]=1&insuranceId[]=2
+          or insuranceId=1,2.
         schema:
-          type: integer
+          type: array
+          items:
+            type: integer
+      - name: hasInsurance
+        in: query
+        required: false
+        description: 'true or 1 = only branches that accept at least one insurance company («الكل»). When
+          insuranceId is sent too, insuranceId decides.'
+        schema:
+          type: boolean
+      - name: emergency
+        in: query
+        required: false
+        description: true or 1 = only branches with emergencyOn. false or missing = no filter.
+        schema:
+          type: boolean
+      - name: hasOffers
+        in: query
+        required: false
+        description: true or 1 = only branches with a live offer. false or missing = no filter.
+        schema:
+          type: boolean
+      - name: sort
+        in: query
+        required: false
+        description: 'name_asc / name_desc: «[Clinic] [Branch]» in the X-Locale language.
+          discount: by the best live offer (percent offers above amount offers, as in
+          GET /offers), branches without offers last. nearest: by distance
+          from lat and lng, and every branch gets distance; branches whose Maps link
+          has no pin come last with distance null. Missing: by id.'
+        schema:
+          type: string
+          enum:
+          - name_asc
+          - name_desc
+          - discount
+          - nearest
+      - name: lat
+        in: query
+        required: false
+        description: 'Required with sort=nearest, else 422.'
+        schema:
+          type: number
+          minimum: -90
+          maximum: 90
+      - name: lng
+        in: query
+        required: false
+        description: 'Required with sort=nearest, else 422.'
+        schema:
+          type: number
+          minimum: -180
+          maximum: 180
       - name: page
         in: query
         required: false
         schema:
           type: integer
+  /offers:
+    get:
+      summary: Live offers of every published branch, filtered and sorted
+      description: 'Each item is the same Offer as in Branch.offers. Only live offers
+        (not paused, from <= today <= to, Kuwait date). Id lists: OR inside one list
+        (any chosen id), AND between lists. Send key[]=1&key[]=2, key=1,2 or key=1.
+        No choice = every offer. Options for the lists: GET /offers/filters.'
+      security: []
+      parameters:
+      - name: clinicId
+        in: query
+        required: false
+        description: 'Every branch of these clinics (clinicId from the filter lists or
+          from Branch).'
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: specialityId
+        in: query
+        required: false
+        description: Department ids. Send every id of a chosen /offers/filters entry
+          (its ids).
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: serviceId
+        in: query
+        required: false
+        description: Service ids; an offer matches when its serviceIds holds any of them.
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: sort
+        in: query
+        required: false
+        description: soonest (default) = ends first. highest / lowest = every percent
+          offer first, then the amount offers, each group by discount.
+        schema:
+          type: string
+          enum:
+          - soonest
+          - highest
+          - lowest
+      - name: page
+        in: query
+        required: false
+        description: 20 per page.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  offers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Offer'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                    description: Matches over all pages, for «عرض النتائج (n)».
+                required:
+                - offers
+                - page
+                - total
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /offers/filters:
+    get:
+      summary: Choices for the offers filter sheet
+      description: Only branches, specialities and services that have a live offer.
+        Departments and services belong to one branch each, so the same speciality
+        has one id per branch. Entries with the same Arabic and English name are merged
+        and carry all their ids; send all of them back.
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterOptions'
+  /search:
+    get:
+      summary: One search over doctors, clinics, specialities and services
+      description: 'q matches doctor names; clinic, branch and area names; speciality
+        names; service names (Arabic or English, any case; أ/إ/آ = ا, ى = ي, ة = ه,
+        no diacritics). Empty q with filters lists everything that passes them. Id
+        lists: OR inside one list, AND between lists. clinicId, branchId, insuranceId,
+        hasInsurance, emergency and hasOffers limit the branches every result comes from. specialityId and
+        serviceId limit every type. gender limits doctors only. Results go doctors,
+        clinics, specialities, services; inside each, names starting with q first,
+        then by name in the X-Locale language. To open a speciality or service result,
+        search again with its ids as specialityId or serviceId (and type=doctor or
+        type=clinic).'
+      security: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 120
+      - name: specialityId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: clinicId
+        in: query
+        required: false
+        description: 'Every branch of these clinics (clinicId from the filter lists or
+          from Branch).'
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: serviceId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: insuranceId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+      - name: hasInsurance
+        in: query
+        required: false
+        description: 'true or 1 = only branches that accept at least one insurance company («الكل»). When
+          insuranceId is sent too, insuranceId decides.'
+        schema:
+          type: boolean
+      - name: gender
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - male
+          - female
+      - name: emergency
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: hasOffers
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: type
+        in: query
+        required: false
+        description: Only this type of result. counts in the response stay per type.
+        schema:
+          type: string
+          enum:
+          - doctor
+          - clinic
+          - speciality
+          - service
+      - name: page
+        in: query
+        required: false
+        description: 20 per page.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SearchResult'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                    description: Results over all pages (of the chosen type, if any).
+                  counts:
+                    type: object
+                    properties:
+                      doctor:
+                        type: integer
+                      clinic:
+                        type: integer
+                      speciality:
+                        type: integer
+                      service:
+                        type: integer
+                required:
+                - results
+                - page
+                - total
+                - counts
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /search/filters:
+    get:
+      summary: Choices for the search filter sheet
+      description: Every published branch, and every speciality and service, merged
+        by name as in /offers/filters. Insurance companies come from GET /insurance-companies.
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterOptions'
   /insurance-companies:
     get:
       summary: List the insurance companies behind Branch.insuranceIds
@@ -1009,8 +1529,16 @@ paths:
         apart. upcoming = confirmed appointments still to come and open emergency requests
         (new), soonest first. completed = past or marked appointments and emergency requests
         marked arrived or not_arrived, newest first. cancelled = cancelled ones, newest
-        first. Without group, everything, newest first. Emergency ids are their own
-        series, so read one with GET /appointments/{id}?type=emergency.
+        first. Without group, everything, newest first, so total
+        is the count over the three groups. patient, doctorId and branchId work together
+        (AND) and with group. Emergency ids are their own
+        series, so read one with GET /appointments/{id}?type=emergency. Every item
+        carries group, its tab right now by these rules; use it instead of status.
+        The status of a past appointment stays confirmed until the clinic marks attended
+        or not_attended. An emergency request still new 12 hours after it was sent
+        moves to completed (status stays new), and a new request to that branch can
+        then be sent. Status never changes by itself. day and time are Kuwait local
+        time (UTC+3), with no zone.
       responses:
         '200':
           description: OK
@@ -1044,7 +1572,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: Invalid group
+          description: Invalid group, patient, doctorId or branchId
           content:
             application/json:
               schema:
@@ -1053,6 +1581,27 @@ paths:
       - name: page
         in: query
         required: false
+        schema:
+          type: integer
+      - name: patient
+        in: query
+        required: false
+        description: 'me = the account holder''s own; a dependant id = that dependant''s. Missing
+          = everyone.'
+        schema:
+          type: string
+          pattern: ^(me|\d+)$
+          example: me
+      - name: doctorId
+        in: query
+        required: false
+        description: 'One doctor. Emergency requests have no doctor, so none show.'
+        schema:
+          type: integer
+      - name: branchId
+        in: query
+        required: false
+        description: 'One branch.'
         schema:
           type: integer
       - name: group
@@ -1110,7 +1659,8 @@ paths:
             schema:
               $ref: '#/components/schemas/Booking'
       description: Send the same key and payload when retrying. A filled or unavailable
-        time returns 409 slot_taken. A reused key with a different payload returns
+        time returns 409 slot_taken. A reportIds entry that is not a report of the same
+        person (the holder, or the dependant in dependantId) returns 404 report_not_found. A reused key with a different payload returns
         409 idempotency_conflict.
       parameters:
       - name: Idempotency-Key
@@ -1120,6 +1670,58 @@ paths:
           type: string
           maxLength: 200
           example: b61ca4d6-55e1-42ab-911b-f0e8c758a193
+  /appointments/filters:
+    get:
+      summary: Choices for the «مواعيدي» filter
+      description: Only the doctors and branches in the patient's own appointments and
+        emergency requests. The people come from GET /dependants.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  doctors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          $ref: '#/components/schemas/Bilingual'
+                        branchId:
+                          type: integer
+                      required:
+                      - id
+                      - name
+                      - branchId
+                  branches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        clinicName:
+                          $ref: '#/components/schemas/Bilingual'
+                        name:
+                          $ref: '#/components/schemas/Bilingual'
+                      required:
+                      - id
+                      - clinicName
+                      - name
+                required:
+                - doctors
+                - branches
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /appointments/{id}:
     get:
       summary: Read my appointment
@@ -1516,7 +2118,7 @@ paths:
         value in the response.
   /account/restore:
     post:
-      summary: Restore an account during the 30-day grace period
+      summary: Restore an account during the 60-day grace period
       responses:
         '200':
           description: OK
@@ -1683,10 +2285,26 @@ paths:
                   format: password
                   minLength: 8
                   maxLength: 72
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                  description: With idToken, instead of the password, for an account
+                    linked to Google or Apple (Profile.signInProviders).
+                idToken:
+                  type: string
+                  description: A fresh ID token from that provider, for the signed-in
+                    patient's own Google/Apple account.
+                nonce:
+                  type: string
+                  description: Optional. The raw nonce the app put in the sign-in request.
               required:
-              - currentPassword
               - password
       description: The current device stays signed in. Other bearer tokens are revoked.
+        Send currentPassword, or provider + idToken. An account made with Google or Apple
+        (hasPassword false) sets its first password this way. A wrong password or token
+        answers 422 invalid_credentials.
   /me/email:
     put:
       summary: Replace the account email
@@ -1727,12 +2345,161 @@ paths:
                 email:
                   type: string
                   format: email
-                currentPassword:
+                challenge:
                   type: string
-                  format: password
+                  minLength: 64
+                  maxLength: 64
+                code:
+                  type: string
+                  pattern: ^\d{4}$
               required:
               - email
-              - currentPassword
+              - challenge
+              - code
+      description: The challenge and code of POST /me/email/challenge, with the same email.
+        The new email starts unverified and gets the verification link. A wrong or expired
+        code, or another email, answers 422 invalid_code; 409 stale when the phone, email
+        or password changed after the code was sent.
+  /me/email/challenge:
+    post:
+      summary: Ask to change the email; the code goes by SMS to the registered phone
+      responses:
+        '202':
+          description: Verification requested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge:
+                    type: string
+                    minLength: 64
+                    maxLength: 64
+                  expiresIn:
+                    type: integer
+                    example: 600
+                  channel:
+                    type: string
+                    enum:
+                    - sms
+                    - email
+                    description: Where the code was sent. Show "We sent a code to your
+                      email" when it is email.
+                required:
+                - challenge
+                - expiresIn
+                - channel
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: sms_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+      description: No password is needed, for Google and Apple accounts too. 409 email_taken
+        when an account already has it. 503 sms_unavailable while the server has no SMS
+        provider, because this code is never emailed. Confirm with PUT /me/email.
+  /me/email/resend:
+    post:
+      summary: Resend the email change code
+      responses:
+        '202':
+          description: Verification requested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge:
+                    type: string
+                    minLength: 64
+                    maxLength: 64
+                  expiresIn:
+                    type: integer
+                    example: 600
+                  channel:
+                    type: string
+                    enum:
+                    - sms
+                    - email
+                    description: Where the code was sent. Show "We sent a code to your
+                      email" when it is email.
+                required:
+                - challenge
+                - expiresIn
+                - channel
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: sms_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                challenge:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+              required:
+              - challenge
   /me/email/verification:
     post:
       summary: Send the email verification link
@@ -1810,7 +2577,7 @@ paths:
           type: string
   /me/phone/challenge:
     post:
-      summary: Send a verification code to the new phone
+      summary: Ask to change the phone; the code goes to the registered email
       responses:
         '202':
           description: Verification requested
@@ -1877,12 +2644,11 @@ paths:
                 phone:
                   type: string
                   example: '55555012'
-                currentPassword:
-                  type: string
-                  format: password
               required:
               - phone
-              - currentPassword
+      description: No password is needed, for Google and Apple accounts too. The new number
+        itself is not checked. 409 phone_taken when an account already has it. Confirm
+        with POST /me/phone/verify.
   /me/phone/resend:
     post:
       summary: Resend the phone change code
@@ -1992,7 +2758,7 @@ paths:
                   maxLength: 64
                 code:
                   type: string
-                  pattern: ^\d{6}$
+                  pattern: ^\d{4}$
               required:
               - challenge
               - code
@@ -2051,53 +2817,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  name:
-                    type: object
-                    properties:
-                      first:
-                        type: string
-                        example: Sara
-                      middle:
-                        type: string
-                        example: Ali
-                      family:
-                        type: string
-                        example: Salem
-                    required:
-                    - first
-                    - middle
-                    - family
-                  gender:
-                    type: string
-                    enum:
-                    - female
-                    - male
-                  birthDate:
-                    type: string
-                    format: date
-                    example: '2027-01-15'
-                  civilId:
-                    type: string
-                    pattern: ^\d{12}$
-                    example: '295010100001'
-                  relationship:
-                    type: string
-                    enum:
-                    - parent
-                    - sibling
-                    - child
-                    - other
-                  id:
-                    type: integer
-                required:
-                - name
-                - gender
-                - birthDate
-                - civilId
-                - relationship
-                - id
+                $ref: '#/components/schemas/Dependant'
         '401':
           description: Authentication required or invalid_credentials
           content:
@@ -2127,51 +2847,9 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: object
-                  properties:
-                    first:
-                      type: string
-                      example: Sara
-                    middle:
-                      type: string
-                      example: Ali
-                    family:
-                      type: string
-                      example: Salem
-                  required:
-                  - first
-                  - middle
-                  - family
-                gender:
-                  type: string
-                  enum:
-                  - female
-                  - male
-                birthDate:
-                  type: string
-                  format: date
-                  example: '2027-01-15'
-                civilId:
-                  type: string
-                  pattern: ^\d{12}$
-                  example: '295010100001'
-                relationship:
-                  type: string
-                  enum:
-                  - parent
-                  - sibling
-                  - child
-                  - other
-              required:
-              - name
-              - gender
-              - birthDate
-              - civilId
-              - relationship
-      description: Accounts can have separate records for the same civil ID. Editing
+              $ref: '#/components/schemas/DependantInput'
+      description: An optional field that is not sent keeps its value; sent as null or
+        empty it is cleared. Changing civilCountry needs civilId too. Accounts can have separate records for the same civil ID. Editing
         a record linked to multiple accounts is restricted to avoid overwriting another
         account’s data.
       parameters:
@@ -2304,7 +2982,7 @@ paths:
                   - coordinates
       security: []
       description: Coordinates are present when the saved Maps URL includes them.
-        An abbreviated URL may supply a link with null coordinates.
+        A short link (maps.app.goo.gl) has null coordinates.
 components:
   securitySchemes:
     PatientBearer:
@@ -2349,15 +3027,169 @@ components:
           type: string
           format: date
           example: '2027-01-15'
+        civilCountry:
+          type: string
+          enum:
+          - KW
+          - SA
+          - AE
+          - QA
+          - BH
+          - OM
+          default: KW
+          description: 'The country of civilId, which decides its number of digits: KW 12, SA
+            10, AE 15, QA 11, BH 9, OM 8.'
         civilId:
           type: string
-          pattern: ^\d{12}$
+          pattern: ^\d{8,15}$
           example: '295010100001'
       required:
       - name
       - gender
       - birthDate
       - civilId
+    Dependant:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: object
+          properties:
+            first:
+              type: string
+              maxLength: 120
+              example: Omar
+            middle:
+              type: string
+              nullable: true
+              maxLength: 120
+            family:
+              type: string
+              nullable: true
+              maxLength: 120
+          required:
+          - first
+          - middle
+          - family
+        gender:
+          type: string
+          enum:
+          - female
+          - male
+        birthDate:
+          type: string
+          format: date
+          example: '2018-05-01'
+        civilCountry:
+          type: string
+          enum:
+          - KW
+          - SA
+          - AE
+          - QA
+          - BH
+          - OM
+          default: KW
+          description: 'The country of civilId, which decides its number of digits: KW 12, SA
+            10, AE 15, QA 11, BH 9, OM 8.'
+        civilId:
+          type: string
+          pattern: ^\d{8,15}$
+          nullable: true
+        relationship:
+          type: string
+          enum:
+          - husband
+          - wife
+          - mother
+          - father
+          - children
+          - grandchildren
+          - siblings
+          - grandparents
+          - helper
+        phone:
+          type: string
+          description: The dependant's own number, or the account holder's when they have
+            none. Never null. Read from the account, so it follows the holder's number.
+      required:
+      - id
+      - name
+      - gender
+      - birthDate
+      - civilCountry
+      - civilId
+      - phone
+      - relationship
+    DependantInput:
+      type: object
+      properties:
+        name:
+          type: object
+          properties:
+            first:
+              type: string
+              maxLength: 120
+              example: Omar
+            middle:
+              type: string
+              nullable: true
+              maxLength: 120
+            family:
+              type: string
+              nullable: true
+              maxLength: 120
+          required:
+          - first
+        gender:
+          type: string
+          enum:
+          - female
+          - male
+        birthDate:
+          type: string
+          format: date
+          example: '2018-05-01'
+        civilCountry:
+          type: string
+          enum:
+          - KW
+          - SA
+          - AE
+          - QA
+          - BH
+          - OM
+          default: KW
+          description: 'The country of civilId, which decides its number of digits: KW 12, SA
+            10, AE 15, QA 11, BH 9, OM 8.'
+        civilId:
+          type: string
+          pattern: ^\d{8,15}$
+          nullable: true
+        relationship:
+          type: string
+          enum:
+          - husband
+          - wife
+          - mother
+          - father
+          - children
+          - grandchildren
+          - siblings
+          - grandparents
+          - helper
+        phone:
+          type: string
+          nullable: true
+          pattern: ^[124569]\d{7}$
+          description: Optional Kuwait number. Sending the account holder's own number is
+            the same as sending none.
+      required:
+      - name
+      - gender
+      - birthDate
+      - relationship
     Profile:
       type: object
       properties:
@@ -2386,9 +3218,21 @@ components:
           type: string
           format: date
           example: '2027-01-15'
+        civilCountry:
+          type: string
+          enum:
+          - KW
+          - SA
+          - AE
+          - QA
+          - BH
+          - OM
+          default: KW
+          description: 'The country of civilId, which decides its number of digits: KW 12, SA
+            10, AE 15, QA 11, BH 9, OM 8.'
         civilId:
           type: string
-          pattern: ^\d{12}$
+          pattern: ^\d{8,15}$
           example: '295010100001'
         id:
           type: integer
@@ -2400,6 +3244,9 @@ components:
         phone:
           type: string
           example: '55555001'
+        address:
+          type: string
+          nullable: true
         notificationsOn:
           type: boolean
         locale:
@@ -2419,20 +3266,36 @@ components:
           - system
           - light
           - dark
+        hasPassword:
+          type: boolean
+          description: false for an account made with Google or Apple that has not set
+            a password yet. Ask for provider + idToken instead of the password then.
+        signInProviders:
+          type: array
+          items:
+            type: string
+            enum:
+            - apple
+            - google
+          description: Google/Apple accounts linked to this patient.
       required:
       - name
       - gender
       - birthDate
+      - civilCountry
       - civilId
       - id
       - email
       - emailVerified
       - phone
+      - address
       - notificationsOn
       - locale
       - governorateId
       - areaId
       - appearance
+      - hasPassword
+      - signInProviders
     Token:
       type: object
       properties:
@@ -2473,6 +3336,15 @@ components:
           description: The «أضف التاريخ الطبي» text, saved with this appointment as sent
             and shown to the clinic. Empty is ignored; longer than 250 answers 422
             with errors.note. Part of the idempotency payload.
+        reportIds:
+          type: array
+          nullable: true
+          maxItems: 20
+          items:
+            type: integer
+          description: Reports already uploaded with POST /medical-reports for the same
+            person, shown to the clinic with this appointment. Part of the idempotency
+            payload (the order does not matter; empty is the same as not sent).
       required:
       - branchId
       - doctorId
@@ -2506,6 +3378,14 @@ components:
       properties:
         id:
           type: integer
+        group:
+          type: string
+          enum:
+          - upcoming
+          - completed
+          - cancelled
+          description: The «مواعيدي» tab this item belongs to now. A confirmed appointment
+            whose time has passed (Kuwait time) is completed.
         type:
           type: string
           enum:
@@ -2549,6 +3429,20 @@ components:
           nullable: true
           description: The patient's «أضف التاريخ الطبي» text, if any. Always null for an
             emergency request.
+        reports:
+          type: array
+          description: The reports attached to this appointment (reportIds). Always empty
+            for an emergency request. patient.reports is the person's whole file.
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+            required:
+            - id
+            - name
         updatedAt:
           type: string
         patient:
@@ -2558,8 +3452,20 @@ components:
               type: integer
             name:
               $ref: '#/components/schemas/Bilingual'
+            civilCountry:
+              type: string
+              enum:
+              - KW
+              - SA
+              - AE
+              - QA
+              - BH
+              - OM
             civilId:
               type: string
+              nullable: true
+              description: 8 to 15 digits by civilCountry. null for a dependant without
+                one.
             birthDate:
               type: string
               format: date
@@ -2569,6 +3475,8 @@ components:
             phone:
               type: string
               nullable: true
+              description: A dependant without their own number has the account holder's.
+                null only after the account was finally deleted.
             medical:
               type: array
               items:
@@ -2596,6 +3504,7 @@ components:
           required:
           - id
           - name
+          - civilCountry
           - civilId
           - birthDate
           - gender
@@ -2630,6 +3539,7 @@ components:
       - day
       - time
       - status
+      - reports
       - updatedAt
       - patient
     Branch:
@@ -2637,6 +3547,14 @@ components:
       properties:
         id:
           type: integer
+        clinicId:
+          type: integer
+          description: The clinic this branch belongs to, for the clinicId filter.
+        distance:
+          type: number
+          nullable: true
+          description: Kilometres in a straight line. Only in GET /branches?sort=nearest;
+            null when the branch's Maps link has no pin.
         clinicName:
           $ref: '#/components/schemas/Bilingual'
         profile:
@@ -2879,6 +3797,73 @@ components:
       - paused
       - from
       - to
+    FilterOptions:
+      type: object
+      properties:
+        branches:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              clinicId:
+                type: integer
+                description: The same for every branch of one clinic. Send it as clinicId
+                  to filter by the whole clinic.
+              clinicName:
+                $ref: '#/components/schemas/Bilingual'
+              name:
+                $ref: '#/components/schemas/Bilingual'
+        specialities:
+          type: array
+          items:
+            type: object
+            properties:
+              ids:
+                type: array
+                items:
+                  type: integer
+                description: Department ids (one per branch) that share this name.
+              name:
+                $ref: '#/components/schemas/Bilingual'
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              ids:
+                type: array
+                items:
+                  type: integer
+              name:
+                $ref: '#/components/schemas/Bilingual'
+              specialityIds:
+                type: array
+                items:
+                  type: integer
+                description: The departments these services belong to.
+      required:
+      - branches
+      - specialities
+      - services
+    SearchResult:
+      type: object
+      description: 'By type. doctor: id, branchId, name, title, gender (male, female
+        or null), photo, specialityIds, clinicName, branchName. clinic: id (the branch
+        id), clinicName, branchName, logo, areaId, emergencyOn, hasOffers. speciality:
+        ids, name, branchIds. service: ids, name, specialityIds, branchIds.'
+      properties:
+        type:
+          type: string
+          enum:
+          - doctor
+          - clinic
+          - speciality
+          - service
+      required:
+      - type
+      additionalProperties: true
     Error:
       type: object
       properties:

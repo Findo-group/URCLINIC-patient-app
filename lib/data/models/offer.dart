@@ -3,21 +3,29 @@ import 'package:equatable/equatable.dart';
 class Offer extends Equatable {
   const Offer({
     required this.id,
-    required this.percent,
+    required this.discount,
     required this.title,
     required this.clinicId,
     required this.clinicLabel,
     required this.endDate,
     this.startDate,
     this.specialty,
+    this.isAmount = false,
   });
 
   final String id;
-  final double percent;
 
-  /// "10" or "12.5": no trailing ".0" on a whole percent.
-  String get percentLabel =>
-      percent == percent.roundToDouble() ? '${percent.round()}' : '$percent';
+  /// A percent (1-100), or Kuwaiti dinars when [isAmount].
+  final double discount;
+
+  /// `discountType: amount`: "٧٫٥ د.ك خصم" instead of "٢٠٪ خصم".
+  final bool isAmount;
+
+  /// "10", "12.5" or "7.25": no trailing zeros, at most 3 decimals.
+  String get discountLabel {
+    final text = discount.toStringAsFixed(3);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
 
   /// "تنظيف الأسنان"
   final String title;
@@ -35,7 +43,8 @@ class Offer extends Equatable {
   @override
   List<Object?> get props => [
     id,
-    percent,
+    discount,
+    isAmount,
     title,
     clinicId,
     clinicLabel,

@@ -29,10 +29,11 @@ abstract final class AppTheme {
       EdgeInsets.symmetric(horizontal: AppSpacing.s24),
     );
 
-    OutlineInputBorder field(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: BorderSide(color: c, width: 1.5),
-    );
+    OutlineInputBorder field(Color c, [double width = 1.5]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.field),
+          borderSide: BorderSide(color: c, width: width),
+        );
 
     return ThemeData(
       useMaterial3: true,
@@ -92,19 +93,25 @@ abstract final class AppTheme {
       // `.up-f input`
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.card,
-        constraints: const BoxConstraints(minHeight: AppSizes.controlH),
+        fillColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.error)
+              ? AppColors.fieldError
+              : s.contains(WidgetState.focused)
+              ? AppColors.fieldFocus
+              : AppColors.card,
+        ),
+        constraints: const BoxConstraints(minHeight: AppSizes.fieldH),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
+          horizontal: AppSpacing.s14,
           vertical: AppSpacing.s14,
         ),
-        hintStyle: AppText.body.copyWith(color: AppColors.muted),
+        hintStyle: AppText.input.copyWith(color: AppColors.hint),
         labelStyle: AppText.label,
-        border: field(AppColors.controlLine),
-        enabledBorder: field(AppColors.controlLine),
-        focusedBorder: field(AppColors.blue),
-        errorBorder: field(AppColors.red),
-        focusedErrorBorder: field(AppColors.red),
+        border: field(AppColors.fieldLine, 1),
+        enabledBorder: field(AppColors.fieldLine, 1),
+        focusedBorder: field(AppColors.fieldFocusLine),
+        errorBorder: field(AppColors.fieldErrorLine),
+        focusedErrorBorder: field(AppColors.fieldErrorLine),
       ),
       // `.up-sheet`
       bottomSheetTheme: const BottomSheetThemeData(
@@ -113,10 +120,10 @@ abstract final class AppTheme {
         modalBarrierColor: AppColors.overlay,
         showDragHandle: true,
         dragHandleColor: AppColors.grab,
-        dragHandleSize: Size(40, 4),
+        dragHandleSize: Size(44, 5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.xl),
+            top: Radius.circular(AppRadius.sheet),
           ),
         ),
       ),
@@ -126,7 +133,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         barrierColor: AppColors.overlay,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
         ),
       ),
       // `.up-toast`
@@ -138,7 +145,7 @@ abstract final class AppTheme {
           fontSize: 13.5,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.field),
         ),
       ),
     );

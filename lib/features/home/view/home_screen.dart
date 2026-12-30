@@ -7,7 +7,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_error_view.dart';
-import '../../../core/widgets/app_filters.dart';
 import '../../../core/widgets/app_surfaces.dart';
 import '../../../core/widgets/cards/clinic_tile.dart';
 import '../../../core/widgets/cards/offer_coupon.dart';
@@ -15,7 +14,7 @@ import '../../profile/cubit/profile_cubits.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/home_banners.dart';
 import '../widgets/home_clinics_header.dart';
-import '../widgets/home_greeting.dart';
+import '../widgets/home_hero.dart';
 import '../widgets/home_layout.dart';
 import '../widgets/home_skeleton.dart';
 import '../widgets/home_widgets.dart';
@@ -67,13 +66,14 @@ class _HomeView extends StatelessWidget {
                   ),
                 },
               ),
-              // Keeps scrolled content from running under the status bar.
+              // Keeps scrolled content from running under the status bar
+              // (the blue of the hero's top edge).
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 height: top,
-                child: const ColoredBox(color: AppColors.page),
+                child: const ColoredBox(color: AppColors.heroTop),
               ),
             ],
           );
@@ -124,45 +124,36 @@ class _HomeBody extends StatelessWidget {
           edgeOffset: MediaQuery.paddingOf(context).top,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(
-              top: MediaQuery.paddingOf(context).top + AppSpacing.s24,
-              bottom: bottomInset + 84,
-            ),
+            padding: EdgeInsets.only(bottom: bottomInset + 96),
             children: [
-              HomePadded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s16,
-                  children: [
-                    HomeGreeting(
-                      greeting: feed.greeting,
-                      name:
-                          context.select(
-                            (ProfileCubit c) => c.state.profile?.firstName,
-                          ) ??
-                          feed.firstName,
-                      unread: feed.hasUnreadNotifications,
+              HomeHero(
+                greeting: feed.greeting,
+                name:
+                    context.select(
+                      (ProfileCubit c) => c.state.profile?.firstName,
+                    ) ??
+                    feed.firstName,
+                unread: feed.hasUnreadNotifications,
+              ),
+              if (next != null)
+                HomePadded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.s16),
+                    child: NextAppointmentCard(
+                      appointment: next,
+                      onTap: () => context.go(AppRoutes.appointments),
                     ),
-                    AppSearchBox(
-                      placeholder: context.l10n.commonSearchHint,
-                      onTap: () => context.push(AppRoutes.search),
-                    ),
-                    if (next != null)
-                      NextAppointmentCard(
-                        appointment: next,
-                        onTap: () => context.go(AppRoutes.appointments),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.s10),
-
-              HomeBanners(
-                banners: feed.banners,
-                onTap: (b) => _openClinic(context, b.clinicId),
-              ),
-              const SizedBox(height: AppSpacing.s10),
+              if (feed.banners.isNotEmpty) ...[
+                SizedBox(height: next == null ? AppSpacing.s8 : AppSpacing.s12),
+                HomeBanners(
+                  banners: feed.banners,
+                  onTap: (b) => _openClinic(context, b.clinicId),
+                ),
+              ],
               if (feed.offers.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.s16),
                 HomePadded(
                   child: AppSectionHeader(
                     context.l10n.commonOffers,
@@ -170,59 +161,66 @@ class _HomeBody extends StatelessWidget {
                     onAction: () => context.push(AppRoutes.offers),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s10),
+                const SizedBox(height: AppSpacing.s8),
                 HomeHScroll(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
                   children: [
                     for (final o in feed.offers)
                       OfferCoupon(
                         offer: o,
+                        compact: true,
+                        width: 178,
                         onTap: () => _openClinic(context, o.clinicId),
                       ),
                   ],
                 ),
               ],
-              const SizedBox(height: AppSpacing.s10),
-              if (feed.mostSearched.isNotEmpty) ...[
-                HomePadded(
-                  child: Text(context.l10n.homeMostSearched, style: AppText.h2),
-                ),
-                const SizedBox(height: AppSpacing.s10),
-                HomeHScroll(
-                  stretch: false,
-                  children: [
-                    for (final c in feed.mostSearched)
-                      MostSearchedItem(
-                        clinic: c,
-                        onTap: () => _openClinic(context, c.id),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s24),
-              ],
-              const SizedBox(height: AppSpacing.s24),
+              const SizedBox(height: AppSpacing.s16),
               HomePadded(child: HomeClinicsHeader(state: state)),
-              const SizedBox(height: AppSpacing.s10),
+              const SizedBox(height: AppSpacing.s8),
               HomePadded(
-                child: AppList(
-                  children: [
-                    for (final c in state.clinics)
-                      ClinicTile(
-                        clinic: c,
-                        onTap: () => _openClinic(context, c.id),
+                child: state.clinics.isEmpty
+                    ? const _NoClinics()
+                    : AppList(
+                        radius: AppRadius.list,
+                        horizontal: AppSpacing.s12,
+                        children: [
+                          for (final c in state.clinics)
+                            ClinicTile(
+                              clinic: c,
+                              dense: true,
+                              onTap: () => _openClinic(context, c.id),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
               ),
             ],
           ),
         ),
         PositionedDirectional(
           end: AppSpacing.s16,
-          bottom: bottomInset + AppSpacing.s8,
+          bottom: bottomInset + AppSpacing.s14,
           child: const AskButton(),
         ),
       ],
     );
   }
+}
+
+/// `.empty`: shown when the filter leaves no clinic.
+class _NoClinics extends StatelessWidget {
+  const _NoClinics();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      vertical: 40,
+      horizontal: AppSpacing.s10,
+    ),
+    child: Text(
+      context.l10n.homeNoClinics,
+      textAlign: TextAlign.center,
+      style: AppText.body.copyWith(color: AppColors.hint),
+    ),
+  );
 }

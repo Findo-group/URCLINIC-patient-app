@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,12 +14,18 @@ import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/l10n/l10n.dart';
 
-/// Blue brand header (`.up-auth`): "URCLINIC" + tagline, optional back.
+/// Blue brand header (`.authtop`): logo and tagline, optional back button.
+/// The page colour comes up over it with rounded corners (`.authbody`).
 class AuthHeader extends StatelessWidget {
-  const AuthHeader({super.key, this.onBack, this.tagline});
+  const AuthHeader({super.key, this.onBack});
 
   final VoidCallback? onBack;
-  final String? tagline;
+
+  /// Height of the blue area under the status bar, without the rounded cap.
+  static const _height = 158.0;
+
+  /// `.authbody` radius, drawn over the bottom of the blue area.
+  static const _cap = AppRadius.sheet;
 
   @override
   Widget build(BuildContext context) {
@@ -25,59 +33,62 @@ class AuthHeader extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Stack(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.s24,
-              top + AppSpacing.s24 * 2,
-              AppSpacing.s24,
-              AppSpacing.s24 + AppSpacing.s12,
-            ),
-            decoration: const BoxDecoration(
-              color: AppColors.blue,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(AppRadius.xl),
+      child: Container(
+        width: double.infinity,
+        height: top + _height + _cap,
+        color: AppColors.blue,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              top: top,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpacing.s6,
+                children: [
+                  SvgPicture.asset(
+                    'assets/images/logo_white.svg',
+                    width: 200,
+                    semanticsLabel: copy.commonAppName,
+                  ),
+                  Text(
+                    copy.authTagline,
+                    style: AppText.body.copyWith(color: AppColors.onBlueSoft),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              spacing: AppSpacing.s6,
-              children: [
-                Text(
-                  copy.commonAppName,
-                  textDirection: TextDirection.ltr,
-                  style: AppText.title.copyWith(
-                    fontSize: 28,
-                    color: AppColors.onColor,
-                    letterSpacing: 0.5,
-                    height: 1.2,
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _cap,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.page,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(_cap),
                   ),
                 ),
-                Text(
-                  tagline ?? copy.authTagline,
-                  style: AppText.body.copyWith(color: AppColors.onColor),
-                ),
-              ],
-            ),
-          ),
-          if (onBack != null)
-            PositionedDirectional(
-              start: AppSpacing.s16,
-              top: top + AppSpacing.s16,
-              child: AppIconButton(
-                icon: AppIcons.back,
-                semanticLabel: copy.commonBack,
-                onTap: onBack,
               ),
             ),
-        ],
+            if (onBack != null)
+              PositionedDirectional(
+                start: AppSpacing.s16,
+                top: top + AppSpacing.s8,
+                child: AppIconButton(
+                  icon: AppIcons.back,
+                  semanticLabel: copy.commonBack,
+                  onTap: onBack,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Round Apple / Google button (`.up-social`).
+/// Round Apple / Google button (`.roundbtn`).
 class SocialButton extends StatelessWidget {
   const SocialButton.apple({super.key, this.onTap})
     : _svg = _apple,
@@ -117,15 +128,13 @@ class SocialButton extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: AppColors.card,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.controlLine, width: 1.5),
-        ),
+        color: AppColors.socialBg,
+        shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap ?? () {},
           child: SizedBox.square(
-            dimension: AppSizes.controlH,
+            dimension: AppSizes.buttonH,
             child: Center(child: SvgPicture.string(_svg, width: 22)),
           ),
         ),
@@ -175,12 +184,13 @@ class _AgreeTermsCheckboxState extends State<AgreeTermsCheckbox> {
   @override
   Widget build(BuildContext context) {
     final copy = context.l10n;
-    final link = AppText.body.copyWith(
-      fontSize: 13.5,
+    final link = AppText.caption.copyWith(
       color: AppColors.blueInk,
-      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+      decorationColor: AppColors.blueInk,
     );
     return AppCheckbox(
+      dense: true,
       value: widget.value,
       onChanged: widget.onChanged,
       label: Text.rich(
@@ -213,6 +223,7 @@ class OtpInput extends StatefulWidget {
     this.code = '',
     this.hasError = false,
     this.length = 6,
+    this.resetKey,
   });
 
   final ValueChanged<String> onChanged;
@@ -224,6 +235,9 @@ class OtpInput extends StatefulWidget {
   final bool hasError;
   final int length;
 
+  /// A new value (e.g. a resent code) brings the keyboard back.
+  final Object? resetKey;
+
   @override
   State<OtpInput> createState() => _OtpInputState();
 }
@@ -231,11 +245,24 @@ class OtpInput extends StatefulWidget {
 class _OtpInputState extends State<OtpInput> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
+    _lifecycle = AppLifecycleListener(onResume: _openKeyboard);
+  }
+
+  /// requestFocus alone does nothing when the field is already focused (the
+  /// keyboard was closed but focus stayed), so drop the focus first and take
+  /// it back on the next frame.
+  void _openKeyboard() {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _focus.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   @override
@@ -245,10 +272,12 @@ class _OtpInputState extends State<OtpInput> {
     // typing is never overwritten.
     final wasReset = oldWidget.code.isNotEmpty && widget.code.isEmpty;
     if (wasReset) _controller.clear();
+    if (widget.resetKey != oldWidget.resetKey) _openKeyboard();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -257,12 +286,11 @@ class _OtpInputState extends State<OtpInput> {
   @override
   Widget build(BuildContext context) {
     final code = _controller.text;
-    final boxWidth = widget.length >= 6 ? 42.0 : 52.0;
-    final gap = widget.length >= 6 ? AppSpacing.s6 : AppSpacing.s10;
+    const gap = AppSpacing.s8;
     final showArabicDigits =
         Localizations.localeOf(context).languageCode == 'ar';
     return GestureDetector(
-      onTap: _focus.requestFocus,
+      onTap: _openKeyboard,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -288,22 +316,31 @@ class _OtpInputState extends State<OtpInput> {
           ),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: gap,
-              children: [
-                for (var i = 0; i < widget.length; i++)
-                  _box(
-                    i < code.length
-                        ? showArabicDigits
-                              ? code[i].arDigits
-                              : code[i]
-                        : '',
-                    active: _focus.hasFocus && i == code.length,
-                    error: widget.hasError,
-                    width: boxWidth,
-                  ),
-              ],
+            // `.ob` is 58 wide; shrink when more boxes would not fit.
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final boxWidth = math.min(
+                  58.0,
+                  (box.maxWidth - gap * (widget.length - 1)) / widget.length,
+                );
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: gap,
+                  children: [
+                    for (var i = 0; i < widget.length; i++)
+                      _box(
+                        i < code.length
+                            ? showArabicDigits
+                                  ? code[i].arDigits
+                                  : code[i]
+                            : '',
+                        active: _focus.hasFocus && i == code.length,
+                        error: widget.hasError,
+                        width: boxWidth,
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -319,24 +356,24 @@ class _OtpInputState extends State<OtpInput> {
   }) {
     return Container(
       width: width,
-      height: 60,
+      height: 62,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
           color: error
               ? AppColors.red
               : active
               ? AppColors.blue
-              : AppColors.controlLine,
-          width: active ? 2 : 1.5,
+              : AppColors.chipLine,
+          width: active ? 2 : 1,
         ),
       ),
       child: Text(
         digit,
         style: AppText.title.copyWith(
-          fontSize: 22,
+          fontSize: 24,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_filters.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_surfaces.dart';
 import '../../../data/models/home_feed.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../cubit/search_cubit.dart';
+import '../widgets/search_filter_button.dart';
 import '../widgets/search_filter_sheet.dart';
 import '../widgets/search_result_widgets.dart';
 import '../widgets/search_skeleton.dart';
@@ -132,77 +134,122 @@ class _SearchViewState extends State<_SearchView> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: BlocBuilder<SearchCubit, SearchState>(
-            builder: (context, s) => ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s16,
-                AppSpacing.s16,
-                AppSpacing.s16,
-                128,
-              ),
-              children: [
-                Row(
-                  spacing: AppSpacing.s12,
-                  children: [
-                    AppIconButton(
-                      icon: AppIcons.back,
-                      semanticLabel: context.l10n.commonBack,
-                      onTap: _back,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: BlocBuilder<SearchCubit, SearchState>(
+              builder: (context, s) => Column(
+                children: [
+                  // First row: back. Second row: the search bar and the
+                  // filter button.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s8,
+                      AppSpacing.s16,
+                      AppSpacing.s12,
                     ),
-                    Expanded(
-                      child: AppSearchField(
-                        controller: _controller,
-                        hint: context.l10n.commonSearchHint,
-                        autofocus: s.query.isEmpty && s.filter.isEmpty,
-                        onChanged: cubit.setQuery,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                Wrap(
-                  spacing: AppSpacing.s8,
-                  runSpacing: AppSpacing.s8,
-                  children: [
-                    AppChip(
-                      filterLabel(context, s.filter.count),
-                      leading: AppIcons.filter,
-                      onTap: _filter,
-                    ),
-                    for (final c in cubit.chips)
-                      AppChip(
-                        searchChipLabel(context, c),
-                        on: true,
-                        trailing: AppIcons.close,
-                        semanticLabel: context.l10n.commonRemove(
-                          searchChipLabel(context, c),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpacing.s10,
+                      children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: AppIconButton(
+                            icon: AppIcons.back,
+                            semanticLabel: context.l10n.commonBack,
+                            background: AppColors.card,
+                            onTap: _back,
+                          ),
                         ),
-                        onTap: () => cubit.removeChip(c),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                if (s.status == SearchStatus.loading)
-                  const SearchSkeleton()
-                else if (s.status == SearchStatus.failure)
-                  AppErrorView(offline: s.offline, onRetry: cubit.load)
-                else if (s.isIdle)
-                  const SearchIdle()
-                else if (s.results.isNotEmpty)
-                  AppList(
-                    children: [
-                      for (final r in s.results)
-                        SearchResultRow(result: r, onTap: () => _open(r)),
-                    ],
+                        Row(
+                          spacing: AppSpacing.s8,
+                          children: [
+                            Expanded(
+                              child: AppSearchField(
+                                controller: _controller,
+                                hint: context.l10n.commonSearchHint,
+                                autofocus: s.query.isEmpty && s.filter.isEmpty,
+                                dense: true,
+                                onChanged: cubit.setQuery,
+                              ),
+                            ),
+                            SearchFilterButton(
+                              count: s.filter.count,
+                              onTap: _filter,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-              ],
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.s16,
+                        0,
+                        AppSpacing.s16,
+                        AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.s10,
+                          children: [
+                            if (cubit.chips.isNotEmpty)
+                              Wrap(
+                                spacing: AppSpacing.s6,
+                                runSpacing: AppSpacing.s6,
+                                children: [
+                                  for (final c in cubit.chips)
+                                    AppChip(
+                                      searchChipLabel(context, c),
+                                      on: true,
+                                      trailing: AppIcons.close,
+                                      semanticLabel: context.l10n.commonRemove(
+                                        searchChipLabel(context, c),
+                                      ),
+                                      onTap: () => cubit.removeChip(c),
+                                    ),
+                                ],
+                              ),
+                            ..._content(context, s),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  List<Widget> _content(BuildContext context, SearchState s) {
+    final cubit = context.read<SearchCubit>();
+    if (s.status == SearchStatus.loading) return const [SearchSkeleton()];
+    if (s.status == SearchStatus.failure) {
+      return [AppErrorView(offline: s.offline, onRetry: cubit.load)];
+    }
+    if (s.isIdle) return const [SearchIdle()];
+    if (s.results.isEmpty) {
+      return [
+        SearchNoResults(
+          onClearFilter: s.filter.isEmpty
+              ? null
+              : () => cubit.applyFilter(const SearchFilter()),
+        ),
+      ];
+    }
+    return [
+      const SearchResultsHeading(),
+      for (final r in s.results)
+        SearchResultRow(result: r, onTap: () => _open(r)),
+    ];
   }
 }

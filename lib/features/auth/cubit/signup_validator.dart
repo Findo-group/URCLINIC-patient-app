@@ -1,11 +1,15 @@
+import '../../../core/utils/phone_validation.dart';
+import '../../../data/models/civil_country.dart';
+
+/// In form order: the view scrolls to the first one with an error.
 enum SignupField {
   firstName,
   middleName,
   familyName,
   civilId,
   email,
-  phone,
   birthDate,
+  phone,
   gender,
   password,
   terms,
@@ -17,6 +21,9 @@ enum SignupIssue {
   civilId,
   email,
   phone,
+
+  /// Digits only, but not the 8 digits of a Kuwait number.
+  phoneLength,
   passwordTooShort,
   terms,
 
@@ -25,9 +32,8 @@ enum SignupIssue {
 }
 
 abstract final class SignupValidator {
-  static final _civilId = RegExp(r'^\d{12}$');
+  static final _digits = RegExp(r'^\d+$');
   static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static final _phone = RegExp(r'^\d+$');
 
   /// Returns the issue for each invalid field.
   static Map<SignupField, SignupIssue> validate({
@@ -35,12 +41,14 @@ abstract final class SignupValidator {
     required String middleName,
     required String familyName,
     required String civilId,
+    CivilCountry civilCountry = CivilCountry.kw,
     required String email,
     required String phone,
     required String password,
     required DateTime? birthDate,
     required bool hasGender,
     required bool agreed,
+    bool requirePassword = true,
   }) {
     const required = SignupIssue.required;
 
@@ -59,7 +67,7 @@ abstract final class SignupValidator {
       SignupField.familyName: familyName.trim().isEmpty ? required : null,
       SignupField.civilId: check(
         civilId.trim(),
-        _civilId.hasMatch,
+        (v) => v.length == civilCountry.digits && _digits.hasMatch(v),
         SignupIssue.civilId,
       ),
       SignupField.email: check(
@@ -67,16 +75,15 @@ abstract final class SignupValidator {
         _email.hasMatch,
         SignupIssue.email,
       ),
-      SignupField.phone: check(
-        phone.trim(),
-        _phone.hasMatch,
-        SignupIssue.phone,
-      ),
-      SignupField.password: check(
-        password,
-        (v) => v.length >= 8,
-        SignupIssue.passwordTooShort,
-      ),
+      SignupField.phone: switch (validateKuwaitPhone(phone)) {
+        null => null,
+        PhoneIssue.required => required,
+        PhoneIssue.notDigits => SignupIssue.phone,
+        PhoneIssue.wrongLength => SignupIssue.phoneLength,
+      },
+      SignupField.password: requirePassword
+          ? check(password, (v) => v.length >= 8, SignupIssue.passwordTooShort)
+          : null,
       SignupField.birthDate: birthDate == null ? required : null,
       SignupField.gender: hasGender ? null : required,
       SignupField.terms: agreed ? null : SignupIssue.terms,

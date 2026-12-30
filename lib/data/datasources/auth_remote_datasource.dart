@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/register_params.dart';
+import '../models/social_auth.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -12,6 +13,54 @@ class AuthRemoteDataSource {
     final res = await _dio.post<dynamic>(path, data: body);
     return res.data is Map ? res.data as Json : <String, dynamic>{};
   }
+
+  /// Returns the status code too: 200 = signed in, 202 = profile required.
+  Future<({int status, Json body})> social(
+    SocialCredential c, {
+    bool restore = false,
+  }) async {
+    final res = await _dio.post<dynamic>(
+      '/auth/social',
+      data: {
+        'provider': c.provider.name,
+        'idToken': ?c.idToken,
+        'authorizationCode': ?c.authorizationCode,
+        'nonce': ?c.nonce,
+        if (restore) 'restore': true,
+      },
+      options: Options(
+        validateStatus: (s) => s != null && (s == 200 || s == 202),
+      ),
+    );
+    return (
+      status: res.statusCode ?? 200,
+      body: res.data is Map ? res.data as Json : <String, dynamic>{},
+    );
+  }
+
+  Future<Json> socialRegister(
+    RegisterParams p,
+    SocialCredential c,
+    String? signup,
+  ) => _post('/auth/social/register', {
+    'provider': c.provider.name,
+    'idToken': ?c.idToken,
+    'authorizationCode': ?c.authorizationCode,
+    'nonce': ?c.nonce,
+    'signup': ?signup,
+    'name': {
+      'first': p.firstName,
+      'middle': p.middleName,
+      'family': p.familyName,
+    },
+    'gender': p.gender,
+    'birthDate': p.birthDate.toIso8601String().substring(0, 10),
+    'civilId': p.civilId,
+    'civilCountry': p.civilCountry.code,
+    'email': p.email,
+    'phone': p.phone,
+    'acceptTerms': p.acceptTerms,
+  });
 
   Future<Json> login(String email, String password) =>
       _post('/login', {'email': email, 'password': password});
@@ -28,6 +77,7 @@ class AuthRemoteDataSource {
     'gender': p.gender,
     'birthDate': p.birthDate.toIso8601String().substring(0, 10),
     'civilId': p.civilId,
+    'civilCountry': p.civilCountry.code,
     'email': p.email,
     'password': p.password,
     'phone': p.phone,
@@ -54,6 +104,33 @@ class AuthRemoteDataSource {
     '/me/password',
     data: {'currentPassword': current, 'password': next},
   );
+
+  /// PUT /me/password for an account without a password: the fresh provider
+  /// token replaces the current password.
+  Future<void> setPasswordWithProvider(String next, SocialCredential c) =>
+      _dio.put<dynamic>(
+        '/me/password',
+        data: {
+          'password': next,
+          'provider': c.provider.name,
+          'idToken': ?c.idToken,
+          'nonce': ?c.nonce,
+        },
+      );
+
+  /// DELETE /me: [password], or a fresh provider token [c].
+  Future<void> deleteAccount({String? password, SocialCredential? c}) =>
+      _dio.delete<dynamic>(
+        '/me',
+        data: {
+          'password': ?password,
+          if (c != null) ...{
+            'provider': c.provider.name,
+            'idToken': ?c.idToken,
+            'nonce': ?c.nonce,
+          },
+        },
+      );
 
   Future<Json> me() async => (await _dio.get<Json>('/me')).data!;
 

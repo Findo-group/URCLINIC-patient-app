@@ -12,83 +12,43 @@ class HomeSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final bannerWidth = (media.size.width - AppSpacing.s16) * 0.88;
     return AppShimmer(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.only(
-          top: media.padding.top + AppSpacing.s24,
-          bottom: media.padding.bottom + 84,
-        ),
+        padding: EdgeInsets.only(bottom: media.padding.bottom + 96),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HomePadded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s16,
-                children: const [
-                  _GreetingRow(),
-                  ShimmerBox(height: AppSizes.controlH, radius: AppRadius.lg),
-                ],
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(37),
               ),
+              child: ShimmerBox(height: media.padding.top + 162, radius: 0),
             ),
-            const SizedBox(height: AppSpacing.s16),
-            const _Strip(
-              itemWidth: 315,
+            const SizedBox(height: AppSpacing.s8),
+            _Strip(
+              itemWidth: bannerWidth,
               itemHeight: AppSizes.bannerH,
               count: 2,
-              radius: AppRadius.lg,
+              radius: AppRadius.banner,
             ),
-            const SizedBox(height: AppSpacing.s24),
+            const SizedBox(height: AppSpacing.s16),
             const _SectionTitle(),
-            const SizedBox(height: AppSpacing.s10),
+            const SizedBox(height: AppSpacing.s8),
             const _Strip(
-              itemWidth: 240,
-              itemHeight: 110,
-              count: 2,
-              radius: AppRadius.md,
+              itemWidth: 178,
+              itemHeight: 56,
+              count: 3,
+              radius: AppRadius.sm,
             ),
-            const SizedBox(height: AppSpacing.s24),
+            const SizedBox(height: AppSpacing.s16),
             const _SectionTitle(),
-            const SizedBox(height: AppSpacing.s10),
-            const _Strip(
-              itemWidth: 68,
-              itemHeight: 86,
-              count: 4,
-              radius: AppRadius.md,
-            ),
-            const SizedBox(height: AppSpacing.s24),
-            const _SectionTitle(),
-            const SizedBox(height: AppSpacing.s10),
+            const SizedBox(height: AppSpacing.s8),
             const HomePadded(child: _ClinicRows()),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GreetingRow extends StatelessWidget {
-  const _GreetingRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      spacing: AppSpacing.s10,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.s8,
-            children: [
-              ShimmerBox(width: 90, height: 14),
-              ShimmerBox(width: 170, height: 26),
-            ],
-          ),
-        ),
-        ShimmerBox(width: 46, height: 46, circle: true),
-        ShimmerBox(width: 46, height: 46, circle: true),
-      ],
     );
   }
 }
@@ -132,20 +92,20 @@ class _ClinicRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.list),
       ),
       child: Column(
         children: [
           for (var i = 0; i < 4; i++)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.s10),
               child: Row(
                 spacing: AppSpacing.s12,
                 children: [
-                  ShimmerBox(width: 70, height: 70, radius: 20),
+                  ShimmerBox(width: 62, height: 62, radius: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

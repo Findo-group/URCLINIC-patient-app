@@ -7,7 +7,8 @@ import '../../../core/theme/app_text.dart';
 import '../../../data/models/app_notification.dart';
 import 'notification_texts.dart';
 
-/// `.up-notif`: unread rows are tinted with a blue dot.
+/// One notification card (`.nrow`): a blue dot and a tinted background while
+/// it is unread, then the title, the text and how long ago.
 class NotificationRow extends StatelessWidget {
   const NotificationRow({super.key, required this.n, this.onTap});
 
@@ -18,20 +19,23 @@ class NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final body = n.bodyOf(l10n);
+    final r = BorderRadius.circular(AppRadius.card);
     return Material(
-      color: n.read ? Colors.transparent : AppColors.blueSoft,
+      color: n.read ? AppColors.card : AppColors.unreadTint,
+      borderRadius: r,
       child: InkWell(
+        borderRadius: r,
         onTap: onTap ?? () {},
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.s14),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.s12,
             children: [
               Container(
-                width: 10,
-                height: 10,
-                margin: const EdgeInsets.only(top: 7),
+                width: 12,
+                height: 12,
+                margin: const EdgeInsets.only(top: AppSpacing.s6),
                 decoration: BoxDecoration(
                   color: n.read ? Colors.transparent : AppColors.blue,
                   shape: BoxShape.circle,
@@ -44,21 +48,23 @@ class NotificationRow extends StatelessWidget {
                   children: [
                     Text(
                       n.titleOf(l10n),
-                      style: AppText.body.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                      style: AppText.bodyStrong.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.blue,
                       ),
                     ),
                     if (body.isNotEmpty)
                       Text(
                         body,
                         style: AppText.body.copyWith(
-                          fontSize: 13,
-                          height: 1.65,
-                          color: AppColors.inkSoft,
+                          fontSize: 12.5,
+                          height: 1.6,
                         ),
                       ),
-                    Text(n.agoText(l10n), style: AppText.caption),
+                    Text(
+                      n.agoText(l10n),
+                      style: AppText.caption.copyWith(fontSize: 11.5),
+                    ),
                   ],
                 ),
               ),

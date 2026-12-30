@@ -24,12 +24,9 @@ class AuthSwitchLine extends StatelessWidget {
         if (prompt != null)
           Text(
             '$prompt ',
-            style: AppText.body.copyWith(
-              fontSize: 13.5,
-              color: AppColors.inkSoft,
-            ),
+            style: AppText.body.copyWith(fontSize: 12.5, color: AppColors.ink),
           ),
-        AppLink(action, fontSize: 13.5, onTap: onTap),
+        AppLink(action, fontSize: 13, onTap: onTap),
       ],
     );
   }

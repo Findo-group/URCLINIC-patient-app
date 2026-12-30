@@ -8,7 +8,12 @@ import '../../../data/repositories/auth_repository.dart';
 enum AuthSessionStatus { checking, unauthenticated, authenticated, failed }
 
 class AuthSessionState extends Equatable {
-  const AuthSessionState._({required this.status, this.account, this.failure});
+  const AuthSessionState._({
+    required this.status,
+    this.account,
+    this.failure,
+    this.loggingOut = false,
+  });
 
   const AuthSessionState.checking()
     : this._(status: AuthSessionStatus.checking);
@@ -22,9 +27,17 @@ class AuthSessionState extends Equatable {
   final AuthSessionStatus status;
   final Account? account;
   final Failure? failure;
+  final bool loggingOut;
+
+  AuthSessionState copyWith({bool? loggingOut}) => AuthSessionState._(
+    status: status,
+    account: account,
+    failure: failure,
+    loggingOut: loggingOut ?? this.loggingOut,
+  );
 
   @override
-  List<Object?> get props => [status, account, failure];
+  List<Object?> get props => [status, account, failure, loggingOut];
 }
 
 class AuthSessionCubit extends Cubit<AuthSessionState> {
@@ -66,6 +79,8 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
   }
 
   Future<void> logout() async {
+    if (state.loggingOut) return;
+    emit(state.copyWith(loggingOut: true));
     try {
       await _auth.logout();
     } catch (_) {

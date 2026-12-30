@@ -17,6 +17,8 @@ class AppChip extends StatelessWidget {
     this.trailing,
     this.on = false,
     this.alert = false,
+    this.compact = false,
+    this.badge = 0,
     this.semanticLabel,
   });
 
@@ -26,10 +28,16 @@ class AppChip extends StatelessWidget {
   final String? trailing;
   final bool on;
   final bool alert;
+
+  /// `.sortbtn`: thin outline, small text. [alert] turns it red and [badge]
+  /// shows how many options are on.
+  final bool compact;
+  final int badge;
   final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) return _buildCompact(context);
     final (bg, fg) = alert
         ? (AppColors.red, AppColors.onColor)
         : on
@@ -57,6 +65,65 @@ class AppChip extends StatelessWidget {
                   style: AppText.body.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+                if (trailing != null) AppIcon(trailing!, size: 16, color: fg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on AppChip {
+  Widget _buildCompact(BuildContext context) {
+    final fg = alert ? AppColors.red : AppColors.sortInk;
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: AppColors.card,
+        shape: StadiumBorder(
+          side: BorderSide(color: alert ? AppColors.red : AppColors.softLine),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap ?? () {},
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.s6,
+              children: [
+                if (badge > 0)
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 17),
+                    height: 17,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.red,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      context.digits(badge),
+                      style: AppText.caption.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onColor,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                if (leading != null) AppIcon(leading!, size: 18, color: fg),
+                Text(
+                  label,
+                  style: AppText.caption.copyWith(
+                    fontWeight: FontWeight.w500,
                     color: fg,
                   ),
                 ),
@@ -212,11 +279,15 @@ class AppFilterOption extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.expanded,
+    this.danger = false,
   });
 
   final String title;
   final String? subtitle;
   final bool checked;
+
+  /// Red when checked (`.hfopt.er`), for the emergency option.
+  final bool danger;
   final VoidCallback onTap;
 
   /// Non-null shows a chevron (down / up).
@@ -226,11 +297,15 @@ class AppFilterOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(AppRadius.md);
     return Material(
-      color: checked ? AppColors.blueSoft : AppColors.page,
+      color: checked
+          ? (danger ? AppColors.redSoft : AppColors.blueSoft)
+          : AppColors.page,
       shape: RoundedRectangleBorder(
         borderRadius: r,
         side: BorderSide(
-          color: checked ? AppColors.blue : Colors.transparent,
+          color: checked
+              ? (danger ? AppColors.red : AppColors.blue)
+              : Colors.transparent,
           width: 1.5,
         ),
       ),
@@ -251,7 +326,12 @@ class AppFilterOption extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: AppText.bodyStrong),
+                      Text(
+                        title,
+                        style: AppText.bodyStrong.copyWith(
+                          color: danger ? AppColors.red : null,
+                        ),
+                      ),
                       if (subtitle != null)
                         Text(subtitle!, style: AppText.caption),
                     ],
@@ -442,12 +522,17 @@ class AppSearchField extends StatefulWidget {
     this.controller,
     this.onChanged,
     this.autofocus = false,
+    this.dense = false,
   });
 
   final String hint;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final bool autofocus;
+
+  /// The search page bar (`.searchbar.input`): 48 high, radius 14, a thin
+  /// outline and a soft shadow.
+  final bool dense;
 
   @override
   State<AppSearchField> createState() => _AppSearchFieldState();
@@ -473,17 +558,32 @@ class _AppSearchFieldState extends State<AppSearchField> {
     return GestureDetector(
       onTap: _focus.requestFocus,
       child: Container(
-        height: 54,
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.s16,
-          end: AppSpacing.s6,
-        ),
+        height: widget.dense ? 48 : 54,
+        padding: widget.dense
+            ? const EdgeInsets.symmetric(horizontal: AppSpacing.s12)
+            : const EdgeInsetsDirectional.only(
+                start: AppSpacing.s16,
+                end: AppSpacing.s6,
+              ),
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(
+            widget.dense ? AppRadius.sm : AppRadius.pill,
+          ),
+          boxShadow: widget.dense
+              ? const [
+                  BoxShadow(
+                    offset: Offset(0, 2),
+                    blurRadius: 10,
+                    color: AppColors.searchShadow,
+                  ),
+                ]
+              : null,
           border: Border.all(
-            color: _focus.hasFocus ? AppColors.blue : Colors.transparent,
-            width: 2,
+            color: _focus.hasFocus
+                ? AppColors.blue
+                : (widget.dense ? AppColors.searchLine : Colors.transparent),
+            width: _focus.hasFocus ? 2 : (widget.dense ? 1 : 2),
           ),
         ),
         child: Row(

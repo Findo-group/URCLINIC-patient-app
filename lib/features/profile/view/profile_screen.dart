@@ -2,195 +2,190 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/widgets/app_blue_header.dart';
+import '../../../core/widgets/app_contact_sheet.dart';
 import '../../../core/widgets/app_error_view.dart';
-import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_surfaces.dart';
+import '../../../core/widgets/app_overlays.dart';
 import '../../auth/cubit/auth_session_cubit.dart';
 import '../cubit/profile_cubits.dart';
+import '../widgets/profile_header_card.dart';
+import '../widgets/profile_menu_item.dart';
 import '../widgets/profile_skeleton.dart';
-import '../../../core/l10n/l10n.dart';
+import '../widgets/verify_email_banner.dart';
 
-/// H1 profile tab. "تواصل معنا" has no action in the demo.
+/// H1 profile tab (`R.profile`): the person, then a card per destination.
+/// "تواصل معنا" opens the company's WhatsApp chat (`GET /app-settings`).
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _contactUs(BuildContext context) async {
+    final cubit = context.read<ProfileCubit>();
+    final info = await cubit.contactInfo();
+    if (!context.mounted) return;
+    if (info == null) {
+      showAppToast(context, context.l10n.errorsUnknown);
+      return;
+    }
+    final choice = await showContactSheet(
+      context,
+      whatsapp: info.whatsappUrl != null || info.whatsapp != null,
+      call: info.whatsapp != null,
+    );
+    if (choice == null) return;
+    final opened = await cubit.contact(choice, info);
+    if (!opened && context.mounted) {
+      showAppToast(context, context.l10n.errorsUnknown);
+    }
+  }
+
+  Future<void> _resendVerification(BuildContext context) async {
+    final sent = await context.read<ProfileCubit>().resendVerification();
+    if (!context.mounted) return;
+    showAppToast(
+      context,
+      sent ? context.l10n.profileVerificationSent : context.l10n.errorsUnknown,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     // ProfileCubit is app-level: the splash loaded it, so this opens ready.
+    final copy = context.l10n;
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: BlocBuilder<ProfileCubit, ProfileState>(
-          builder: (context, state) {
-            final p = state.profile;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s16,
-                AppSpacing.s16,
-                AppSpacing.s16,
-                120,
-              ),
-              children: [
-                AppHeader(
-                  title: context.l10n.commonTabProfile,
-                  showBack: false,
-                ),
-                if (state.status == ProfileStatus.loading) ...[
-                  const SizedBox(height: AppSpacing.s16),
-                  const ProfileSkeleton(),
-                ] else if (state.status == ProfileStatus.failure)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s24),
-                    child: AppErrorView(
-                      offline: state.offline,
-                      onRetry: () => context.read<ProfileCubit>().load(),
-                    ),
-                  )
-                else if (p != null) ...[
-                  const SizedBox(height: AppSpacing.s16),
-                  AppCard(
-                    child: Row(
-                      spacing: AppSpacing.s14,
-                      children: [
-                        const AppAvatar(),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${p.firstName} ${p.lastName}',
-                                style: AppText.bodyStrong.copyWith(
-                                  fontSize: 17,
-                                ),
-                              ),
-                              Text(
-                                ltrIsolate(p.email),
-                                style: AppText.body.copyWith(
-                                  fontSize: 13.5,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                            ],
+      body: Column(
+        children: [
+          AppBlueHeader(title: copy.profileTitle, showBack: false),
+          Expanded(
+            child: BlocBuilder<ProfileCubit, ProfileState>(
+              builder: (context, state) {
+                final p = state.profile;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s4,
+                    AppSpacing.s16,
+                    96 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: [
+                    if (state.status == ProfileStatus.loading)
+                      const ProfileSkeleton()
+                    else if (state.status == ProfileStatus.failure)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.s24),
+                        child: AppErrorView(
+                          offline: state.offline,
+                          onRetry: () => context.read<ProfileCubit>().load(),
+                        ),
+                      )
+                    else if (p != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.s14,
+                        children: [
+                          if (!p.emailVerified)
+                            VerifyEmailBanner(
+                              onResend: () => _resendVerification(context),
+                            ),
+                          ProfileHeaderCard(profile: p),
+                          ProfileMenuItem(
+                            icon: AppIcons.edit,
+                            title: copy.profileEditProfile,
+                            subtitle: copy.profileEditHint,
+                            onTap: () => context.push(AppRoutes.editProfile),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  AppList(
-                    children: [
-                      AppListItem(
-                        title: context.l10n.profileEditProfile,
-                        icon: AppIcons.edit,
-                        onTap: () => context.push(AppRoutes.editProfile),
+                          ProfileMenuItem(
+                            icon: AppIcons.medFile,
+                            title: copy.profileMedical,
+                            subtitle: copy.profileMedicalHint,
+                            onTap: () => context.push(AppRoutes.medical),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.bell,
+                            title: copy.profileNotifications,
+                            subtitle: copy.profileNotificationsHint,
+                            badge: p.unreadNotifications,
+                            onTap: () => context.push(AppRoutes.notifications),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.users,
+                            title: copy.profileOtherPatient,
+                            subtitle: copy.profileOtherPatientHint,
+                            onTap: () => context.push(AppRoutes.patients),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.gauge,
+                            title: copy.commonMyAppointments,
+                            subtitle: copy.profileMyAppointmentsHint,
+                            onTap: () => context.go(
+                              '${AppRoutes.appointments}?tab=completed',
+                            ),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.settings,
+                            title: copy.commonSettings,
+                            subtitle: copy.profileSettingsHint,
+                            onTap: () => context.push(AppRoutes.settings),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.info,
+                            title: copy.commonAbout,
+                            subtitle: copy.profileAboutHint,
+                            onTap: () => context.push(AppRoutes.about),
+                          ),
+                          ProfileMenuItem(
+                            icon: AppIcons.whatsapp,
+                            title: copy.commonContactUs,
+                            subtitle: copy.profileContactHint,
+                            onTap: () => _contactUs(context),
+                          ),
+                          const _LogoutItem(),
+                        ],
                       ),
-                      AppListItem(
-                        title: context.l10n.profileMedical,
-                        icon: AppIcons.heart,
-                        onTap: () => context.push(AppRoutes.medical),
-                      ),
-                      AppListItem(
-                        title: context.l10n.profileOtherPatient,
-                        icon: AppIcons.users,
-                        onTap: () => context.push(AppRoutes.patients),
-                      ),
-                      AppListItem(
-                        title: context.l10n.commonMyAppointments,
-                        subtitle: context.l10n.profileMyAppointmentsHint,
-                        icon: AppIcons.calendar,
-                        onTap: () => context.go(
-                          '${AppRoutes.appointments}?tab=completed',
-                        ),
-                      ),
-                      AppListItem(
-                        title: context.l10n.profileNotifications,
-                        icon: AppIcons.bell,
-                        trailing: p.unreadNotifications > 0
-                            ? _CountBadge(p.unreadNotifications)
-                            : null,
-                        onTap: () => context.push(AppRoutes.notifications),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  AppList(
-                    children: [
-                      AppListItem(
-                        title: context.l10n.commonSettings,
-                        icon: AppIcons.settings,
-                        onTap: () => context.push(AppRoutes.settings),
-                      ),
-                      AppListItem(
-                        title: context.l10n.commonAbout,
-                        icon: AppIcons.info,
-                        onTap: () => context.push(AppRoutes.about),
-                      ),
-                      AppListItem(
-                        title: context.l10n.commonContactUs,
-                        icon: AppIcons.support,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  AppList(
-                    children: [
-                      AppListItem(
-                        title: context.l10n.profileLogout,
-                        icon: AppIcons.logout,
-                        danger: true,
-                        showChevron: false,
-                        onTap: () async {
-                          await context.read<AuthSessionCubit>().logout();
-                          if (context.mounted) context.go(AppRoutes.login);
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// `.up-cnt-badge`
-class _CountBadge extends StatelessWidget {
-  const _CountBadge(this.count);
-
-  final int count;
+/// "تسجيل خروج": a spinner replaces the chevron while it logs out.
+class _LogoutItem extends StatelessWidget {
+  const _LogoutItem();
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: context.l10n.profileUnread(count, context.digits(count)),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 22),
-        height: 22,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
-        decoration: BoxDecoration(
-          color: AppColors.blue,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        alignment: Alignment.center,
-        child: ExcludeSemantics(
-          child: Text(
-            context.digits(count),
-            style: AppText.caption.copyWith(
-              color: AppColors.onColor,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-            ),
-          ),
-        ),
+    return BlocSelector<AuthSessionCubit, AuthSessionState, bool>(
+      selector: (s) => s.loggingOut,
+      builder: (context, loggingOut) => ProfileMenuItem(
+        icon: AppIcons.logout,
+        title: context.l10n.profileLogout,
+        subtitle: context.l10n.profileLogoutHint,
+        danger: true,
+        trailing: loggingOut
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.red,
+                ),
+              )
+            : null,
+        onTap: loggingOut
+            ? null
+            : () async {
+                await context.read<AuthSessionCubit>().logout();
+                if (context.mounted) context.go(AppRoutes.login);
+              },
       ),
     );
   }

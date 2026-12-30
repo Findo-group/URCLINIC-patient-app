@@ -109,7 +109,7 @@ class AppFileChip extends StatelessWidget {
   }
 }
 
-/// Fixed bottom action bar (`.up-bar`): page background, top divider.
+/// Fixed bottom action bar (`.bottombar`): white, thin top line.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({super.key, required this.child});
 
@@ -119,8 +119,8 @@ class AppBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.page,
-        border: Border(top: BorderSide(color: AppColors.divider)),
+        color: AppColors.card,
+        border: Border(top: BorderSide(color: AppColors.fieldLine)),
       ),
       child: SafeArea(
         top: false,

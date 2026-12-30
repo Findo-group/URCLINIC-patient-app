@@ -7,9 +7,9 @@ import '../../../core/locale/app_locale_cubit.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
-import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_view.dart';
-import '../../../core/widgets/app_header.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/widgets/app_blue_header.dart';
 import '../../../data/models/app_notification.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../cubit/notifications_cubit.dart';
@@ -51,56 +51,73 @@ class _NotificationsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<NotificationsCubit>();
     return Scaffold(
-      body: SafeArea(
-        child: BlocBuilder<NotificationsCubit, NotificationsState>(
-          builder: (context, s) => NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (n.metrics.extentAfter < 200) cubit.loadMore();
-              return false;
-            },
-            child: RefreshIndicator(
-              onRefresh: cubit.refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.s16),
-                children: [
-                  AppHeader(
-                    title: context.l10n.commonNotifications,
-                    trailing: AppLink(
-                      context.l10n.notificationsReadAll,
+      body: BlocBuilder<NotificationsCubit, NotificationsState>(
+        builder: (context, s) => Column(
+          children: [
+            AppBlueHeader(
+              title: context.l10n.commonNotifications,
+              // `.hright`: white text at the end of the blue bar.
+              trailing: s.items.isEmpty
+                  ? null
+                  : InkWell(
                       onTap: cubit.markAllRead,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  switch (s.status) {
-                    NotificationsStatus.loading =>
-                      const NotificationsSkeleton(),
-                    NotificationsStatus.failure => AppErrorView(
-                      offline: s.offline,
-                      onRetry: cubit.load,
-                    ),
-                    NotificationsStatus.ready when s.items.isEmpty =>
-                      const NotificationsEmpty(),
-                    NotificationsStatus.ready => _List(items: s.items),
-                  },
-                  if (s.loadingMore)
-                    const Padding(
-                      padding: EdgeInsets.all(AppSpacing.s16),
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      child: Text(
+                        context.l10n.notificationsReadAll,
+                        style: AppText.caption.copyWith(
+                          color: AppColors.onColor,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
-                ],
+            ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.metrics.extentAfter < 200) cubit.loadMore();
+                  return false;
+                },
+                child: RefreshIndicator(
+                  onRefresh: cubit.refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s4,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                    ),
+                    children: [
+                      switch (s.status) {
+                        NotificationsStatus.loading =>
+                          const NotificationsSkeleton(),
+                        NotificationsStatus.failure => AppErrorView(
+                          offline: s.offline,
+                          onRetry: cubit.load,
+                        ),
+                        NotificationsStatus.ready when s.items.isEmpty =>
+                          const NotificationsEmpty(),
+                        NotificationsStatus.ready => _List(items: s.items),
+                      },
+                      if (s.loadingMore)
+                        const Padding(
+                          padding: EdgeInsets.all(AppSpacing.s16),
+                          child: Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// `.up-list` whose rows bleed to the edges (unread tint).
+/// One card per notification, 14 apart (the page's column gap).
 class _List extends StatelessWidget {
   const _List({required this.items});
 
@@ -108,27 +125,15 @@ class _List extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                height: 1,
-                indent: AppSpacing.s14,
-                endIndent: AppSpacing.s14,
-                color: AppColors.divider,
-              ),
-            NotificationRow(
-              n: items[i],
-              onTap: () => _NotificationsView._open(context, items[i]),
-            ),
-          ],
-        ],
-      ),
+    return Column(
+      spacing: AppSpacing.s14,
+      children: [
+        for (final n in items)
+          NotificationRow(
+            n: n,
+            onTap: () => _NotificationsView._open(context, n),
+          ),
+      ],
     );
   }
 }

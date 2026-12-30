@@ -4,18 +4,28 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_dimens.dart';
+import '../../../core/utils/arabic_digits.dart';
+import '../../../core/utils/phone_validation.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_civil_id_field.dart';
 import '../../../core/widgets/app_controls.dart';
+import '../../../core/widgets/app_dob_field.dart';
 import '../../../core/widgets/app_field.dart';
-import '../../../core/widgets/app_header.dart';
-import '../../../core/widgets/app_inputs.dart';
-import '../../../core/widgets/app_overlays.dart';
+import '../../../core/widgets/app_blue_header.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_pickers.dart';
+import '../../../core/widgets/app_overlays.dart';
+import '../../../data/models/civil_country.dart';
 import '../../../data/models/patient.dart';
+import '../../auth/cubit/signup_validator.dart';
+import '../../auth/widgets/signup_issue_text.dart';
+import '../cubit/edit_profile_cubit.dart';
 import '../cubit/profile_cubits.dart';
+import 'contact_otp_dialog.dart';
 
-/// H2 body + "تحديث" bar, prefilled from the app-level profile. No field
-/// validation; the button saves through [ProfileCubit] and returns to H1.
+/// Edit profile (page 17): prefilled from the app-level profile. The checks
+/// are the register page's. "تحديث" saves the fields, then asks for a code
+/// for a new phone or email (one dialog after the other).
 class EditProfileForm extends StatefulWidget {
   const EditProfileForm({super.key, required this.profile});
 
@@ -26,124 +36,275 @@ class EditProfileForm extends StatefulWidget {
 }
 
 class _EditProfileFormState extends State<EditProfileForm> {
+  final _keys = {for (final f in SignupField.values) f: GlobalKey()};
+
   late final _first = TextEditingController(text: widget.profile.firstName);
   late final _second = TextEditingController(text: widget.profile.secondName);
   late final _last = TextEditingController(text: widget.profile.lastName);
+  late final _civil = TextEditingController(text: widget.profile.civilId);
   late final _email = TextEditingController(text: widget.profile.email);
-  late final _phone = TextEditingController(text: widget.profile.phone);
+  late final _phone = TextEditingController(
+    text: kuwaitLocalPhone(widget.profile.phone),
+  );
+  late final _address = TextEditingController(text: widget.profile.address);
+  late CivilCountry _country = widget.profile.civilCountry;
   late DateTime _birth = widget.profile.birthDate;
   late Gender _gender = widget.profile.gender;
 
   @override
   void dispose() {
-    _first.dispose();
-    _second.dispose();
-    _last.dispose();
-    _email.dispose();
-    _phone.dispose();
+    for (final c in [
+      _first,
+      _second,
+      _last,
+      _civil,
+      _email,
+      _phone,
+      _address,
+    ]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _save() async {
+  void _save() {
     FocusScope.of(context).unfocus();
-    final ok = await context.read<ProfileCubit>().update(
-      UserProfile(
-        firstName: _first.text.trim(),
-        secondName: _second.text.trim(),
-        lastName: _last.text.trim(),
-        email: _email.text.trim(),
-        phone: _phone.text.trim(),
-        birthDate: _birth,
+    context.read<EditProfileCubit>().save(
+      EditProfileInput(
+        firstName: _first.text,
+        secondName: _second.text,
+        lastName: _last.text,
+        civilId: _civil.text.trim().westernDigits,
+        civilCountry: _country,
+        email: _email.text,
+        phone: _phone.text.trim().westernDigits,
+        address: _address.text,
         gender: _gender,
-        unreadNotifications: widget.profile.unreadNotifications,
+        birthDate: _birth,
       ),
     );
-    if (!mounted) return;
-    if (ok) {
-      context.pop();
-    } else {
-      showAppToast(context, context.l10n.errorsUnknown);
+  }
+
+  /// Brings the first field (in form order) that has an error into view.
+  void _scrollToFirstError(Map<SignupField, SignupIssue> errors) {
+    for (final field in SignupField.values) {
+      if (!errors.containsKey(field)) continue;
+      final target = _keys[field]?.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignment: 0.2,
+        );
+      }
+      return;
     }
   }
 
-  Widget _text(
-    String label,
-    TextEditingController controller, {
-    bool ltr = false,
-  }) => AppField(
-    label: label,
-    required: true,
-    child: AppTextField(controller: controller, hint: label, ltr: ltr),
-  );
+  Future<void> _showOtp(ContactChange change) async {
+    final cubit = context.read<EditProfileCubit>();
+    final accountPhone =
+        context.read<ProfileCubit>().state.profile?.phone ?? '';
+    final ok = await showContactOtpDialog(
+      context,
+      change: change,
+      accountPhone: accountPhone,
+    );
+    if (!mounted) return;
+    await cubit.otpResult(ok);
+  }
 
-  Widget _group(List<Widget> children) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: AppSpacing.s12,
-    children: children,
-  );
+  Future<void> _verifyEmail() async {
+    final sent = await context.read<EditProfileCubit>().sendVerification();
+    if (!mounted) return;
+    showAppToast(
+      context,
+      sent ? context.l10n.profileVerificationSent : context.l10n.errorsUnknown,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final saving = context.select((ProfileCubit c) => c.state.saving);
-    return Scaffold(
-      bottomNavigationBar: AppBottomBar(
-        child: AppButton(
-          context.l10n.profileUpdate,
-          loading: saving,
-          onPressed: _save,
-        ),
-      ),
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          children: [
-            AppHeader(title: context.l10n.profileEditProfile),
-            const SizedBox(height: AppSpacing.s24),
-            _group([
-              _text(context.l10n.commonFirstName, _first),
-              _text(context.l10n.commonSecondName, _second),
-              _text(context.l10n.commonLastName, _last),
-            ]),
-            const SizedBox(height: AppSpacing.s24),
-            _group([
-              _text(context.l10n.commonEmail, _email, ltr: true),
-              AppField(
-                label: context.l10n.commonPhone,
-                required: true,
-                child: AppPhoneField(controller: _phone),
-              ),
-            ]),
-            const SizedBox(height: AppSpacing.s24),
-            _group([
-              AppField(
-                label: context.l10n.commonBirthDate,
-                required: true,
-                child: AppDateField(
-                  value: _birth,
-                  onChanged: (d) => setState(() => _birth = d),
-                ),
-              ),
-              AppField(
-                label: context.l10n.commonGender,
-                required: true,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AppSegmented<Gender>(
-                    full: false,
-                    selected: _gender,
-                    onChanged: (g) => setState(() => _gender = g),
-                    options: [
-                      (Gender.male, context.l10n.commonMale),
-                      (Gender.female, context.l10n.commonFemale),
+    final copy = context.l10n;
+    return BlocConsumer<EditProfileCubit, EditProfileState>(
+      listenWhen: (a, b) =>
+          a.attempt != b.attempt ||
+          (b.pending != null && a.pending != b.pending) ||
+          (b.failure != null && a.failure != b.failure) ||
+          (!a.done && b.done),
+      listener: (context, state) {
+        if (state.done) {
+          showAppToast(context, copy.profileSaved);
+          context.pop();
+          return;
+        }
+        if (state.pending != null) {
+          _showOtp(state.pending!);
+          return;
+        }
+        if (state.failure != null) {
+          showAppToast(context, state.failure!.message(copy));
+        }
+        _scrollToFirstError(state.errors);
+      },
+      builder: (context, state) {
+        String? error(SignupField field) {
+          final issue = state.errors[field];
+          if (issue == null) return null;
+          return signupIssueText(context, field, issue, _country);
+        }
+
+        // `.inp`: blue icon, the label is the placeholder (no label above).
+        Widget text(
+          SignupField field,
+          String hint,
+          TextEditingController controller,
+          String icon, {
+          bool ltr = false,
+          TextInputType? keyboardType,
+          Widget? suffix,
+        }) => KeyedSubtree(
+          key: _keys[field],
+          child: AppTextField(
+            controller: controller,
+            hint: hint,
+            icon: icon,
+            ltr: ltr,
+            keyboardType: keyboardType,
+            suffix: suffix,
+            errorText: error(field),
+          ),
+        );
+
+        final emailUnchanged =
+            _email.text.trim().toLowerCase() ==
+            widget.profile.email.toLowerCase();
+
+        return Scaffold(
+          bottomNavigationBar: AppBottomBar(
+            child: AppButton(
+              copy.profileUpdate,
+              loading: state.saving,
+              onPressed: _save,
+            ),
+          ),
+          body: Column(
+            children: [
+              AppBlueHeader(title: copy.profileEditProfile),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s4,
+                    AppSpacing.s16,
+                    AppSpacing.s24,
+                  ),
+                  // `.body`: one column, 14 between items.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.s14,
+                    children: [
+                      text(
+                        SignupField.firstName,
+                        copy.commonFirstName,
+                        _first,
+                        AppIcons.user,
+                      ),
+                      text(
+                        SignupField.middleName,
+                        copy.commonSecondName,
+                        _second,
+                        AppIcons.user,
+                      ),
+                      text(
+                        SignupField.familyName,
+                        copy.commonLastName,
+                        _last,
+                        AppIcons.user,
+                      ),
+                      AppField(
+                        key: _keys[SignupField.civilId],
+                        label: copy.authCivilId,
+                        required: true,
+                        child: AppCivilIdField(
+                          controller: _civil,
+                          country: _country,
+                          onCountryChanged: (c) => setState(() => _country = c),
+                          errorText: error(SignupField.civilId),
+                        ),
+                      ),
+                      text(
+                        SignupField.email,
+                        copy.authEmail,
+                        _email,
+                        AppIcons.mail,
+                        ltr: true,
+                        keyboardType: TextInputType.emailAddress,
+                        // `.unv`: inside the field, at its end.
+                        suffix: !widget.profile.emailVerified && emailUnchanged
+                            ? Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: AppSpacing.s8,
+                                ),
+                                child: GestureDetector(
+                                  onTap: _verifyEmail,
+                                  child: AppTag(
+                                    copy.profileEmailNotVerified,
+                                    tone: AppTagTone.warn,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      KeyedSubtree(
+                        key: _keys[SignupField.phone],
+                        child: AppPhoneField(
+                          controller: _phone,
+                          maxLength: kuwaitPhoneDigits,
+                          hint: copy.authPhoneHint,
+                          errorText: error(SignupField.phone),
+                        ),
+                      ),
+                      AppTextField(
+                        controller: _address,
+                        hint: copy.commonAddress,
+                      ),
+                      AppField(
+                        key: _keys[SignupField.gender],
+                        label: copy.commonGender,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppChoiceChips<Gender>(
+                              selected: _gender,
+                              onChanged: (g) => setState(() => _gender = g),
+                              options: [
+                                (Gender.male, copy.commonMale),
+                                (Gender.female, copy.commonFemale),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppField(
+                        key: _keys[SignupField.birthDate],
+                        label: copy.commonBirthDate,
+                        child: AppDobField(
+                          value: _birth,
+                          onChanged: (d) => setState(() => _birth = d),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-            ]),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

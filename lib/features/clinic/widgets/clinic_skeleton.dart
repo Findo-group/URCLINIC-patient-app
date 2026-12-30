@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_shimmer.dart';
+import 'clinic_gallery.dart';
 
 /// Shimmer placeholder with the layout of the loaded clinic page.
 class ClinicSkeleton extends StatelessWidget {
@@ -9,39 +10,39 @@ class ClinicSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
     return AppShimmer(
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.s16),
+        padding: EdgeInsets.zero,
         children: [
-          const ShimmerBox(height: 210, radius: AppRadius.xl),
-          const SizedBox(height: AppSpacing.s16),
-          const ShimmerBox(width: 64, height: 64, circle: true),
-          const SizedBox(height: AppSpacing.s12),
-          const ShimmerBox(width: 200, height: 22),
-          const SizedBox(height: AppSpacing.s8),
-          const ShimmerBox(width: 120, height: 14),
-          const SizedBox(height: AppSpacing.s16),
-          Row(
-            spacing: AppSpacing.s8,
-            children: [
-              for (var i = 0; i < 4; i++)
-                const Expanded(
-                  child: ShimmerBox(height: 64, radius: AppRadius.md),
+          ShimmerBox(height: width / ClinicHero.ratio, radius: 0),
+          const SizedBox(height: ClinicHero.logoOverhang + AppSpacing.s10),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s12,
+              children: [
+                ShimmerBox(width: 200, height: 22),
+                ShimmerBox(width: 120, height: 14),
+                Row(
+                  spacing: AppSpacing.s6,
+                  children: [
+                    Expanded(child: ShimmerBox(height: 42, radius: 21)),
+                    Expanded(child: ShimmerBox(height: 42, radius: 21)),
+                    Expanded(child: ShimmerBox(height: 42, radius: 21)),
+                  ],
                 ),
-            ],
+                ShimmerBox(height: 56, radius: AppRadius.sm),
+                ShimmerBox(width: 100, height: 18),
+                ShimmerBox(height: 58, radius: AppRadius.field),
+                ShimmerBox(width: 100, height: 18),
+                ShimmerBox(height: 100, radius: AppRadius.card),
+                ShimmerBox(height: 100, radius: AppRadius.card),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.s24),
-          const ShimmerBox(width: 100, height: 18),
-          const SizedBox(height: AppSpacing.s10),
-          const ShimmerBox(height: 110, radius: AppRadius.md),
-          const SizedBox(height: AppSpacing.s24),
-          const ShimmerBox(width: 100, height: 18),
-          const SizedBox(height: AppSpacing.s10),
-          for (var i = 0; i < 3; i++) ...[
-            const ShimmerBox(height: 72, radius: AppRadius.md),
-            const SizedBox(height: AppSpacing.s10),
-          ],
         ],
       ),
     );

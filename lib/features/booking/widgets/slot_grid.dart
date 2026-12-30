@@ -7,7 +7,8 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/ar_date.dart';
 import '../../../data/models/doctor.dart';
 
-/// Time slots (`.up-slots`): 3 columns, 48px; booked = grey "محجوز".
+/// Time slots (`.tgrid` / `.slot`): 3 columns, 44 high; booked = dark grey
+/// with "محجوز".
 class SlotGrid extends StatelessWidget {
   const SlotGrid({
     super.key,
@@ -44,31 +45,38 @@ class SlotGrid extends StatelessWidget {
         ? AppColors.blue
         : AppColors.card;
     final fg = s.booked
-        ? AppColors.onBooked
+        ? AppColors.chipLine
         : on
         ? AppColors.onColor
-        : AppColors.navy;
-    final r = BorderRadius.circular(AppRadius.sm);
+        : AppColors.ink;
+    final r = BorderRadius.circular(AppRadius.field);
     return Semantics(
       selected: on,
       enabled: !s.booked,
       button: true,
       child: Material(
         color: bg,
-        borderRadius: r,
+        shape: RoundedRectangleBorder(
+          borderRadius: r,
+          side: BorderSide(
+            color: s.booked
+                ? AppColors.booked
+                : (on ? AppColors.blue : AppColors.chipLine),
+          ),
+        ),
         child: InkWell(
           borderRadius: r,
           onTap: s.booked ? null : () => onSelect(s),
           child: SizedBox(
-            height: 48,
+            height: 44,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  ArDate.clock(s.time, lang: context.languageCode),
-                  style: AppText.body.copyWith(
-                    fontSize: s.booked ? 12.5 : 14,
-                    fontWeight: FontWeight.w600,
+                  ArDate.time(s.time, lang: context.languageCode),
+                  style: AppText.label.copyWith(
+                    fontSize: s.booked ? 12 : 13.5,
+                    fontWeight: FontWeight.w700,
                     height: 1.2,
                     color: fg,
                   ),
@@ -77,8 +85,7 @@ class SlotGrid extends StatelessWidget {
                   Text(
                     context.l10n.bookingBooked,
                     style: AppText.caption.copyWith(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 10.5,
                       height: 1.2,
                       color: AppColors.onColor,
                     ),

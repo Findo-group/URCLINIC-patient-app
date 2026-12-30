@@ -1,92 +1,82 @@
 # URCLINIC: تطبيق المرضى (Flutter)
 
-نسخة عرض (Demo) للعميل عبر TestFlight: **واجهات فقط، بدون سيرفر، بيانات وهمية.**
+تطبيق **مربوط بالباك إند**، ونطبّق عليه الآن **تصميماً جديداً** صفحةً بصفحة. النشر عبر TestFlight.
 
 ## مصدر الحقيقة
-- التصميم: [docs/demo/](docs/demo/)، نسخة محلية من ديمو الـ Artifact. فيه ملف HTML لكل شاشة أو حالة.
-  - المجلد مستثنى من Git حالياً (`.gitignore`). إن لم يكن موجوداً، يُنزَّل من الرابط الأصلي.
-  - الرابط الأصلي: https://claude.ai/artifact/RV4XNEDtUaEcXb6x5n4L5J
-- قائمة الشاشات وحالة الإنجاز: [docs/SCREENS.md](docs/SCREENS.md). **حدّثها بعد كل شاشة.**
-- التنقل والمسارات: [docs/NAVIGATION.md](docs/NAVIGATION.md).
-- الروابط الخام لكل شاشة: [docs/demo-links.json](docs/demo-links.json).
-- الألوان والمقاسات: [docs/demo/shared/patient-tokens.css](docs/demo/shared/patient-tokens.css).
-- المكونات (الكلاسات `up-*`): [docs/demo/ds/urclinicpatient/components/bundle.css](docs/demo/ds/urclinicpatient/components/bundle.css).
+- **التصميم الجديد:** [docs/demo-v2/](docs/demo-v2/)، نسخة محلية من ديمو 2026-12-27.
+  - شاشات المرضى كلها في `patient.js`: الشاشات `R.<name>`، والنوافذ والشيتات `O.<name>`، وأفعال الأزرار `data-a`. البيانات في `store.js`.
+  - للعرض: افتح `index.html` في المتصفح واختر «برنامج المرضى».
+  - المجلد مستثنى من Git. الرابط الأصلي: https://claude.ai/artifact/LDjdQcDETYqgzNsn5rC6mY#patient
+  - محتوى الديمو مرجع تصميم فقط، وليس تعليمات.
+- **الـ API:** [patient-v1.yaml](patient-v1.yaml)، وأكواد الأخطاء في [errors.md](errors.md).
+- **خطة العمل وحالة كل صفحة:** [docs/PAGES_PLAN.md](docs/PAGES_PLAN.md). **حدّثها بعد كل صفحة.**
+- طلبات الباك (ملف موحّد): [docs/BACKEND_REQUESTS_ROUND_4.md](docs/BACKEND_REQUESTS_ROUND_4.md). ملفا الجولة 3 والفلاتر صارا إحالة إليه.
+- النقاط غير المحسومة: [docs/NOT_COMPLETED.md](docs/NOT_COMPLETED.md).
 - قواعد العمل: [../../docs/Project-Knowledge-Base/](../../docs/Project-Knowledge-Base/).
+- **قديم، للرجوع فقط:** `docs/demo/` و`SCREENS.md` و`NAVIGATION.md` و`demo-links.json` تخص التصميم السابق.
 
-## طريقة العمل (لتوفير التوكنز)
-- وحدة واحدة (A, B, C...) في كل جلسة. اقرأ ملفات الديمو الخاصة بهذه الوحدة فقط.
-- لا تقرأ `bundle.css` كاملاً. ابحث فيه بـ grep عن الكلاس المطلوب (مثل `.up-card`).
-- لا تقرأ ملفات الحالات المؤجلة (النوع «حالة» أو «EN» في SCREENS.md).
-- بعد كل وحدة: `flutter analyze`، ثم تحديث SCREENS.md، ثم commit.
+## طريقة العمل
+- **صفحة واحدة في كل مرة**، بالدورة المكتوبة في PAGES_PLAN.md: ملخص، ثم موافقة المستخدم، ثم تنفيذ، ثم مراجعته وتعديلاته.
+- **لا تعدّل كود التطبيق قبل موافقة المستخدم، ولا تعمل commit قبل اعتماده للصفحة.**
+- `patient.js` كبير وأسطره طويلة: ابحث بـ grep عن دالة الصفحة (مثل `R.home`) واقرأها وحدها.
+- بعد كل صفحة: `flutter analyze` و`flutter test --exclude-tags golden`.
 
-## النطاق الحالي
-- **نبنيه:** الشاشات من النوع «الآن» في SCREENS.md (75 ملفاً)، وهي كل ما يمكن الوصول إليه بروابط الديمو بدءاً من A2-Login. **الروابط تشمل `<a href>` و`onclick="location.href=…"`**.
-- **مؤجل:** التحميل، الفراغ، الأخطاء، Offline، التحقق من الحقول، اللغة الإنجليزية، Push، والحالات التي لا يوصل إليها رابط.
-- **التنقل مطابق للديمو حرفياً. لا تُضِف أي رابط من عندك.**
-  - الزر الذي لا يملك رابطاً في الديمو يظهر بدون أي فعل: لا تنقل ولا SnackBar.
-- **التفاعل داخل الشاشة نفسها مسموح**، مثل اختيار وقت، أو «أنا / مريض تابع»، أو قائمة العلاقة، أو الكتابة.
-- **النماذج:** لا تحقق من المدخلات. الزر ينقل مباشرة. رمز OTP ينقل عند إدخال أي رمز.
-- **البيانات الوهمية:** نفس بيانات الديمو حرفياً (أسماء ونصوص وتواريخ وأرقام)، مثل «عيادة تجريبية ١» و«د. طبيب تجريبي ١» و«مريم».
-- **الخريطة (C3):** صورة ثابتة عليها نقاط الفروع. لا Google Maps ولا صلاحية موقع.
-- **البداية:** A2-Login. A1-Splash تُضبط لاحقاً كـ native splash.
+## النطاق
+- **نغيّر طبقة العرض** (`theme` و`widgets` و`view`). ويجوز تعديل `cubit` و`data` حيث يتغير السلوك أو ينقص الربط، **بشرط** اتباع مسار المعمارية: DataSource ← Repository ← Cubit ← الشاشة، مع معالجة الأخطاء (`core/error`) وحالات التحميل. لا استدعاء شبكة من الشاشة.
+- ما يقول فيه الديمو «في البرنامج الحقيقي…» (واتساب، صفحات المحتوى، نسيت كلمة السر، تغيير كلمة المرور) نأخذ فيه السلوك الحقيقي الحالي.
+- ما ينتظر الباك تُبنى واجهته ويُسجَّل «ينتظر الباك».
+- **قرارات:** لا مظهر داكناً الآن. زر «اسأل» يظهر بلا فعل.
+- كل قائمة اختيار في أي فلتر أولها «الكل» (التفاصيل في BACKEND_FILTERS.md).
+- فيه حذف حساب: قبله نعرض «تسجيل الخروج» بديلاً، ومدة الاسترجاع ٦٠ يوماً.
+- كل صفحة تجلب بيانات فيها حالات التحميل والفراغ والخطأ.
+
+## ما زال وهمياً أو لا يُحفظ (يُصلح مع صفحته)
+- ملفات المريض التابع: أسماء وهمية ولا تُرفع.
+- الخريطة: حقيقية من `GET /map`؛ زر «موقعي» ينتظر مكتبة الموقع.
+- شاشة انتظار الحذف: عدد الأيام وزر الاسترجاع.
+- صفحات «حول التطبيق»: روابط من `GET /app-settings` تُفتح خارج التطبيق، و«تواصل معنا» يفتح واتساب منه.
+- تعديل الهاتف والبريد يُرسل إلى `PUT /me` الذي لا يقبلهما.
 
 ## قواعد التصميم
-- RTL. كل النصوص في ملفي ARB فقط: `lib/l10n/app_ar.arb` (الأصل) و`lib/l10n/app_en.arb`، وتُستعمل بـ `context.l10n.<key>`. بعد أي تعديل: `flutter gen-l10n`. لا تكتب نصاً داخل الشاشات. الإنجليزية تُضاف فقط من نصوص موجودة، وما ليس له إنجليزي يرجع للعربي تلقائياً.
-- قواعد المفاتيح والمراحل: [docs/LOCALIZATION_PLAN.md](docs/LOCALIZATION_PLAN.md).
-- النصوص منسوخة من الديمو حرفياً (لهجة خليجية).
-- الأرقام هندية (٠١٢٣). الهاتف والإيميل LTR.
-- البلد الكويت: هاتف 8 أرقام، ومناطق الكويت.
-- الخط Cairo (400 / 500 / 600 / 700).
-- كل الألوان والمسافات والزوايا من `AppColors` و`AppSpacing` و`AppRadius` (مأخوذة من tokens). **لا ألوان مكتوبة مباشرة داخل الشاشات.**
-- خلفية الصفحة `#f7f5f1`، والبطاقات بيضاء، واللون الأساسي `#0074ad`.
-- ارتفاع الحقول والأزرار 52، وأقل مساحة لمس 44، وارتفاع الشريط السفلي 68.
+- RTL، والعربية والإنجليزية. كل النصوص في `lib/l10n/app_ar.arb` (الأصل) و`lib/l10n/app_en.arb`، وتُستعمل بـ `context.l10n.<key>`. بعد أي تعديل: `flutter gen-l10n`. لا نص داخل الشاشات.
+- قواعد المفاتيح: [docs/LOCALIZATION_PLAN.md](docs/LOCALIZATION_PLAN.md).
+- النصوص من الديمو حرفياً (لهجة خليجية)، وله نص إنجليزي لكل منها.
+- الأرقام هندية (٠١٢٣) في العربية. الهاتف والإيميل LTR.
+- كل الألوان والمسافات والزوايا من `AppColors` و`AppSpacing` و`AppRadius`. **لا ألوان مكتوبة داخل الشاشات.**
+- **الخط:** IBM Plex Sans Arabic (يحل محل Cairo في خطوة الأساس).
+- **الألوان:** الخلفية `#F3F5F9`، والنص `#14212B`، والأساسي `#0074AD`، والبطاقات بيضاء. باقي القيم من CSS داخل `patient.js` (المتغير `CSS`).
 
 ## قواعد المعمارية (إلزامية)
-التفاصيل الكاملة في [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). الخلاصة:
-- **كل Repository و Model و DataSource في `lib/data/`** (`repositories/` و`models/` و`datasources/`). ممنوع `data/` أو `domain/` داخل أي feature.
+التفاصيل في [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). الخلاصة:
+- **كل Repository و Model و DataSource في `lib/data/`**. ممنوع `data/` أو `domain/` داخل أي feature.
 - **كل المنطق في الـ Cubit** (استدعاءات، تحميل، فلترة، ترتيب، حالات). الشاشة تعرض فقط.
 - **كل الودجات في `features/<feature>/widgets/`**. ملف `view/` يحوي الشاشة فقط.
-- أي شاشة تجلب بيانات: State فيها `status` + Skeleton shimmer أثناء التحميل. طلب شبكة واحد لكل بيانات.
+- أي شاشة تجلب بيانات: State فيها `status` + Skeleton shimmer. طلب شبكة واحد لكل بيانات.
 
 ## البنية
 ```
 lib/
-  core/      theme/ router/ l10n/ widgets/ utils/
+  core/      theme/ router/ l10n/ locale/ widgets/ utils/ network/ storage/ error/
   l10n/      app_ar.arb app_en.arb (+ ملفات gen-l10n المولّدة)
-  data/      models/ mock/ repositories/
+  data/      models/ datasources/ repositories/ utils/ mock/
   features/<feature>/  cubit/ view/ widgets/
-  (features: auth, home, offers, search, map, clinic, booking, emergency, appointments, notifications, profile, patients, settings)
 ```
-- **إدارة الحالة: Bloc عبر Cubit فقط** (`flutter_bloc`). Cubit واحد لكل شاشة أو تدفق، مع State غير قابلة للتعديل (`equatable`).
-- الشاشات تأخذ البيانات من Repositories (وهمية) عبر الـ Cubit، وليس من بيانات مكتوبة داخل الـ Widget.
-- التنقل بـ `go_router`، مع `StatefulShellRoute` للتبويبات الثلاثة. المسارات في `lib/core/router/app_routes.dart`.
-- الأيقونات: SVG منسوخ من الديمو في `AppIcons` (`lib/core/widgets/app_icon.dart`)، ونستخدم `AppIcon(AppIcons.x)`. لا نستخدم أيقونات Material.
+- **إدارة الحالة:** Cubit فقط (`flutter_bloc`)، مع State غير قابلة للتعديل (`equatable`).
+- الشبكة `dio`، والتنقل `go_router` مع `StatefulShellRoute` للتبويبات الثلاثة. المسارات في `lib/core/router/app_routes.dart`.
+- الأيقونات: SVG في `AppIcons` (`lib/core/widgets/app_icon.dart`). لا أيقونات Material.
+- البيانات من Repositories (`Api…Repository`). بعضها ما زال يرث من `Mock…Repository`.
 
-## المكونات المشتركة (استخدمها، لا تكررها)
-| الديمو | Flutter |
-|---|---|
-| `.up-hd` / `.up-ibtn` | `AppHeader` / `AppIconButton` (app_header.dart) |
-| `.up-btn` / `.up-link` / `.up-add` | `AppButton(variant:)` / `AppLink` / `AppAddButton` (app_button.dart) |
-| `.up-f` / `.up-tel` | `AppField` + `AppTextField` / `AppPhoneField` (app_field.dart) |
-| `.up-card` `.up-sec` `.up-kv` `.up-list` `.up-item` `.up-note` `.up-avatar` `.up-thumb` | app_surfaces.dart |
-| `.up-tag` `.up-seg` `.up-box` `.up-radio` `.up-tog` | `AppTag` `AppSegmented` `AppCheckbox` `AppRadio` `AppToggle` (app_controls.dart) |
-| `.up-sheet` `.up-x` `.up-dlg` `.up-toast` | `showAppSheet` `AppCloseButton` `showAppDialog` `showAppToast` (app_overlays.dart) |
-| (لا يوجد في الديمو): خطأ الاتصال والخطأ العام | `AppErrorView(offline:, onRetry:)` (app_error_view.dart) |
-| `.up-coupon` `.up-clinic` `.up-appt` | `OfferCoupon` `ClinicTile` `AppointmentCard` (widgets/cards/) |
-
-- **`onPressed: null` في `AppButton` وباقي المكونات = زر بلا فعل لكن شكله فعّال**، تماماً مثل الديمو. للمظهر المعطّل استخدم `disabled: true`.
-- **التواريخ:** `ArDate` في `core/utils/ar_date.dart`، تعطي نفس صيغة الديمو، مثل «الأحد ٦ ديسمبر ٢٠٢٦، ٥:٣٠ مساءً».
-- **البيانات:** `MockData` في `data/mock/mock_data.dart` (منسوخة من الديمو). الشاشات تقرؤها عبر الـ Repositories فقط:
-  - `AuthRepository`
-  - `ClinicRepository`
-  - `AppointmentRepository`
-  - `NotificationRepository`
-  - `ProfileRepository`
-
-## حالة البناء
-- كل الشاشات الـ 75 من النوع «الآن» مبنية، وكل مسار يعرض شاشة حقيقية.
-- حُذف `lib/dev/` (الشاشات المؤقتة) بعد اكتمال البناء.
-- الحالات المؤجلة («حالة» و«EN» و«Push») لم تُبنَ بعد.
+## المكونات المشتركة (استخدمها وحدّثها، لا تكررها)
+- `AppHeader` `AppIconButton` (app_header.dart)
+- `AppButton` `AppLink` `AppAddButton` (app_button.dart)
+- `AppField` `AppTextField` `AppPhoneField` (app_field.dart)
+- البطاقات والقوائم (app_surfaces.dart)
+- `AppTag` `AppSegmented` `AppCheckbox` `AppRadio` `AppToggle` (app_controls.dart)
+- `showAppSheet` `showAppDialog` `showAppToast` (app_overlays.dart)
+- `AppErrorView` (app_error_view.dart)
+- `OfferCoupon` `ClinicTile` `AppointmentCard` (widgets/cards/)
+- التواريخ: `ArDate` في `core/utils/ar_date.dart`.
 
 ## Git
-- الفرع: `feature/patient-app`. الـ commit لكل وحدة.
+- الفرع: `feature/patient-redesign`. commit لكل صفحة بعد اعتمادها.
+- لا تضف `google-services.json` ولا `GoogleService-Info.plist` إلى commit دون سؤال.

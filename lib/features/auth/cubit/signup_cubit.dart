@@ -1,10 +1,18 @@
+import 'dart:developer' as developer;
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../core/utils/arabic_digits.dart';
+import '../../../core/utils/external_launcher.dart';
+import '../../../data/models/app_settings.dart';
+import '../../../data/models/civil_country.dart';
 import '../../../data/models/register_params.dart';
+import '../../../data/models/social_auth.dart';
 import '../../../data/models/verification_challenge.dart';
+import '../../../data/repositories/app_settings_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'signup_validator.dart';
 
@@ -14,6 +22,7 @@ class SignupState extends Equatable {
   const SignupState({
     this.birthDate,
     this.gender,
+    this.civilCountry = CivilCountry.kw,
     this.agreed = false,
     this.status = SignupStatus.initial,
     this.errors = const {},
@@ -24,6 +33,7 @@ class SignupState extends Equatable {
 
   final DateTime? birthDate;
   final Gender? gender;
+  final CivilCountry civilCountry;
   final bool agreed;
   final SignupStatus status;
   final Map<SignupField, SignupIssue> errors;
@@ -38,6 +48,7 @@ class SignupState extends Equatable {
   SignupState copyWith({
     DateTime? birthDate,
     Gender? gender,
+    CivilCountry? civilCountry,
     bool? agreed,
     SignupStatus? status,
     Map<SignupField, SignupIssue>? errors,
@@ -50,6 +61,7 @@ class SignupState extends Equatable {
     return SignupState(
       birthDate: birthDate ?? this.birthDate,
       gender: gender ?? this.gender,
+      civilCountry: civilCountry ?? this.civilCountry,
       agreed: agreed ?? this.agreed,
       status: status ?? this.status,
       errors: errors ?? this.errors,
@@ -63,6 +75,7 @@ class SignupState extends Equatable {
   List<Object?> get props => [
     birthDate,
     gender,
+    civilCountry,
     agreed,
     status,
     errors,
@@ -73,8 +86,14 @@ class SignupState extends Equatable {
 }
 
 class SignupCubit extends Cubit<SignupState> {
-  SignupCubit(this._auth, {bool agreed = false})
+  SignupCubit(this._auth, {this._settings, bool agreed = false, this.social})
     : super(SignupState(agreed: agreed)) {
+    if (social case final profile?) {
+      firstName.text = profile.firstName;
+      middleName.text = profile.middleName;
+      familyName.text = profile.familyName;
+      email.text = profile.email;
+    }
     // A "taken" error is stale as soon as the user edits that field.
     for (final entry in _serverFields.values) {
       _controllerOf(entry).addListener(() => _clearTaken(entry));
@@ -82,6 +101,27 @@ class SignupCubit extends Cubit<SignupState> {
   }
 
   final AuthRepository _auth;
+  final AppSettingsRepository? _settings;
+
+  /// "الشروط والأحكام" / "سياسة الخصوصية": the server's page, opened outside
+  /// the app. False when there is no link or it cannot be opened.
+  Future<bool> openLegal(LegalPage page) async {
+    try {
+      final url = (await _settings?.load())?.urlOf(page);
+      return url != null && await ExternalLauncher.open(url);
+    } catch (e, s) {
+      developer.log('Legal page failed', error: e, stackTrace: s);
+      return false;
+    }
+  }
+
+  /// Set when the account comes from Google / Apple: the email is locked and
+  /// there is no password.
+  final SocialProfileRequired? social;
+  bool get isSocial => social != null;
+
+  /// The provider may return no email; then the user types it.
+  bool get emailLocked => (social?.email ?? '').isNotEmpty;
 
   /// Server field names (response `errors` keys) mapped to form fields.
   static const _serverFields = {
@@ -106,6 +146,13 @@ class SignupCubit extends Cubit<SignupState> {
     state.copyWith(gender: gender, errors: _without(SignupField.gender)),
   );
 
+  void setCivilCountry(CivilCountry country) => emit(
+    state.copyWith(
+      civilCountry: country,
+      errors: _without(SignupField.civilId),
+    ),
+  );
+
   void setAgreed(bool value) =>
       emit(state.copyWith(agreed: value, errors: _without(SignupField.terms)));
 
@@ -127,7 +174,10 @@ class SignupCubit extends Cubit<SignupState> {
     emit(state.copyWith(status: SignupStatus.submitting));
 
     try {
-      final challenge = await _auth.register(_buildParams());
+      final params = _buildParams();
+      final challenge = isSocial
+          ? await _auth.socialRegister(params, social!.signup)
+          : await _auth.register(params);
       if (isClosed) return;
       emit(state.copyWith(status: SignupStatus.success, challenge: challenge));
     } on Failure catch (failure) {
@@ -141,13 +191,15 @@ class SignupCubit extends Cubit<SignupState> {
     firstName: firstName.text,
     middleName: middleName.text,
     familyName: familyName.text,
-    civilId: civilId.text,
+    civilId: civilId.text.westernDigits,
+    civilCountry: state.civilCountry,
     email: email.text,
-    phone: phone.text,
+    phone: phone.text.westernDigits,
     password: password.text,
     birthDate: state.birthDate,
     hasGender: state.gender != null,
     agreed: state.agreed,
+    requirePassword: !isSocial,
   );
 
   Map<SignupField, SignupIssue> _without(SignupField field) =>
@@ -159,10 +211,11 @@ class SignupCubit extends Cubit<SignupState> {
     familyName: familyName.text.trim(),
     gender: state.gender == Gender.male ? 'male' : 'female',
     birthDate: state.birthDate!,
-    civilId: civilId.text.trim(),
+    civilId: civilId.text.trim().westernDigits,
+    civilCountry: state.civilCountry,
     email: email.text.trim(),
-    password: password.text,
-    phone: phone.text.trim(),
+    password: isSocial ? '' : password.text,
+    phone: phone.text.trim().westernDigits,
     acceptTerms: state.agreed,
   );
 

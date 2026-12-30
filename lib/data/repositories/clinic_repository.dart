@@ -3,6 +3,7 @@ import '../models/clinic.dart';
 import '../models/doctor.dart';
 import '../models/home_feed.dart';
 import '../models/insurance_company.dart';
+import '../models/map_branch.dart';
 import '../models/offer.dart';
 
 /// Clinics, offers, doctors, slots and search.
@@ -32,7 +33,13 @@ abstract interface class ClinicRepository {
   /// The clinic and offers already loaded for [id], shown in [lang] with no
   /// request. Null when nothing was loaded (always null for the mock).
   (Clinic, List<Offer>)? localizedBranch(String id, String lang);
-  Future<List<Clinic>> mapBranches();
+
+  /// Name of the area of branch [clinicId] in [lang] (GET /areas), or null
+  /// when it is unknown.
+  Future<String?> areaName(String clinicId, String lang);
+
+  /// The published branches for the map (GET /map), names in [lang].
+  Future<List<MapBranch>> mapBranches(String lang);
   Future<List<Doctor>> doctors({
     required String clinicId,
     String? departmentId,
@@ -71,6 +78,10 @@ abstract interface class ClinicRepository {
 
 class MockClinicRepository implements ClinicRepository {
   @override
+  Future<String?> areaName(String clinicId, String lang) async =>
+      (await clinic(clinicId, refresh: false)).area;
+
+  @override
   Future<HomeFeed> homeFeed() async => MockData.homeFeed;
 
   @override
@@ -104,7 +115,8 @@ class MockClinicRepository implements ClinicRepository {
   (Clinic, List<Offer>)? localizedBranch(String id, String lang) => null;
 
   @override
-  Future<List<Clinic>> mapBranches() async => MockData.mapBranches;
+  Future<List<MapBranch>> mapBranches(String lang) async =>
+      MockData.mapBranches;
 
   @override
   Future<List<Doctor>> doctors({

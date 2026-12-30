@@ -9,6 +9,8 @@ class AccountModel extends Account {
     required super.email,
     required super.phone,
     required super.emailVerified,
+    super.hasPassword,
+    super.signInProviders,
   });
 
   factory AccountModel.fromJson(Map<String, dynamic> json) {
@@ -21,6 +23,10 @@ class AccountModel extends Account {
       email: json['email'] as String,
       phone: json['phone'] as String,
       emailVerified: json['emailVerified'] as bool,
+      hasPassword: json['hasPassword'] as bool? ?? true,
+      signInProviders: [
+        for (final p in json['signInProviders'] as List? ?? const []) '$p',
+      ],
     );
   }
 }

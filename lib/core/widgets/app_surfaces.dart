@@ -12,7 +12,7 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.s16),
-    this.radius = AppRadius.lg,
+    this.radius = AppRadius.card,
     this.onTap,
   });
 
@@ -109,18 +109,25 @@ class AppKeyValue extends StatelessWidget {
 
 /// White grouped list (`.up-list`) with dividers between rows.
 class AppList extends StatelessWidget {
-  const AppList({super.key, required this.children});
+  const AppList({
+    super.key,
+    required this.children,
+    this.radius = AppRadius.card,
+    this.horizontal = AppSpacing.s14,
+  });
 
   final List<Widget> children;
+  final double radius;
+  final double horizontal;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+      borderRadius: BorderRadius.circular(radius),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
+        padding: EdgeInsets.symmetric(horizontal: horizontal),
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
@@ -237,7 +244,7 @@ class AppNote extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Text(
         text,
@@ -296,29 +303,51 @@ class AppAvatar extends StatelessWidget {
   }
 }
 
-/// Clinic image placeholder (`.up-thumb`): 70px tooth tile.
+/// Clinic image (`.up-thumb`): the logo from [imageUrl], or the tooth tile
+/// while it loads, when there is none, or when it fails.
 class AppThumb extends StatelessWidget {
-  const AppThumb({super.key, this.size = 70, this.radius = 20});
+  const AppThumb({
+    super.key,
+    this.size = 70,
+    this.radius = 20,
+    this.imageUrl,
+    this.placeholder = AppIcons.tooth,
+  });
 
   final double size;
   final double radius;
+  final String? imageUrl;
+
+  /// Icon shown when there is no picture (a tooth for a clinic).
+  final String placeholder;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.blueSoft,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      alignment: Alignment.center,
-      child: const AppIcon(
-        AppIcons.tooth,
+    final placeholder = Center(
+      child: AppIcon(
+        this.placeholder,
         color: AppColors.placeholder,
         size: 28,
         strokeWidth: 1.6,
       ),
+    );
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.blueSoft,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: imageUrl == null || imageUrl!.isEmpty
+          ? placeholder
+          : Image.network(
+              imageUrl!,
+              fit: BoxFit.cover,
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : placeholder,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
   }
 }
@@ -345,4 +374,73 @@ class AppSuccessMark extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Soft blue circle with an icon (`.bubble`): 60, or 84 when [large].
+class IconBubble extends StatelessWidget {
+  const IconBubble(this.icon, {super.key, this.large = false});
+
+  final String icon;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: large ? 84 : 60,
+    height: large ? 84 : 60,
+    decoration: const BoxDecoration(
+      color: AppColors.blueSoft,
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: AppIcon(icon, size: large ? 38 : 26, color: AppColors.blue),
+  );
+}
+
+/// Thin dashed rule (`.dashline`, `.dash`).
+class AppDashedLine extends StatelessWidget {
+  const AppDashedLine({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    height: 1,
+    width: double.infinity,
+    child: CustomPaint(painter: _DashedLinePainter()),
+  );
+}
+
+class _DashedLinePainter extends CustomPainter {
+  const _DashedLinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.chipLine
+      ..strokeWidth = 1;
+    for (double x = 0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedLinePainter old) => false;
+}
+
+/// Solid blue circle with a white check (`.okc`).
+class AppCheckBadge extends StatelessWidget {
+  const AppCheckBadge({super.key, this.size = 84, this.iconSize = 40});
+
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: AppColors.green.withValues(alpha: 0.4),
+      shape: BoxShape.circle,
+    ),
+    alignment: Alignment.center,
+    child: AppIcon(AppIcons.check, size: iconSize, color: AppColors.onColor),
+  );
 }

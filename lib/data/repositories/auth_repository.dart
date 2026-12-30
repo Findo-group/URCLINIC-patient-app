@@ -1,9 +1,20 @@
 import '../models/account.dart';
 import '../models/register_params.dart';
+import '../models/social_auth.dart';
 import '../models/verification_challenge.dart';
 
 /// All methods throw Failure on error.
 abstract class AuthRepository {
+  bool get appleAvailable;
+
+  /// Native sign-in then `POST /auth/social`. The credential is kept so
+  /// [socialRestore] / [socialRegister] can reuse it without a second prompt.
+  Future<SocialLoginResult> socialLogin(SocialProvider provider);
+  Future<SocialLoginResult> socialRestore();
+  Future<VerificationChallenge> socialRegister(
+    RegisterParams params,
+    String? signup,
+  );
   Future<Account> login(String email, String password);
   Future<Account> restoreAccount(String email, String password);
   Future<VerificationChallenge> register(RegisterParams params);
@@ -12,6 +23,12 @@ abstract class AuthRepository {
   Future<void> forgotPassword(String email);
   Future<void> resetPassword(String email, String token, String password);
   Future<void> changePassword(String current, String next);
+
+  /// First password of a Google / Apple account: asks the provider again.
+  Future<void> setFirstPassword(String next, SocialProvider provider);
+
+  /// Deletes the account with [password], or by asking [provider] again.
+  Future<void> deleteAccount({String? password, SocialProvider? provider});
   Future<Account?> currentAccount();
   Future<void> logout();
 }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_dimens.dart';
-import '../cubit/login_cubit.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../cubit/login_cubit.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/login_form.dart';
 
@@ -27,15 +27,21 @@ class _LoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Scaffold(
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           children: [
             AuthHeader(),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s24,
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  0,
+                  AppSpacing.s16,
+                  AppSpacing.s30,
+                ),
+                child: LoginForm(),
               ),
-              child: LoginForm(),
             ),
           ],
         ),

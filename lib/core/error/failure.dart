@@ -33,6 +33,9 @@ class Failure implements Exception {
         'account_exists' => l10n.errorsAccountExists,
         'sms_cooldown' => l10n.errorsSmsCooldown,
         'emergency_unavailable' => l10n.errorsEmergencyUnavailable,
+        'social_unavailable' => l10n.errorsSocialUnavailable,
+        'social_failed' || 'invalid_social_token' => l10n.errorsSocialFailed,
+        'signup_expired' => l10n.errorsSignupExpired,
         'validation' => l10n.commonRequiredFields,
         _ => l10n.errorsUnknown,
       };

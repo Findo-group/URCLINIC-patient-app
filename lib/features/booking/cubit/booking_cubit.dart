@@ -44,6 +44,7 @@ class BookingState extends Equatable {
     this.dependants = const [],
     this.selectedDependant,
     this.history = '',
+    this.area,
   });
 
   final BookingStatus status;
@@ -69,9 +70,20 @@ class BookingState extends Equatable {
   final Dependant? selectedDependant;
   final String history;
 
+  /// Area name of the branch, when it could be loaded.
+  final String? area;
+
   List<TimeSlot> get periodSlots => slots
       .where((s) => s.isMorning == (period == SlotPeriod.morning))
       .toList();
+
+  /// The day and time chosen so far; null until both are chosen.
+  DateTime? get chosenDateTime {
+    final day = selectedDay?.date;
+    final slot = selectedSlot?.time;
+    if (day == null || slot == null) return null;
+    return DateTime(day.year, day.month, day.day, slot.hour, slot.minute);
+  }
 
   bool get canContinue =>
       selectedSlot != null && (!forDependant || selectedDependant != null);
@@ -93,6 +105,7 @@ class BookingState extends Equatable {
     List<Dependant>? dependants,
     Dependant? Function()? selectedDependant,
     String? history,
+    String? area,
   }) => BookingState(
     status: status ?? this.status,
     offline: offline ?? this.offline,
@@ -112,6 +125,7 @@ class BookingState extends Equatable {
         ? selectedDependant()
         : this.selectedDependant,
     history: history ?? this.history,
+    area: area ?? this.area,
   );
 
   @override
@@ -132,6 +146,7 @@ class BookingState extends Equatable {
     dependants,
     selectedDependant,
     history,
+    area,
   ];
 }
 
@@ -143,6 +158,7 @@ class BookingCubit extends Cubit<BookingState> {
     required this.clinicId,
     required this.doctorId,
     this.departmentId,
+    this.lang = 'ar',
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        super(const BookingState()) {
@@ -156,6 +172,9 @@ class BookingCubit extends Cubit<BookingState> {
 
   /// Server id of the department the doctor was chosen from.
   final String? departmentId;
+
+  /// Language of the area name shown in the summary.
+  final String lang;
   final DateTime Function() _now;
 
   Future<void> load() async {
@@ -165,6 +184,7 @@ class BookingCubit extends Cubit<BookingState> {
       final clinic = await _clinics.clinic(clinicId, refresh: false);
       final user = await _profile.profile();
       final dependants = await _profile.dependants();
+      final area = await _areaName();
       if (isClosed) return;
 
       final calendar = BookingCalendar(now: _now(), schedule: doctor.schedule);
@@ -177,6 +197,7 @@ class BookingCubit extends Cubit<BookingState> {
           days: calendar.days,
           dependants: dependants,
           selectedDependant: dependants.isEmpty ? null : dependants.first,
+          area: area,
         ),
       );
       final first = calendar.firstBookable;
@@ -187,6 +208,17 @@ class BookingCubit extends Cubit<BookingState> {
       emit(
         BookingState(status: BookingStatus.failure, offline: isNetworkError(e)),
       );
+    }
+  }
+
+  /// The branch's area for the summary; null if it cannot be loaded (the
+  /// booking does not depend on it).
+  Future<String?> _areaName() async {
+    try {
+      return await _clinics.areaName(clinicId, lang);
+    } catch (e, s) {
+      developer.log('Area name failed', error: e, stackTrace: s);
+      return null;
     }
   }
 
@@ -297,17 +329,16 @@ class BookingCubit extends Cubit<BookingState> {
 
   BookingDraft draft({required String department}) {
     final s = state;
-    final slot = s.selectedSlot!.time;
-    final day = s.selectedDay!.date;
     return BookingDraft(
       doctor: s.doctor!,
       clinic: s.clinic!,
       department: department,
       departmentId: departmentId,
-      dateTime: DateTime(day.year, day.month, day.day, slot.hour, slot.minute),
+      dateTime: s.chosenDateTime!,
       patientName: s.patientName,
       dependant: s.forDependant ? s.selectedDependant : null,
       medicalHistory: s.history,
+      area: s.area,
     );
   }
 }

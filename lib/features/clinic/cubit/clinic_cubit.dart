@@ -82,6 +82,18 @@ class ClinicCubit extends Cubit<ClinicState> {
     }
   }
 
+  /// The area of this branch in [lang] for the address sheet. It is loaded
+  /// when the sheet opens; null when unknown or the request failed, and the
+  /// sheet then shows the address alone.
+  Future<String?> areaName(String lang) async {
+    try {
+      return await _repo.areaName(clinicId, lang);
+    } catch (e, s) {
+      developer.log('Area name failed', error: e, stackTrace: s);
+      return null;
+    }
+  }
+
   /// The companies of the whole list, or none when they could not be loaded:
   /// only the insurance button is hidden, the clinic page still shows.
   Future<List<InsuranceCompany>> _insuranceCompanies() async {

@@ -32,7 +32,7 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
-
+../urclinic-clinic-app/android/build
 # Symbolication related
 app.*.symbols
 
@@ -49,3 +49,4 @@ app.*.map.json
 
 # Local copy of the design demo (not committed for now)
 docs/demo/
+docs/demo-v2/

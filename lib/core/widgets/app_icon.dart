@@ -49,10 +49,12 @@ abstract final class AppIcons {
   static const calendar =
       '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>';
   static const user =
-      '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>';
+      '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>';
   // RTL "back" chevron points right; list "forward" chevron points left.
   static const back = '<path d="m9 6 6 6-6 6"/>';
   static const chevron = '<path d="m15 6-6 6 6 6"/>';
+  static const external =
+      '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>';
   static const plus = '<path d="M12 5v14M5 12h14"/>';
   static const close = '<path d="M6 6l12 12M18 6 6 18"/>';
   static const file =
@@ -62,7 +64,7 @@ abstract final class AppIcons {
   static const map =
       '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>';
   static const bell =
-      '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
+      '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
   static const tooth =
       '<path d="M9 3C6.5 3 5 5 5 7.5c0 2 .8 3.2 1.2 5.5.5 3 .8 8 2.6 8 1.7 0 '
       '1.2-5 3.2-5s1.5 5 3.2 5c1.8 0 2.1-5 2.6-8 .4-2.3 1.2-3.5 1.2-5.5C19 5 '
@@ -71,19 +73,32 @@ abstract final class AppIcons {
   /// Use with `filled: true`.
   static const shield =
       '<path d="M12 2 4 5.5v6c0 5 3.4 8.6 8 10.5 4.6-1.9 8-5.5 8-10.5v-6z"/>';
+
+  /// "الملف الطبي" and services (`med`).
+  static const medFile =
+      '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M12 8.5v6M9 11.5h6"/>';
+
+  /// "مواعيدي" in the profile list (`gauge`).
+  static const gauge =
+      '<path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="M12 16l3.5-4"/>';
+
+  /// "تواصل معنا" (`wa`).
+  static const whatsapp =
+      '<path d="M4 20l1.2-3.6A8 8 0 1 1 8 19z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.2-.5-2.2-1.5-2.8-2.8l1-1-1-2z"/>';
+  static const globe =
+      '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>';
   static const edit =
-      '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>';
+      '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.3 3-5.3 6-5.3"/><path d="M14 19l1-3.5 5-5 2.5 2.5-5 5z"/>';
   static const heart =
       '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
   static const users =
-      '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 '
-      '6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.5 2.4 3.5 5.2"/>';
+      '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.3.2 4 1.8 4.6 4.5"/>';
   static const settings =
-      '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 '
-      '12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>';
+      '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>';
   static const info =
-      '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>';
-  static const logout = '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>';
+      '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.5v.5"/>';
+  static const logout =
+      '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>';
   static const eye =
       '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>'
       '<circle cx="12" cy="12" r="3"/>';

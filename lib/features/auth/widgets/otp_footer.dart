@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/arabic_digits.dart';
+import '../../../core/widgets/app_button.dart';
 
 /// Under the code boxes: the rejected-code message, then either the resend
 /// countdown or the resend link once the countdown is over.
@@ -38,19 +39,16 @@ class OtpFooter extends StatelessWidget {
           Text(
             copy.errorsInvalidCode,
             textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(fontSize: 13, color: AppColors.red),
+            style: AppText.caption.copyWith(color: AppColors.redInk),
           ),
         if (secondsLeft > 0)
           Text(
             copy.authResendCountdown(_countdown(context)),
             textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(fontSize: 13),
+            style: AppText.caption,
           )
         else
-          TextButton(
-            onPressed: busy ? null : onResend,
-            child: Text(copy.authResendCode),
-          ),
+          AppLink(copy.authResendCode, onTap: busy ? null : onResend),
       ],
     );
   }

@@ -1,11 +1,32 @@
 import '../mock/mock_data.dart';
 import '../models/patient.dart';
+import '../models/verification_challenge.dart';
 
 abstract interface class ProfileRepository {
   Future<UserProfile> profile();
 
-  /// Edits the account holder (PUT /me) and returns the saved profile.
-  Future<UserProfile> updateProfile(UserProfile profile);
+  /// Edits the account holder (PUT /me) and returns the saved profile. Phone
+  /// and email are not sent: they change only through the code routes below.
+  /// The civil ID and address are sent only when [sendCivil] / [sendAddress]
+  /// (the server accepts them after round 3, items 3 and 4).
+  Future<UserProfile> updateProfile(
+    UserProfile profile, {
+    bool sendCivil = false,
+    bool sendAddress = false,
+  });
+
+  /// New phone: the code goes to the account email (round 4, item 2).
+  Future<VerificationChallenge> requestPhoneChange(String phone);
+  Future<VerificationChallenge> resendPhoneCode(String challenge);
+  Future<void> verifyPhoneChange(String challenge, String code);
+
+  /// New email: the code goes to the account phone (round 4, item 3).
+  Future<VerificationChallenge> requestEmailChange(String email);
+  Future<VerificationChallenge> resendEmailCode(String challenge);
+  Future<void> verifyEmailChange(String email, String challenge, String code);
+
+  /// Sends the verification link to the current email.
+  Future<void> sendEmailVerification();
 
   /// Saves the account language (PUT /me/preferences).
   Future<void> updateLocale(String code);
@@ -20,14 +41,18 @@ abstract interface class ProfileRepository {
 
   /// Edits a dependant (PUT /dependants/{id}).
   Future<Dependant> updateDependant(String id, DependantInput input);
-  Future<MedicalProfile> medical();
+
+  /// The medical questions with the account's answers (GET /medical-questions
+  /// and GET /medical-file), in [lang].
+  Future<MedicalProfile> medical(String lang);
+
+  /// Saves the answers (PUT /medical-file replaces them all).
+  Future<void> saveMedical(List<MedicalQuestion> questions);
 
   /// Mock files a picker returns (X2) for the patient form (H5).
   List<String> pickedPatientFiles();
   Future<int> deletionDaysLeft();
 
-  /// I6 page body: (heading, paragraphs).
-  Future<List<(String, List<String>)>> contentPage(String title);
   Future<void> requestDeletion();
   Future<void> restoreAccount();
 }
@@ -40,8 +65,46 @@ class MockProfileRepository implements ProfileRepository {
   Future<UserProfile> profile() async => _user;
 
   @override
-  Future<UserProfile> updateProfile(UserProfile profile) async =>
-      _user = profile;
+  Future<UserProfile> updateProfile(
+    UserProfile profile, {
+    bool sendCivil = false,
+    bool sendAddress = false,
+  }) async => _user = profile;
+
+  static const _mockChallenge = VerificationChallenge(
+    challenge: 'mock',
+    expiresIn: 600,
+    channel: 'email',
+  );
+
+  @override
+  Future<VerificationChallenge> requestPhoneChange(String phone) async =>
+      _mockChallenge;
+
+  @override
+  Future<VerificationChallenge> resendPhoneCode(String challenge) async =>
+      _mockChallenge;
+
+  @override
+  Future<void> verifyPhoneChange(String challenge, String code) async {}
+
+  @override
+  Future<VerificationChallenge> requestEmailChange(String email) async =>
+      _mockChallenge;
+
+  @override
+  Future<VerificationChallenge> resendEmailCode(String challenge) async =>
+      _mockChallenge;
+
+  @override
+  Future<void> verifyEmailChange(
+    String email,
+    String challenge,
+    String code,
+  ) async {}
+
+  @override
+  Future<void> sendEmailVerification() async {}
 
   @override
   Future<void> updateLocale(String code) async {}
@@ -70,31 +133,35 @@ class MockProfileRepository implements ProfileRepository {
   static Dependant _fromInput(String id, DependantInput i) => Dependant(
     id: id,
     firstName: i.firstName,
-    secondName: i.secondName,
-    lastName: i.lastName,
+    secondName: i.secondName ?? '',
+    lastName: i.lastName ?? '',
     relationship: i.relationship,
     civilId: i.civilId,
+    civilCountry: i.civilCountry,
     birthDate: i.birthDate,
     gender: i.gender,
+    phone: i.phone,
   );
 
   /// The demo opens the first dependant's data from every row (H6).
   @override
   Future<Dependant> dependant(String id) async => MockData.dependants.first;
 
+  List<MedicalQuestion> _questions = [...MockData.medical.questions];
+
   @override
-  Future<MedicalProfile> medical() async => MockData.medical;
+  Future<MedicalProfile> medical(String lang) async =>
+      MedicalProfile(questions: _questions);
+
+  @override
+  Future<void> saveMedical(List<MedicalQuestion> questions) async =>
+      _questions = [...questions];
 
   @override
   List<String> pickedPatientFiles() => MockData.patientFiles;
 
   @override
   Future<int> deletionDaysLeft() async => MockData.deletionDaysLeft;
-
-  /// Every page shows the demo's placeholder text.
-  @override
-  Future<List<(String, List<String>)>> contentPage(String title) async =>
-      MockData.contentSections;
 
   @override
   Future<void> requestDeletion() async {}

@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @authEmail.
   ///
   /// In ar, this message translates to:
-  /// **'البريد الإلكتروني'**
+  /// **'بريد إلكتروني'**
   String get authEmail;
 
   /// No description provided for @authCivilId.
@@ -242,12 +242,6 @@ abstract class AppLocalizations {
   /// **'يرجى إدخال كلمة المرور'**
   String get authPasswordRequired;
 
-  /// No description provided for @authCivilIdInvalid.
-  ///
-  /// In ar, this message translates to:
-  /// **'يرجى إدخال رقم مدني صحيح من ١٢ رقمًا'**
-  String get authCivilIdInvalid;
-
   /// No description provided for @authFieldRequired.
   ///
   /// In ar, this message translates to:
@@ -259,6 +253,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'يرجى إدخال رقم هاتف صحيح'**
   String get authPhoneInvalid;
+
+  /// No description provided for @authPhoneLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف لازم يكون {digits} أرقام'**
+  String authPhoneLength(String digits);
 
   /// No description provided for @authPasswordTooShort.
   ///
@@ -305,13 +305,13 @@ abstract class AppLocalizations {
   /// No description provided for @authForgotPassword.
   ///
   /// In ar, this message translates to:
-  /// **'هل نسيت كلمة المرور؟'**
+  /// **'هل نسيت كلمة السر؟'**
   String get authForgotPassword;
 
   /// No description provided for @authNotMember.
   ///
   /// In ar, this message translates to:
-  /// **'لست عضوًا؟'**
+  /// **'ليس عضواً؟'**
   String get authNotMember;
 
   /// No description provided for @authHaveAccount.
@@ -353,7 +353,7 @@ abstract class AppLocalizations {
   /// No description provided for @authAgreePrefix.
   ///
   /// In ar, this message translates to:
-  /// **'أوافق على '**
+  /// **'أنا أوافق على '**
   String get authAgreePrefix;
 
   /// No description provided for @commonTerms.
@@ -479,13 +479,13 @@ abstract class AppLocalizations {
   /// No description provided for @authSignupAnd.
   ///
   /// In ar, this message translates to:
-  /// **' و'**
+  /// **' و '**
   String get authSignupAnd;
 
   /// No description provided for @authSignupHaveAccount.
   ///
   /// In ar, this message translates to:
-  /// **'لديك حساب بالفعل؟'**
+  /// **'هل لديك حساب؟'**
   String get authSignupHaveAccount;
 
   /// No description provided for @errorsNetwork.
@@ -542,6 +542,30 @@ abstract class AppLocalizations {
   /// **'الطوارئ غير متاحة الحين'**
   String get errorsEmergencyUnavailable;
 
+  /// No description provided for @errorsSocialUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدخول بهذه الطريقة غير متاح حالياً'**
+  String get errorsSocialUnavailable;
+
+  /// No description provided for @errorsSocialFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تسجيل الدخول، حاول مرة أخرى'**
+  String get errorsSocialFailed;
+
+  /// No description provided for @errorsSocialAccountExists.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا البريد مسجّل بحساب آخر، سجّل الدخول بالبريد وكلمة السر'**
+  String get errorsSocialAccountExists;
+
+  /// No description provided for @errorsSignupExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مهلة التسجيل، ابدأ من جديد'**
+  String get errorsSignupExpired;
+
   /// No description provided for @authEmailTaken.
   ///
   /// In ar, this message translates to:
@@ -571,12 +595,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'العروض'**
   String get commonOffers;
-
-  /// No description provided for @homeMostSearched.
-  ///
-  /// In ar, this message translates to:
-  /// **'الأكثر بحثاً'**
-  String get homeMostSearched;
 
   /// No description provided for @homeSortBy.
   ///
@@ -631,6 +649,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'من ي إلى أ'**
   String get homeSortZa;
+
+  /// No description provided for @homeNoClinics.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما في عيادات'**
+  String get homeNoClinics;
+
+  /// No description provided for @homeSortNearest.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقرب العيادات'**
+  String get homeSortNearest;
 
   /// No description provided for @commonSearchHint.
   ///
@@ -704,6 +734,18 @@ abstract class AppLocalizations {
   /// **'مسح'**
   String get homeClear;
 
+  /// No description provided for @mapSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن أطباء أو عيادات أو خدمات'**
+  String get mapSearchHint;
+
+  /// No description provided for @mapEmptyNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخريطة فاضية لأن ما في عيادات مسجلة. بعد التسجيل تطلع العيادات عليها.'**
+  String get mapEmptyNote;
+
   /// No description provided for @commonMap.
   ///
   /// In ar, this message translates to:
@@ -758,6 +800,30 @@ abstract class AppLocalizations {
   /// **'اكتب اسم الخدمة'**
   String get commonServiceHint;
 
+  /// No description provided for @offersNoLive.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما في عروض شغالة'**
+  String get offersNoLive;
+
+  /// No description provided for @offersNoMatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما في عروض بهالاختيار'**
+  String get offersNoMatch;
+
+  /// No description provided for @offersClearFilter.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح الفلتر'**
+  String get offersClearFilter;
+
+  /// No description provided for @offersSortTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيب العروض'**
+  String get offersSortTitle;
+
   /// No description provided for @offersSortSoonest.
   ///
   /// In ar, this message translates to:
@@ -775,6 +841,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الأقل خصم'**
   String get offersSortLowest;
+
+  /// No description provided for @clinicDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل العيادة'**
+  String get clinicDetailsTitle;
 
   /// No description provided for @clinicPhotos.
   ///
@@ -1046,10 +1118,76 @@ abstract class AppLocalizations {
   /// **'التقرير الطبي (اختياري)'**
   String get bookingReportOptional;
 
+  /// No description provided for @bookingChooseTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الوقت'**
+  String get bookingChooseTime;
+
+  /// No description provided for @bookingAvailableSlots.
+  ///
+  /// In ar, this message translates to:
+  /// **'المواعيد المتاحة: {n}'**
+  String bookingAvailableSlots(String n);
+
+  /// No description provided for @bookingToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get bookingToday;
+
+  /// No description provided for @bookingNoDependants.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس لديك مريض تابع'**
+  String get bookingNoDependants;
+
+  /// No description provided for @bookingSumDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ:'**
+  String get bookingSumDate;
+
+  /// No description provided for @bookingSumTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت:'**
+  String get bookingSumTime;
+
+  /// No description provided for @bookingSumDepartment.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم:'**
+  String get bookingSumDepartment;
+
+  /// No description provided for @bookingSumDoctor.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبيب:'**
+  String get bookingSumDoctor;
+
+  /// No description provided for @bookingSumClinic.
+  ///
+  /// In ar, this message translates to:
+  /// **'عيادة:'**
+  String get bookingSumClinic;
+
+  /// No description provided for @bookingSumArea.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة:'**
+  String get bookingSumArea;
+
+  /// No description provided for @bookingSumPatient.
+  ///
+  /// In ar, this message translates to:
+  /// **'المريض:'**
+  String get bookingSumPatient;
+
   /// No description provided for @bookingNext.
   ///
   /// In ar, this message translates to:
-  /// **'التالي'**
+  /// **'التالي ←'**
   String get bookingNext;
 
   /// No description provided for @bookingSummaryTitle.
@@ -1154,6 +1292,12 @@ abstract class AppLocalizations {
   /// **'الحين'**
   String get emergencyNow;
 
+  /// No description provided for @emergencySumTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوقت:'**
+  String get emergencySumTime;
+
   /// No description provided for @emergencyTitle.
   ///
   /// In ar, this message translates to:
@@ -1208,17 +1352,41 @@ abstract class AppLocalizations {
   /// **'اتصل بالعيادة'**
   String get emergencyCallClinic;
 
-  /// No description provided for @searchEmptyTitle.
+  /// No description provided for @searchIdle.
   ///
   /// In ar, this message translates to:
-  /// **'اكتب اسم طبيب أو عيادة أو تخصص أو خدمة'**
-  String get searchEmptyTitle;
+  /// **'اكتب اسم دكتور أو عيادة أو تخصص أو خدمة، أو اختر من «فلتر»'**
+  String get searchIdle;
 
-  /// No description provided for @searchEmptyHint.
+  /// No description provided for @searchNoResults.
   ///
   /// In ar, this message translates to:
-  /// **'أو اختر من «فلتر»'**
-  String get searchEmptyHint;
+  /// **'ما في نتائج'**
+  String get searchNoResults;
+
+  /// No description provided for @searchResultsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نتائج البحث'**
+  String get searchResultsTitle;
+
+  /// No description provided for @searchResultsTypes.
+  ///
+  /// In ar, this message translates to:
+  /// **'أطباء · عيادات · تخصصات · خدمات'**
+  String get searchResultsTypes;
+
+  /// No description provided for @searchAllDoctors.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل الأطباء في هذا التخصص'**
+  String get searchAllDoctors;
+
+  /// No description provided for @searchFilterButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلتر البحث'**
+  String get searchFilterButton;
 
   /// No description provided for @searchDoctor.
   ///
@@ -1250,29 +1418,17 @@ abstract class AppLocalizations {
   /// **'اكتب اسم شركة التأمين'**
   String get searchInsuranceHint;
 
-  /// No description provided for @searchSpecialtyLine.
+  /// No description provided for @searchUnder.
   ///
   /// In ar, this message translates to:
-  /// **'التخصص: {name}'**
-  String searchSpecialtyLine(String name);
+  /// **'تحت: {name}'**
+  String searchUnder(String name);
 
   /// No description provided for @searchFemale.
   ///
   /// In ar, this message translates to:
   /// **'طبيبة'**
   String get searchFemale;
-
-  /// No description provided for @mapLocateMe.
-  ///
-  /// In ar, this message translates to:
-  /// **'حدد موقعي'**
-  String get mapLocateMe;
-
-  /// No description provided for @mapYou.
-  ///
-  /// In ar, this message translates to:
-  /// **'موقعك'**
-  String get mapYou;
 
   /// No description provided for @commonMyAppointments.
   ///
@@ -1316,11 +1472,35 @@ abstract class AppLocalizations {
   /// **'إلغاء الموعد'**
   String get appointmentsCancelAppointment;
 
-  /// No description provided for @appointmentsCancelledToast.
+  /// No description provided for @appointmentsCancelledDone.
   ///
   /// In ar, this message translates to:
   /// **'تم إلغاء الموعد'**
-  String get appointmentsCancelledToast;
+  String get appointmentsCancelledDone;
+
+  /// No description provided for @appointmentsInClinic.
+  ///
+  /// In ar, this message translates to:
+  /// **'في العيادة'**
+  String get appointmentsInClinic;
+
+  /// No description provided for @appointmentsDoctorLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبيب: '**
+  String get appointmentsDoctorLabel;
+
+  /// No description provided for @appointmentsStatusLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعد: '**
+  String get appointmentsStatusLabel;
+
+  /// No description provided for @appointmentsClearFilter.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح الفلتر'**
+  String get appointmentsClearFilter;
 
   /// No description provided for @appointmentsDetails.
   ///
@@ -1328,17 +1508,71 @@ abstract class AppLocalizations {
   /// **'تفاصيل الموعد'**
   String get appointmentsDetails;
 
-  /// No description provided for @appointmentsDateTime.
+  /// No description provided for @detailsDateTime.
   ///
   /// In ar, this message translates to:
-  /// **'التاريخ والوقت'**
-  String get appointmentsDateTime;
+  /// **'التاريخ والوقت:'**
+  String get detailsDateTime;
 
-  /// No description provided for @appointmentsStatus.
+  /// No description provided for @detailsBookingNo.
   ///
   /// In ar, this message translates to:
-  /// **'حالة الموعد'**
-  String get appointmentsStatus;
+  /// **'رقم الحجز:'**
+  String get detailsBookingNo;
+
+  /// No description provided for @detailsType.
+  ///
+  /// In ar, this message translates to:
+  /// **'النوع:'**
+  String get detailsType;
+
+  /// No description provided for @detailsBookedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الحجز:'**
+  String get detailsBookedAt;
+
+  /// No description provided for @detailsSpeciality.
+  ///
+  /// In ar, this message translates to:
+  /// **'التخصص:'**
+  String get detailsSpeciality;
+
+  /// No description provided for @detailsDoctor.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبيب:'**
+  String get detailsDoctor;
+
+  /// No description provided for @detailsClinic.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم العيادة:'**
+  String get detailsClinic;
+
+  /// No description provided for @detailsStatus.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة الموعد:'**
+  String get detailsStatus;
+
+  /// No description provided for @detailsPatient.
+  ///
+  /// In ar, this message translates to:
+  /// **'المريض:'**
+  String get detailsPatient;
+
+  /// No description provided for @detailsCancelReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الإلغاء (من العيادة):'**
+  String get detailsCancelReason;
+
+  /// No description provided for @detailsHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'التاريخ الطبي'**
+  String get detailsHistory;
 
   /// No description provided for @commonConfirmed.
   ///
@@ -1423,6 +1657,90 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تواصل معنا'**
   String get commonContactUs;
+
+  /// No description provided for @contactWhatsapp.
+  ///
+  /// In ar, this message translates to:
+  /// **'واتساب'**
+  String get contactWhatsapp;
+
+  /// No description provided for @contactCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال هاتفي'**
+  String get contactCall;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حساب تعريفي'**
+  String get profileTitle;
+
+  /// No description provided for @profileEditHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخصيص ملفك الشخصي'**
+  String get profileEditHint;
+
+  /// No description provided for @profileMedicalHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة جوابها نعم أو لا، مثل: هل لديك مرض الضغط؟ هل أنت مريض سكر؟'**
+  String get profileMedicalHint;
+
+  /// No description provided for @profileNotificationsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيهات مواعيدك وآخر التحديثات'**
+  String get profileNotificationsHint;
+
+  /// No description provided for @profileOtherPatientHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'إدارة المريض الآخر'**
+  String get profileOtherPatientHint;
+
+  /// No description provided for @profileSettingsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات، وتغيير كلمة المرور، والمظهر وأكثر'**
+  String get profileSettingsHint;
+
+  /// No description provided for @profileAboutHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية والشروط والأحكام'**
+  String get profileAboutHint;
+
+  /// No description provided for @profileContactHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'واتساب'**
+  String get profileContactHint;
+
+  /// No description provided for @profileLogoutHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'قم بتسجيل الخروج من الحساب بشكل آمن'**
+  String get profileLogoutHint;
+
+  /// No description provided for @profileVerifyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وثّق بريدك الإلكتروني'**
+  String get profileVerifyTitle;
+
+  /// No description provided for @profileVerifyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا لك رابط التوثيق على إيميلك'**
+  String get profileVerifyBody;
+
+  /// No description provided for @profileResend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الإرسال'**
+  String get profileResend;
 
   /// No description provided for @profileLogout.
   ///
@@ -1511,7 +1829,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLanguage.
   ///
   /// In ar, this message translates to:
-  /// **'اللغة'**
+  /// **'لغة'**
   String get settingsLanguage;
 
   /// No description provided for @settingsArabic.
@@ -1565,7 +1883,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDeleteBody.
   ///
   /// In ar, this message translates to:
-  /// **'حسابك بينحذف نهائياً بعد ٣٠ يوم، وتقدر تسترجعه خلالها. مواعيدك القادمة بتنلغي.'**
+  /// **'حسابك بينحذف نهائياً بعد ٦٠ يوم، وتقدر تسترجعه خلالها. مواعيدك القادمة بتنلغي.'**
   String get settingsDeleteBody;
 
   /// No description provided for @settingsConfirmDelete.
@@ -1577,7 +1895,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDeletingBody.
   ///
   /// In ar, this message translates to:
-  /// **'طلبت حذف حسابك. خلال ٣٠ يوم من الطلب تقدر ترجعه، بس المواعيد الملغية ما ترجع. بعدها الحذف نهائي، وما تقدر تسترجع أي شي.'**
+  /// **'طلبت حذف حسابك. خلال ٦٠ يوم من الطلب تقدر ترجعه، بس المواعيد الملغية ما ترجع. بعدها الحذف نهائي، وما تقدر تسترجع أي شي.'**
   String get settingsDeletingBody;
 
   /// No description provided for @settingsRestore.
@@ -1675,6 +1993,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'خصم'**
   String get widgetDiscount;
+
+  /// No description provided for @widgetAmountDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'د.ك خصم'**
+  String get widgetAmountDiscount;
 
   /// No description provided for @offersSortLabel.
   ///
@@ -1807,6 +2131,84 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إعادة المحاولة'**
   String get commonRetry;
+
+  /// No description provided for @relationHusband.
+  ///
+  /// In ar, this message translates to:
+  /// **'زوج'**
+  String get relationHusband;
+
+  /// No description provided for @relationWife.
+  ///
+  /// In ar, this message translates to:
+  /// **'زوجة'**
+  String get relationWife;
+
+  /// No description provided for @relationMother.
+  ///
+  /// In ar, this message translates to:
+  /// **'أم'**
+  String get relationMother;
+
+  /// No description provided for @relationFather.
+  ///
+  /// In ar, this message translates to:
+  /// **'أب'**
+  String get relationFather;
+
+  /// No description provided for @relationChildren.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبناء'**
+  String get relationChildren;
+
+  /// No description provided for @relationGrandchildren.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحفاد'**
+  String get relationGrandchildren;
+
+  /// No description provided for @relationSiblings.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخوة'**
+  String get relationSiblings;
+
+  /// No description provided for @relationGrandparents.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجداد'**
+  String get relationGrandparents;
+
+  /// No description provided for @relationHelper.
+  ///
+  /// In ar, this message translates to:
+  /// **'عامل منزلي'**
+  String get relationHelper;
+
+  /// No description provided for @profileContactDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات التواصل '**
+  String get profileContactDetails;
+
+  /// No description provided for @profileChooseRelation.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر العلاقة'**
+  String get profileChooseRelation;
+
+  /// No description provided for @profileNoPatients.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم العثور على مرضى'**
+  String get profileNoPatients;
+
+  /// No description provided for @profileNoPatientsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المريض اللي ينضاف وقت الحجز يطلع هني تلقائياً'**
+  String get profileNoPatientsHint;
 
   /// No description provided for @relationParent.
   ///
@@ -1951,6 +2353,144 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'موعدك يوم {date} الساعة {time}'**
   String notificationsBodyReminder(String date, String time);
+
+  /// No description provided for @authHi.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرحباً!'**
+  String get authHi;
+
+  /// No description provided for @authWelcome.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرحباً بك في URCLINIC'**
+  String get authWelcome;
+
+  /// No description provided for @authSocialTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل بياناتك'**
+  String get authSocialTitle;
+
+  /// No description provided for @authSocialNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخلت بحساب {provider}. كمّل الخانات الناقصة عشان ينسوى حسابك.'**
+  String authSocialNote(String provider);
+
+  /// No description provided for @authCivilIdLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم المدني في {country} لازم يكون {digits}'**
+  String authCivilIdLength(String country, String digits);
+
+  /// No description provided for @commonCivilIdHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم المدني ({digits})'**
+  String commonCivilIdHint(String digits);
+
+  /// No description provided for @commonDigitCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, few{{n} أرقام} other{{n} رقم}}'**
+  String commonDigitCount(int count, String n);
+
+  /// No description provided for @commonDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم'**
+  String get commonDay;
+
+  /// No description provided for @commonMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'شهر'**
+  String get commonMonth;
+
+  /// No description provided for @commonYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة'**
+  String get commonYear;
+
+  /// No description provided for @commonChooseCountry.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار الدولة'**
+  String get commonChooseCountry;
+
+  /// No description provided for @commonCountryKw.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكويت'**
+  String get commonCountryKw;
+
+  /// No description provided for @commonCountrySa.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعودية'**
+  String get commonCountrySa;
+
+  /// No description provided for @commonCountryAe.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإمارات'**
+  String get commonCountryAe;
+
+  /// No description provided for @commonCountryQa.
+  ///
+  /// In ar, this message translates to:
+  /// **'قطر'**
+  String get commonCountryQa;
+
+  /// No description provided for @commonCountryBh.
+  ///
+  /// In ar, this message translates to:
+  /// **'البحرين'**
+  String get commonCountryBh;
+
+  /// No description provided for @commonCountryOm.
+  ///
+  /// In ar, this message translates to:
+  /// **'عُمان'**
+  String get commonCountryOm;
+
+  /// No description provided for @authPhoneHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم التليفون'**
+  String get authPhoneHint;
+
+  /// No description provided for @profileOtpPhoneTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد رقم الهاتف الجديد'**
+  String get profileOtpPhoneTitle;
+
+  /// No description provided for @profileOtpEmailTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد البريد الجديد'**
+  String get profileOtpEmailTitle;
+
+  /// No description provided for @profileEmailNotVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير موثّق · وثّق الآن'**
+  String get profileEmailNotVerified;
+
+  /// No description provided for @profileVerificationSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا رابط التوثيق إلى بريدك'**
+  String get profileVerificationSent;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'انحفظت التعديلات'**
+  String get profileSaved;
 }
 
 class _AppLocalizationsDelegate

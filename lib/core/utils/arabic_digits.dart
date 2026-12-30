@@ -12,6 +12,16 @@ extension ArabicDigits on String {
     }
     return b.toString();
   }
+
+  /// "١٢" -> "12", for what is sent to the server.
+  String get westernDigits {
+    final b = StringBuffer();
+    for (final ch in split('')) {
+      final i = _eastern.indexOf(ch);
+      b.write(i < 0 ? ch : _western[i]);
+    }
+    return b.toString();
+  }
 }
 
 /// Wraps [text] in a left-to-right isolate (like `<span dir="ltr">` in the

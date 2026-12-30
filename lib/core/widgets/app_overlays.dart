@@ -88,10 +88,12 @@ class AppCloseButton extends StatelessWidget {
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
+  bool barrierDismissible = true,
 }) {
   return showDialog<T>(
     context: context,
     useRootNavigator: true,
+    barrierDismissible: barrierDismissible,
     builder: (ctx) => Dialog(
       insetPadding: const EdgeInsets.all(AppSpacing.s24),
       child: ConstrainedBox(

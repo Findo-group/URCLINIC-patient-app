@@ -121,6 +121,8 @@ class SearchCubit extends Cubit<SearchState> {
         insurers: chip.kind == SearchChipKind.insurer
             ? ({...f.insurers}..remove(v))
             : f.insurers,
+        anyInsurance:
+            f.anyInsurance && chip.kind != SearchChipKind.anyInsurance,
         gender: chip.kind == SearchChipKind.gender ? null : f.gender,
         emergency: f.emergency && chip.kind != SearchChipKind.emergency,
         discounts: f.discounts && chip.kind != SearchChipKind.discounts,
@@ -139,6 +141,7 @@ class SearchCubit extends Cubit<SearchState> {
       for (final v in f.clinics) SearchChip(SearchChipKind.clinic, v),
       for (final v in f.services) SearchChip(SearchChipKind.service, v),
       for (final v in f.insurers) SearchChip(SearchChipKind.insurer, v),
+      if (f.anyInsurance) const SearchChip(SearchChipKind.anyInsurance),
       if (f.gender != null) SearchChip(SearchChipKind.gender, f.gender!.name),
       if (f.emergency) const SearchChip(SearchChipKind.emergency),
       if (f.discounts) const SearchChip(SearchChipKind.discounts),
@@ -151,6 +154,7 @@ enum SearchChipKind {
   clinic,
   service,
   insurer,
+  anyInsurance,
   gender,
   emergency,
   discounts,

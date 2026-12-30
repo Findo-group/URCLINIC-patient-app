@@ -68,7 +68,17 @@ class ApiAppointmentRepository implements AppointmentRepository {
     ], tab);
   }
 
+  /// Orders a tab's list. The server only says "confirmed" for a past
+  /// appointment nobody has marked yet: in "مكتمل" it is simply completed,
+  /// with no status and nothing to cancel.
   List<Appointment> _sorted(List<Appointment> items, AppointmentsTab tab) {
+    if (tab == AppointmentsTab.completed) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].status == AppointmentStatus.confirmed) {
+          items[i] = items[i].withStatus(AppointmentStatus.completed);
+        }
+      }
+    }
     items.sort(
       (a, b) => tab == AppointmentsTab.upcoming
           ? a.dateTime.compareTo(b.dateTime)
@@ -216,6 +226,12 @@ class ApiAppointmentRepository implements AppointmentRepository {
         _ => null,
       },
       cancelReason: cancellation?['reason'] as String?,
+      mapsUrl: _nullIfEmpty(profile?['mapsUrl'] as String? ?? ''),
+      history: _nullIfEmpty(a['note'] as String? ?? ''),
+      reports: [
+        for (final r in (a['reports'] as List? ?? const []).cast<Map>())
+          AppointmentReport(id: r['id'] as int, name: r['name'] as String),
+      ],
     );
   }
 }

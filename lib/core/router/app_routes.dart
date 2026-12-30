@@ -29,11 +29,9 @@ abstract final class AppRoutes {
   static const doctors = '/doctors';
   static const doctor = '/doctor';
   static const booking = '/booking';
-  static const bookingSummary = '/booking/summary';
   static const bookingSuccess = '/booking/success';
 
   // F · Emergency
-  static const emergencySummary = '/emergency/summary';
   static const emergencySuccess = '/emergency/success';
 
   // G · Notifications & appointment details
@@ -52,5 +50,4 @@ abstract final class AppRoutes {
   static const changePassword = '/settings/change-password';
   static const pendingDeletion = '/account/pending-deletion';
   static const about = '/about';
-  static const content = '/content';
 }

@@ -13,13 +13,14 @@ import '../../features/auth/view/forgot_password_screen.dart';
 import '../../features/auth/view/splash_screen.dart';
 import '../../features/auth/view/otp_screen.dart';
 import '../../features/auth/view/otp_route_args.dart';
+import '../../data/models/social_auth.dart';
 import '../../features/auth/view/signup_screen.dart';
 import '../../features/booking/view/booking_screen.dart';
-import '../../features/booking/view/booking_summary_screen.dart';
+import '../../features/booking/view/booking_success_screen.dart';
 import '../../features/booking/view/doctor_screen.dart';
 import '../../features/booking/view/doctors_screen.dart';
 import '../../features/clinic/view/clinic_screen.dart';
-import '../../features/emergency/view/emergency_screens.dart';
+import '../../features/emergency/view/emergency_success_screen.dart';
 import '../../features/home/view/home_screen.dart';
 import '../../features/map/view/map_screen.dart';
 import '../../features/notifications/view/notifications_screen.dart';
@@ -31,10 +32,11 @@ import '../../features/profile/view/medical_screen.dart';
 import '../../features/profile/view/profile_screen.dart';
 import '../../features/search/view/search_screen.dart';
 import '../../features/settings/view/change_password_screen.dart';
-import '../../features/settings/view/settings_screens.dart';
+import '../../features/settings/view/about_screen.dart';
+import '../../features/settings/view/pending_deletion_screen.dart';
+import '../../features/settings/view/settings_screen.dart';
 import '../widgets/app_tab_bar.dart';
 import 'app_routes.dart';
-import '../l10n/l10n.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -43,7 +45,11 @@ final _screens = <String, GoRouterWidgetBuilder>{
   // A · Auth
   AppRoutes.authGate: (_, _) => const SplashScreen(),
   AppRoutes.login: (_, _) => const LoginScreen(),
-  AppRoutes.signup: (_, _) => const SignupScreen(),
+  AppRoutes.signup: (_, s) => SignupScreen(
+    social: s.extra is SocialProfileRequired
+        ? s.extra as SocialProfileRequired
+        : null,
+  ),
   AppRoutes.otp: (_, s) {
     final args = s.extra as OtpRouteArgs;
     return OtpScreen(phone: args.phone, challenge: args.challenge);
@@ -73,8 +79,7 @@ final _screens = <String, GoRouterWidgetBuilder>{
       : const SearchScreen(query: _demoQuery),
   AppRoutes.searchFilter: (_, _) =>
       const SearchScreen(query: _demoQuery, openFilter: true),
-  AppRoutes.map: (_, s) =>
-      MapScreen(selectFirst: s.uri.queryParameters['v'] == 'pin'),
+  AppRoutes.map: (_, _) => const MapScreen(),
 
   // D · Clinic
   AppRoutes.clinic: (_, s) => ClinicScreen(
@@ -99,8 +104,6 @@ final _screens = <String, GoRouterWidgetBuilder>{
     doctorId: s.uri.queryParameters['doctor'] ?? MockData.doctor1.id,
     department: s.uri.queryParameters['dept'] ?? MockData.doctor1.specialty,
   ),
-  AppRoutes.bookingSummary: (_, s) =>
-      BookingSummaryScreen(draft: s.extra as BookingDraft? ?? _fallbackDraft()),
   AppRoutes.bookingSuccess: (_, s) {
     final (draft, number) =
         s.extra as (BookingDraft, int)? ?? (_fallbackDraft(), 1248);
@@ -108,9 +111,6 @@ final _screens = <String, GoRouterWidgetBuilder>{
   },
 
   // F · Emergency
-  AppRoutes.emergencySummary: (_, s) => EmergencySummaryScreen(
-    draft: s.extra as EmergencyDraft? ?? _fallbackEmergency(),
-  ),
   AppRoutes.emergencySuccess: (_, s) {
     final (draft, receipt) =
         s.extra as (EmergencyDraft, EmergencyReceipt)? ??
@@ -127,18 +127,19 @@ final _screens = <String, GoRouterWidgetBuilder>{
     },
   ),
   AppRoutes.notifications: (_, _) => const NotificationsScreen(),
-  // G3: ?number=… (from notifications); placeholder links use ?v=cancelled.
+  // G3: ?number=… (from notifications); &type=emergency for an emergency
+  // booking; placeholder links use ?v=cancelled.
   AppRoutes.appointment: (_, s) => AppointmentDetailsScreen(
     number:
         int.tryParse(s.uri.queryParameters['number'] ?? '') ??
         (s.uri.queryParameters['v'] == 'cancelled' ? 1215 : 1248),
+    emergency: s.uri.queryParameters['type'] == 'emergency',
   ),
 
   // H · Profile & patients
   AppRoutes.profile: (_, _) => const ProfileScreen(),
   AppRoutes.editProfile: (_, _) => const EditProfileScreen(),
-  AppRoutes.medical: (_, s) =>
-      MedicalScreen(filled: s.uri.queryParameters['v'] == 'filled'),
+  AppRoutes.medical: (_, _) => const MedicalScreen(),
   AppRoutes.patients: (_, _) => const PatientsScreen(),
   // ?from=booking|emergency: same form; "حفظ"/back return to the opener.
   AppRoutes.addPatient: (_, _) => const PatientFormScreen(),
@@ -152,9 +153,6 @@ final _screens = <String, GoRouterWidgetBuilder>{
   AppRoutes.changePassword: (_, _) => const ChangePasswordScreen(),
   AppRoutes.pendingDeletion: (_, _) => const PendingDeletionScreen(),
   AppRoutes.about: (_, _) => const AboutScreen(),
-  AppRoutes.content: (context, s) => ContentScreen(
-    title: s.uri.queryParameters['title'] ?? context.l10n.commonPrivacy,
-  ),
 };
 
 /// `deptId` of the doctors / doctor / booking routes; null when absent.
@@ -235,9 +233,7 @@ final appRouter = GoRouter(
       AppRoutes.doctors,
       AppRoutes.doctor,
       AppRoutes.booking,
-      AppRoutes.bookingSummary,
       AppRoutes.bookingSuccess,
-      AppRoutes.emergencySummary,
       AppRoutes.emergencySuccess,
       AppRoutes.notifications,
       AppRoutes.appointment,
@@ -250,7 +246,6 @@ final appRouter = GoRouter(
       AppRoutes.changePassword,
       AppRoutes.pendingDeletion,
       AppRoutes.about,
-      AppRoutes.content,
     ])
       _route(p),
   ],

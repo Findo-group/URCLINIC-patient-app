@@ -9,10 +9,11 @@ import 'package:urclinic_patient_app/data/models/booking.dart';
 import 'package:urclinic_patient_app/data/models/clinic.dart';
 import 'package:urclinic_patient_app/data/repositories/api_appointment_repository.dart';
 import 'package:urclinic_patient_app/data/repositories/appointment_repository.dart';
+import 'package:urclinic_patient_app/data/repositories/clinic_repository.dart';
 import 'package:urclinic_patient_app/data/repositories/profile_repository.dart';
 import 'package:urclinic_patient_app/features/emergency/cubit/emergency_cubit.dart';
 import 'package:urclinic_patient_app/features/emergency/cubit/emergency_summary_cubit.dart';
-import 'package:urclinic_patient_app/features/emergency/view/emergency_screens.dart';
+import 'package:urclinic_patient_app/features/emergency/widgets/emergency_summary_dialog.dart';
 
 import 'support/fake_api.dart';
 
@@ -117,7 +118,11 @@ void main() {
   });
 
   Future<EmergencyCubit> loaded() async {
-    final c = EmergencyCubit(MockProfileRepository());
+    final c = EmergencyCubit(
+      MockProfileRepository(),
+      MockClinicRepository(),
+      clinicId: 'c1',
+    );
     for (var i = 0; i < 10 && c.state.dependants.isEmpty; i++) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -154,7 +159,7 @@ void main() {
     );
   });
 
-  testWidgets('F2-Summary shows the demo rows', (tester) async {
+  testWidgets('F2-Summary dialog shows the demo rows', (tester) async {
     final draft = EmergencyDraft(
       clinic: MockData.clinic1,
       patientName: MockData.user.displayName,
@@ -168,7 +173,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: EmergencySummaryScreen(draft: draft),
+            child: Scaffold(body: EmergencySummaryDialog(draft: draft)),
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'civil_country.dart';
+
 enum Gender { male, female }
 
 class RegisterParams {
@@ -8,6 +10,7 @@ class RegisterParams {
     required this.gender,
     required this.birthDate,
     required this.civilId,
+    this.civilCountry = CivilCountry.kw,
     required this.email,
     required this.password,
     required this.phone,
@@ -20,8 +23,9 @@ class RegisterParams {
   final String gender;
   final DateTime birthDate;
 
-  /// 12 digits
+  /// Western digits, [CivilCountry.digits] long.
   final String civilId;
+  final CivilCountry civilCountry;
   final String email, password, phone;
   final bool acceptTerms;
 }

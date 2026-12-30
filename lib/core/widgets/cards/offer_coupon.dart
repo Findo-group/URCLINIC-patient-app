@@ -27,6 +27,8 @@ class OfferCoupon extends StatelessWidget {
     required this.offer,
     this.dateStyle = OfferDateStyle.until,
     this.width = 248,
+    this.compact = false,
+    this.flat = false,
     this.onTap,
   });
 
@@ -35,9 +37,17 @@ class OfferCoupon extends StatelessWidget {
 
   /// Null = full width.
   final double? width;
+
+  /// The home strip ticket (`.offer.tk`): 178x56, smaller type.
+  final bool compact;
+
+  /// The offer inside a clinic page (`.offer.inclinic`): radius 12, no notches.
+  final bool flat;
   final VoidCallback? onTap;
 
-  static const _stub = 68.0;
+  double get _stub => compact ? 54 : (flat ? 56 : 68);
+  double get _radius =>
+      compact ? AppRadius.sm : (flat ? AppRadius.field : AppRadius.md);
 
   List<String> _lines(BuildContext context) {
     final until = context.l10n.widgetUntil(
@@ -60,15 +70,20 @@ class OfferCoupon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(AppRadius.md);
+    final r = BorderRadius.circular(_radius);
     final card = Material(
       color: AppColors.card,
       borderRadius: r,
+      shadowColor: AppColors.heroShadow,
+      elevation: compact ? 0.5 : 0,
       child: InkWell(
         borderRadius: r,
         onTap: onTap ?? () {},
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
+          constraints: BoxConstraints(
+            minHeight: compact ? 56 : (flat ? 0 : 76),
+            maxHeight: compact ? 56 : double.infinity,
+          ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,10 +94,15 @@ class OfferCoupon extends StatelessWidget {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s12,
-                      vertical: AppSpacing.s10,
-                    ),
+                    padding: compact
+                        ? const EdgeInsetsDirectional.only(
+                            start: AppSpacing.s10,
+                            end: AppSpacing.s8,
+                          )
+                        : EdgeInsets.symmetric(
+                            horizontal: flat ? AppSpacing.s10 : AppSpacing.s12,
+                            vertical: flat ? 7 : AppSpacing.s10,
+                          ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,8 +113,9 @@ class OfferCoupon extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppText.body.copyWith(
+                            fontSize: (compact || flat) ? 13.5 : null,
                             fontWeight: FontWeight.w600,
-                            height: 1.45,
+                            height: compact ? 1.35 : 1.45,
                           ),
                         ),
                         for (final line in _lines(context))
@@ -102,7 +123,11 @@ class OfferCoupon extends StatelessWidget {
                             line,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.caption.copyWith(fontSize: 11.5),
+                            style: AppText.caption.copyWith(
+                              fontSize: compact ? 10.5 : 11.5,
+                              height: compact ? 1.35 : null,
+                              color: compact ? AppColors.ticketSub : null,
+                            ),
                           ),
                       ],
                     ),
@@ -120,14 +145,14 @@ class OfferCoupon extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         card,
-        for (final top in [true, false])
+        for (final top in flat ? const <bool>[] : [true, false])
           PositionedDirectional(
-            start: _stub - 7,
-            top: top ? -7 : null,
-            bottom: top ? null : -7,
+            start: compact ? 48 : _stub - 7,
+            top: top ? (compact ? -6 : -7) : null,
+            bottom: top ? null : (compact ? -6 : -7),
             child: Container(
-              width: 14,
-              height: 14,
+              width: compact ? 12 : 14,
+              height: compact ? 12 : 14,
               decoration: const BoxDecoration(
                 color: AppColors.page,
                 shape: BoxShape.circle,
@@ -139,13 +164,22 @@ class OfferCoupon extends StatelessWidget {
     return width == null ? notched : SizedBox(width: width, child: notched);
   }
 
+  /// "٢٠٪" for a percent, "٧٫٥" for dinars.
+  String _number(BuildContext context) {
+    final label = offer.discountLabel;
+    final shown = context.isArabic
+        ? label.replaceAll('.', '٫').arDigits
+        : label;
+    return offer.isAmount ? shown : context.l10n.widgetPercent(shown);
+  }
+
   Widget _percentStub(BuildContext context, {required bool rtl}) {
     return Container(
       width: _stub,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.orangeSoft,
         borderRadius: BorderRadiusDirectional.horizontal(
-          start: Radius.circular(AppRadius.md),
+          start: Radius.circular(_radius),
         ),
       ),
       child: CustomPaint(
@@ -154,22 +188,21 @@ class OfferCoupon extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              context.l10n.widgetPercent(
-                context.isArabic
-                    ? offer.percentLabel.arDigits
-                    : offer.percentLabel,
-              ),
+              _number(context),
               style: AppText.title.copyWith(
-                fontSize: 20,
+                fontSize: compact ? 17 : (flat ? 15 : 20),
+                fontWeight: (compact || flat) ? FontWeight.w600 : null,
                 color: AppColors.orange,
                 height: 1.15,
               ),
             ),
             Text(
-              context.l10n.widgetDiscount,
+              offer.isAmount
+                  ? context.l10n.widgetAmountDiscount
+                  : context.l10n.widgetDiscount,
               style: AppText.caption.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
+                fontSize: compact ? 10 : 11.5,
+                fontWeight: compact ? FontWeight.w400 : FontWeight.w600,
                 color: AppColors.orange,
                 height: 1.15,
               ),

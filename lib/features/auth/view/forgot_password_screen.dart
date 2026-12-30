@@ -83,49 +83,75 @@ class _ForgotViewState extends State<_ForgotView> {
     final copy = context.l10n;
     return Scaffold(
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           children: [
-            AuthHeader(onBack: () => context.pop()),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s24,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s16,
-                children: [
-                  Text(copy.authForgotTitle, style: AppText.h2),
-                  AppField(
-                    label: copy.authEmail,
-                    required: true,
-                    child: AppTextField(
-                      controller: _email,
-                      hint: copy.authEmail,
-                      keyboardType: TextInputType.emailAddress,
-                      ltr: true,
-                    ),
-                  ),
-                  if (_sent)
-                    AppAlert(
-                      info: true,
-                      icon: AppIcons.mail,
-                      text: copy.authResetSent,
-                    )
-                  else
-                    BlocConsumer<ForgotPasswordCubit, ForgotPasswordState>(
-                      listener: _onStateChanged,
-                      builder: (context, state) => AppButton(
-                        copy.authSend,
-                        onPressed: _send,
-                        disabled: state.isSubmitting,
+            AuthHeader(
+              onBack: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.login),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  0,
+                  AppSpacing.s16,
+                  AppSpacing.s30,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s11,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                      child: Text(
+                        copy.authForgotTitle,
+                        textAlign: TextAlign.center,
+                        style: AppText.title.copyWith(color: AppColors.ink),
                       ),
                     ),
-                  AuthSwitchLine(
-                    action: copy.authLogin,
-                    onTap: () => context.go(AppRoutes.login),
-                  ),
-                ],
+                    AppField(
+                      label: copy.authEmail,
+                      child: AppTextField(
+                        controller: _email,
+                        hint: 'name@email.com',
+                        icon: AppIcons.mail,
+                        keyboardType: TextInputType.emailAddress,
+                        readOnly: _sent,
+                        ltr: true,
+                      ),
+                    ),
+                    if (_sent)
+                      AppAlert(
+                        info: true,
+                        icon: AppIcons.mail,
+                        text: copy.authResetSent,
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.s8),
+                        child:
+                            BlocConsumer<
+                              ForgotPasswordCubit,
+                              ForgotPasswordState
+                            >(
+                              listener: _onStateChanged,
+                              builder: (context, state) => AppButton(
+                                copy.authSend,
+                                variant: AppButtonVariant.navy,
+                                onPressed: _send,
+                                disabled: state.isSubmitting,
+                              ),
+                            ),
+                      ),
+                    AuthSwitchLine(
+                      action: copy.authLogin,
+                      onTap: () => context.go(AppRoutes.login),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

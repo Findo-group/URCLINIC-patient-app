@@ -39,6 +39,18 @@ enum CancelledBy {
 
 enum AppointmentsTab { upcoming, completed, cancelled }
 
+/// A medical report attached to an appointment (name only: the demo shows it
+/// without opening it).
+class AppointmentReport extends Equatable {
+  const AppointmentReport({required this.id, required this.name});
+
+  final int id;
+  final String name;
+
+  @override
+  List<Object?> get props => [id, name];
+}
+
 class Appointment extends Equatable {
   const Appointment({
     required this.number,
@@ -55,6 +67,9 @@ class Appointment extends Equatable {
     this.holderName,
     this.cancelledBy,
     this.cancelReason,
+    this.history,
+    this.reports = const [],
+    this.mapsUrl,
   });
 
   final int number;
@@ -81,7 +96,38 @@ class Appointment extends Equatable {
   final CancelledBy? cancelledBy;
   final String? cancelReason;
 
+  /// The medical history the patient wrote when booking.
+  final String? history;
+
+  /// Reports of this appointment. Empty until the server sends them
+  /// (BACKEND_REQUESTS_ROUND_3.md, item 7).
+  final List<AppointmentReport> reports;
+
+  /// Google Maps link of the branch.
+  final String? mapsUrl;
+
   bool get isForDependant => dependantName != null;
+
+  /// The same appointment with another [status].
+  Appointment withStatus(AppointmentStatus status) => Appointment(
+    number: number,
+    dateTime: dateTime,
+    clinicLabel: clinicLabel,
+    status: status,
+    isEmergency: isEmergency,
+    doctorName: doctorName,
+    specialty: specialty,
+    area: area,
+    clinicPhone: clinicPhone,
+    patientName: patientName,
+    dependantName: dependantName,
+    holderName: holderName,
+    cancelledBy: cancelledBy,
+    cancelReason: cancelReason,
+    history: history,
+    reports: reports,
+    mapsUrl: mapsUrl,
+  );
 
   @override
   List<Object?> get props => [
@@ -99,5 +145,8 @@ class Appointment extends Equatable {
     holderName,
     cancelledBy,
     cancelReason,
+    history,
+    reports,
+    mapsUrl,
   ];
 }

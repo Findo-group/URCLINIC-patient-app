@@ -1,0 +1,51 @@
+# Codemagic: iOS build -> TestFlight.
+# Before the first run, in Codemagic:
+#   1. Teams > Integrations > App Store Connect: add the API key (.p8, Key ID,
+#      Issuer ID) and name it exactly as `integrations.app_store_connect` below.
+#   2. Apple Developer: App ID com.urclinic.patient with "Sign in with Apple"
+#      enabled, and the app created in App Store Connect.
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.urclinic.patient
+      vars:
+        BUNDLE_ID: com.urclinic.patient
+        APP_STORE_APPLE_ID: "REPLACE_WITH_APP_STORE_CONNECT_APP_ID"
+    scripts:
+      - name: Get packages
+        script: flutter pub get
+      - name: Generate localizations
+        script: flutter gen-l10n
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build number from TestFlight
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          echo "BUILD_NUMBER=$((LATEST + 1))" >> "$CM_ENV"
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

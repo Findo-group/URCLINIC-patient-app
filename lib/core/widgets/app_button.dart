@@ -8,7 +8,7 @@ import 'app_icon.dart';
 /// `.up-btn` variants.
 enum AppButtonVariant { primary, navy, soft, ghost, red, redOutline, white }
 
-/// Pill button from the demo.
+/// Button from the demo: rounded rectangle, or a pill when [small].
 ///
 /// [onPressed] null means "no action in the demo": the button still looks
 /// enabled. Use [disabled] for the real disabled style.
@@ -22,6 +22,7 @@ class AppButton extends StatelessWidget {
     this.expand = true,
     this.disabled = false,
     this.loading = false,
+    this.dense = false,
     this.icon,
   });
 
@@ -39,6 +40,9 @@ class AppButton extends StatelessWidget {
   /// Shows a spinner instead of the label and ignores taps. Keeps the
   /// variant colours (unlike [disabled]).
   final bool loading;
+
+  /// The bar button (`.bottombar.bkbar .btn`): 46 high, radius 12.
+  final bool dense;
   final String? icon;
 
   (Color bg, Color fg, Color? border) get _colors => switch (variant) {
@@ -63,10 +67,22 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     var (bg, fg, border) = _colors;
     if (disabled) {
-      (bg, fg, border) = (AppColors.graySoft, AppColors.muted, null);
+      (bg, fg, border) = (AppColors.disabled, AppColors.onDisabled, null);
     }
-    final height = small ? AppSizes.controlHSm : AppSizes.controlH;
-    final style = AppText.button.copyWith(color: fg, fontSize: small ? 14 : 15);
+    final height = small
+        ? AppSizes.controlHSm
+        : (dense ? 46.0 : AppSizes.buttonH);
+    final OutlinedBorder shape = small
+        ? const StadiumBorder()
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              dense ? AppRadius.field : AppRadius.button,
+            ),
+          );
+    final style = AppText.button.copyWith(
+      color: fg,
+      fontSize: small ? 14 : (dense ? 15 : 16.5),
+    );
 
     final child = loading
         ? SizedBox(
@@ -92,18 +108,18 @@ class AppButton extends StatelessWidget {
 
     final button = Material(
       color: bg,
-      shape: StadiumBorder(
+      shape: shape.copyWith(
         side: border == null
             ? BorderSide.none
             : BorderSide(color: border, width: 1.5),
       ),
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        customBorder: shape,
         onTap: (disabled || loading) ? null : (onPressed ?? () {}),
         child: Container(
           height: height,
           padding: EdgeInsets.symmetric(
-            horizontal: small ? AppSpacing.s16 : AppSpacing.s24,
+            horizontal: small ? AppSpacing.s16 : (dense ? 22 : AppSpacing.s24),
           ),
           alignment: Alignment.center,
           child: child,
@@ -116,28 +132,68 @@ class AppButton extends StatelessWidget {
 
 /// Underlined-free text link (`.up-link`).
 class AppLink extends StatelessWidget {
-  const AppLink(this.label, {super.key, this.onTap, this.fontSize = 13});
+  const AppLink(
+    this.label, {
+    super.key,
+    this.onTap,
+    this.fontSize = 13,
+    this.underline = false,
+    this.muted = false,
+    this.bold = false,
+    this.icon,
+  });
 
   final String label;
   final VoidCallback? onTap;
   final double fontSize;
 
+  /// Inline underlined link (`.link.end`): only as tall as its text.
+  final bool underline;
+
+  /// Grey "later" link (`.link.muted`).
+  final bool muted;
+
+  /// Semi-bold (`.link.b`).
+  final bool bold;
+
+  /// Icon before the label (e.g. the plus of "إضافة مريض جديد").
+  final String? icon;
+
   @override
   Widget build(BuildContext context) {
+    final color = muted ? AppColors.hint : AppColors.blueInk;
+    final text = Text(
+      label,
+      style: AppText.bodyStrong.copyWith(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: underline
+            ? FontWeight.w400
+            : (bold ? FontWeight.w600 : null),
+        decoration: underline ? TextDecoration.underline : null,
+        decorationColor: AppColors.blueInk,
+      ),
+    );
     return InkWell(
       onTap: onTap ?? () {},
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.touchMin),
+        constraints: BoxConstraints(
+          minHeight: underline ? 0 : AppSizes.touchMin,
+        ),
         child: Center(
           widthFactor: 1,
-          child: Text(
-            label,
-            style: AppText.bodyStrong.copyWith(
-              color: AppColors.blueInk,
-              fontSize: fontSize,
-            ),
-          ),
+          heightFactor: underline ? 1 : null,
+          child: icon == null
+              ? text
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s6,
+                  children: [
+                    AppIcon(icon!, size: 18, color: color),
+                    text,
+                  ],
+                ),
         ),
       ),
     );

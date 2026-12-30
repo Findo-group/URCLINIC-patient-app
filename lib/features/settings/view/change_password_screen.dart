@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
+import '../../auth/cubit/auth_session_cubit.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_dimens.dart';
-import '../../../core/widgets/app_header.dart';
+import '../../../core/widgets/app_blue_header.dart';
 import '../../../core/widgets/app_overlays.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../cubit/change_password_cubit.dart';
@@ -17,7 +20,10 @@ class ChangePasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (c) => ChangePasswordCubit(c.read<AuthRepository>()),
+      create: (c) => ChangePasswordCubit(
+        c.read<AuthRepository>(),
+        account: c.read<AuthSessionCubit>().state.account,
+      ),
       child: const _ChangePasswordView(),
     );
   }
@@ -28,6 +34,10 @@ class _ChangePasswordView extends StatelessWidget {
 
   void _onStateChanged(BuildContext context, ChangePasswordState state) {
     if (state.status == ChangePasswordStatus.success) {
+      final session = context.read<AuthSessionCubit>();
+      if (session.state.account case final account?) {
+        session.authenticate(account.withPassword());
+      }
       showAppToast(context, context.l10n.settingsPasswordChanged);
       context.pop();
       return;
@@ -43,15 +53,21 @@ class _ChangePasswordView extends StatelessWidget {
     return BlocListener<ChangePasswordCubit, ChangePasswordState>(
       listener: _onStateChanged,
       child: Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            children: [
-              AppHeader(title: context.l10n.settingsChangePassword),
-              const SizedBox(height: AppSpacing.s24),
-              const ChangePasswordForm(),
-            ],
-          ),
+        body: Column(
+          children: [
+            AppBlueHeader(title: context.l10n.settingsChangePassword),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s4,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                ),
+                children: const [ChangePasswordForm()],
+              ),
+            ),
+          ],
         ),
       ),
     );

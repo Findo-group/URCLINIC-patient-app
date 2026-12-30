@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_view.dart';
+import '../../../core/widgets/app_blue_header.dart';
 import '../../../core/widgets/app_pickers.dart';
 import '../../../core/widgets/app_overlays.dart';
 import '../../../data/repositories/profile_repository.dart';
@@ -43,10 +44,12 @@ class _PatientFormView extends StatelessWidget {
       case PatientFormStatus.saved:
         context.pop(true);
       case PatientFormStatus.saveFailed:
-        final failure = state.failure!;
+        // No failure = the checks before sending found a problem: the form
+        // already shows it under the fields.
+        final failure = state.failure;
         showAppToast(
           context,
-          failure.fieldErrors.isNotEmpty
+          failure == null || failure.fieldErrors.isNotEmpty
               ? context.l10n.commonRequiredFields
               : failure.message(context.l10n),
         );
@@ -78,21 +81,29 @@ class _PatientFormView extends StatelessWidget {
                   ),
                 )
               : null,
-          body: SafeArea(
-            bottom: false,
-            child: switch (s.status) {
-              PatientFormStatus.loading => const PatientFormSkeleton(),
-              PatientFormStatus.loadFailed => Padding(
-                padding: const EdgeInsets.all(AppSpacing.s16),
-                child: Center(
-                  child: AppErrorView(
-                    offline: s.offline,
-                    onRetry: context.read<PatientFormCubit>().load,
-                  ),
-                ),
+          body: Column(
+            children: [
+              AppBlueHeader(
+                title: editing
+                    ? context.l10n.profilePatientData
+                    : context.l10n.profileAddPatient,
               ),
-              _ => PatientForm(state: s, editing: editing),
-            },
+              Expanded(
+                child: switch (s.status) {
+                  PatientFormStatus.loading => const PatientFormSkeleton(),
+                  PatientFormStatus.loadFailed => Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    child: Center(
+                      child: AppErrorView(
+                        offline: s.offline,
+                        onRetry: context.read<PatientFormCubit>().load,
+                      ),
+                    ),
+                  ),
+                  _ => PatientForm(state: s, editing: editing),
+                },
+              ),
+            ],
           ),
         );
       },

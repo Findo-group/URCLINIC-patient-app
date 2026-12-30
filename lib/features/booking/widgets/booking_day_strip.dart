@@ -7,9 +7,10 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/ar_date.dart';
 import '../cubit/booking_calendar.dart';
 
-/// Days strip (`.up-days` / `.up-day`): 58x78 tiles, selected = navy, leave
-/// = grey with "إجازة". It starts on a Friday and scrolls through the whole
-/// booking window.
+/// Days strip (`.days` / `.day`) in a white card: 58x76 tiles with the month,
+/// the day number and the weekday. Selected = soft blue, leave = grey with
+/// "إجازة". It starts on a Friday and scrolls through the whole booking
+/// window.
 class BookingDayStrip extends StatefulWidget {
   const BookingDayStrip({
     super.key,
@@ -28,7 +29,8 @@ class BookingDayStrip extends StatefulWidget {
 
 class _BookingDayStripState extends State<BookingDayStrip> {
   static const _tile = 58.0;
-  static const _extent = _tile + AppSpacing.s8;
+  static const _gap = 4.0;
+  static const _extent = _tile + _gap;
 
   final _controller = ScrollController();
 
@@ -60,21 +62,28 @@ class _BookingDayStripState extends State<BookingDayStrip> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 78,
-      child: ListView.separated(
-        controller: _controller,
-        scrollDirection: Axis.horizontal,
-        itemCount: widget.days.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s8),
-        itemBuilder: (context, i) {
-          final d = widget.days[i];
-          return _DayTile(
-            day: d,
-            selected: d.date == widget.selected?.date,
-            onTap: d.isSelectable ? () => widget.onSelect(d.date) : null,
-          );
-        },
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s8),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: SizedBox(
+        height: 76,
+        child: ListView.separated(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          itemCount: widget.days.length,
+          separatorBuilder: (_, _) => const SizedBox(width: _gap),
+          itemBuilder: (context, i) {
+            final d = widget.days[i];
+            return _DayTile(
+              day: d,
+              selected: d.date == widget.selected?.date,
+              onTap: d.isSelectable ? () => widget.onSelect(d.date) : null,
+            );
+          },
+        ),
       ),
     );
   }
@@ -93,70 +102,64 @@ class _DayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.languageCode;
     final leave = day.status == BookingDayStatus.leave;
     final grey = day.status != BookingDayStatus.open;
-    final r = BorderRadius.circular(AppRadius.md);
+    final r = BorderRadius.circular(AppRadius.field);
     final bg = grey
         ? AppColors.leave
         : selected
-        ? AppColors.navy
+        ? AppColors.daySelected
         : AppColors.card;
-    final dim = grey ? AppColors.booked : null;
+    final small = AppText.caption.copyWith(fontSize: 11.5, height: 1.2);
     return Semantics(
       selected: selected,
       enabled: onTap != null,
       button: true,
-      child: Container(
-        decoration: BoxDecoration(
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
           borderRadius: r,
-          // A selected leave day keeps its grey with a navy ring.
-          border: grey && selected
-              ? Border.all(color: AppColors.navy, width: 2)
-              : null,
+          // A selected leave day keeps its grey with a ring.
+          side: grey && selected
+              ? const BorderSide(color: AppColors.checkLine, width: 2)
+              : BorderSide.none,
         ),
-        child: Material(
-          color: bg,
+        child: InkWell(
           borderRadius: r,
-          child: InkWell(
-            borderRadius: r,
-            onTap: onTap,
-            child: SizedBox(
-              width: 58,
-              height: 78,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: AppSpacing.s2,
-                children: [
-                  Text(
-                    ArDate.weekday(day.date, lang: context.languageCode),
-                    style: AppText.caption.copyWith(
-                      fontSize: 11.5,
-                      height: 1.3,
-                      color:
-                          dim ?? (selected ? AppColors.sky : AppColors.muted),
-                    ),
+          onTap: onTap,
+          child: SizedBox(
+            width: 58,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.s2,
+              children: [
+                Text(
+                  ArDate.month(day.date, lang: lang),
+                  style: small.copyWith(
+                    color: grey
+                        ? AppColors.onDisabled
+                        : (selected ? AppColors.blue : AppColors.muted),
                   ),
-                  Text(
-                    context.digits(day.date.day),
-                    style: AppText.title.copyWith(
-                      fontSize: 20,
-                      height: 1.2,
-                      color:
-                          dim ??
-                          (selected ? AppColors.onColor : AppColors.navy),
-                    ),
+                ),
+                Text(
+                  context.digits(day.date.day),
+                  style: AppText.title.copyWith(
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: grey ? AppColors.onDisabled : AppColors.navy,
                   ),
-                  if (leave)
-                    Text(
-                      context.l10n.bookingLeaveLabel,
-                      style: AppText.caption.copyWith(
-                        fontSize: 11.5,
-                        height: 1.3,
-                        color: AppColors.booked,
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                Text(
+                  leave
+                      ? context.l10n.bookingLeaveLabel
+                      : ArDate.weekday(day.date, lang: lang),
+                  style: small.copyWith(
+                    color: grey ? AppColors.onDisabled : AppColors.muted,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

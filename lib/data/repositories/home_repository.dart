@@ -10,11 +10,9 @@ typedef HomeRemote = ({
   List<Advert> adverts,
   List<Offer> offers,
   List<Clinic> clinics,
-  List<Clinic> mostSearched,
 });
 
-/// Home screen data from GET /branches: adverts, offers, clinics and the
-/// "الأكثر بحثاً" strip (adverts of type `most_searched`).
+/// Home screen data from GET /branches: adverts, offers and clinics.
 class HomeRepository {
   HomeRepository(this._dio);
 
@@ -24,7 +22,6 @@ class HomeRepository {
   // kept so a language switch re-maps it without a new request.
   Map<String, dynamic>? _data;
   List<Advert> _adverts = const [];
-  List<Map<String, dynamic>> _strip = const [];
 
   Future<HomeRemote> fetchHome() async {
     // Assumes the Dio baseUrl already ends with /v1. Every page is loaded so
@@ -52,7 +49,6 @@ class HomeRepository {
             .toList()
           ..sort((a, b) => a.slot.compareTo(b.slot));
 
-    _strip = await _stripBranches(adverts, data);
     _data = data;
     _adverts = adverts;
     return _build(lang);
@@ -93,45 +89,6 @@ class HomeRepository {
       );
     }
 
-    final mostSearched = [for (final b in _strip) _toStripClinic(b, lang)];
-
-    return (
-      adverts: adverts,
-      offers: offers,
-      clinics: clinics,
-      mostSearched: mostSearched,
-    );
+    return (adverts: adverts, offers: offers, clinics: clinics);
   }
-
-  /// Adverts only carry branchId: names come from the same response, or from
-  /// GET /branches/{id} when the branch is not on the first page.
-  Future<List<Map<String, dynamic>>> _stripBranches(
-    List<Advert> adverts,
-    Map<String, dynamic> data,
-  ) async {
-    final byId = {
-      for (final b
-          in (data['branches'] as List? ?? const [])
-              .cast<Map<String, dynamic>>())
-        b['id'] as int: b,
-    };
-    final branches = await Future.wait(
-      adverts
-          .where((a) => a.type == 'most_searched')
-          .map((a) async => byId[a.branchId] ?? await _fetchBranch(a.branchId)),
-    );
-    return branches.nonNulls.toList();
-  }
-
-  Future<Map<String, dynamic>?> _fetchBranch(int id) async {
-    try {
-      final r = await _dio.get<Map<String, dynamic>>('/branches/$id');
-      return r.data;
-    } on DioException {
-      return null;
-    }
-  }
-
-  Clinic _toStripClinic(Map<String, dynamic> b, String lang) =>
-      BranchMapper.clinic(b, lang, baseUrl: _dio.options.baseUrl);
 }

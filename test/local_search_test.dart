@@ -171,6 +171,14 @@ void main() {
     await c.applyFilter(const SearchFilter(insurers: {'الخليج'}));
     expect(_titles(c, SearchResultType.clinic), ['عيادة النخبة – فرع دمشق']);
 
+    // Insurance "الكل": every branch that accepts any insurance (both here).
+    await c.applyFilter(const SearchFilter(anyInsurance: true));
+    expect(_titles(c, SearchResultType.clinic), [
+      'عيادة النخبة – فرع دمشق',
+      'مركز الشفاء – فرع السالمية',
+    ]);
+    expect(const SearchFilter(anyInsurance: true).count, 1);
+
     await c.applyFilter(const SearchFilter(services: {'تطعيم'}));
     expect(_titles(c, SearchResultType.doctor), ['نورة الصباح']);
     expect(_titles(c, SearchResultType.service), ['تطعيم']);

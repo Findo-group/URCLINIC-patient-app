@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_patient_app/core/error/failure.dart';
+import 'package:urclinic_patient_app/data/models/social_auth.dart';
 import 'package:urclinic_patient_app/core/router/app_routes.dart';
 import 'package:urclinic_patient_app/core/widgets/app_icon.dart';
 import 'package:urclinic_patient_app/core/theme/app_dimens.dart';
@@ -14,6 +15,8 @@ import 'package:urclinic_patient_app/features/auth/widgets/auth_switch_line.dart
 import 'package:urclinic_patient_app/features/auth/widgets/auth_widgets.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text.dart';
 
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key});
@@ -49,10 +52,12 @@ class _LoginFormState extends State<LoginForm> {
           context.read<AuthSessionCubit>().authenticate(account);
           context.go(AppRoutes.home);
         }
+      case LoginStatus.profileRequired:
+        context.push(AppRoutes.signup, extra: state.profile);
       case LoginStatus.failure:
         final failure = state.failure!;
         if (failure.code == 'deletion_pending') {
-          _confirmRestore();
+          _confirmRestore(social: state.social);
         }
       case LoginStatus.idle:
       case LoginStatus.submitting:
@@ -72,7 +77,7 @@ class _LoginFormState extends State<LoginForm> {
     return failure;
   }
 
-  Future<void> _confirmRestore() async {
+  Future<void> _confirmRestore({bool social = false}) async {
     final cubit = context.read<LoginCubit>();
     final copy = context.l10n;
     final confirmed = await showDialog<bool>(
@@ -94,7 +99,11 @@ class _LoginFormState extends State<LoginForm> {
     );
 
     if (confirmed != true || !mounted) return;
-    await cubit.restoreAccount(email: _email.text, password: _password.text);
+    if (social) {
+      await cubit.restoreSocial();
+    } else {
+      await cubit.restoreAccount(email: _email.text, password: _password.text);
+    }
   }
 
   String? _emailError(LoginState state, AppLocalizations copy) =>
@@ -116,21 +125,24 @@ class _LoginFormState extends State<LoginForm> {
       listener: _onStateChanged,
       builder: (context, state) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s14,
+        spacing: AppSpacing.s11,
         children: [
+          const _Greeting(),
           if (_bannerFailure(state) case final failure?)
             AppAlert(
               danger: true,
               showIcon: false,
               icon: AppIcons.info,
-              text: failure.message(copy),
+              text: state.social && failure.code == 'account_exists'
+                  ? copy.errorsSocialAccountExists
+                  : failure.message(copy),
             ),
           AppField(
             label: copy.authEmail,
-            required: true,
             child: AppTextField(
               controller: _email,
-              hint: copy.authEmail,
+              hint: 'name@email.com',
+              icon: AppIcons.mail,
               keyboardType: TextInputType.emailAddress,
               errorText: _emailError(state, copy),
               ltr: true,
@@ -138,10 +150,9 @@ class _LoginFormState extends State<LoginForm> {
           ),
           AppField(
             label: copy.commonPassword,
-            required: true,
             child: AppPasswordField(
               controller: _password,
-              hint: copy.commonPassword,
+              hint: '••••••••',
               errorText: _passwordError(state, copy),
               onSubmitted: (_) => _submit(),
             ),
@@ -150,23 +161,40 @@ class _LoginFormState extends State<LoginForm> {
             alignment: AlignmentDirectional.centerEnd,
             child: AppLink(
               copy.authForgotPassword,
-              fontSize: 13.5,
+              underline: true,
               onTap: () => context.push(AppRoutes.forgotPassword),
             ),
           ),
-          Row(
-            spacing: AppSpacing.s10,
-            children: [
-              Expanded(
-                child: AppButton(
-                  state.isSubmitting ? copy.authLoggingIn : copy.authLogin,
-                  onPressed: _submit,
-                  disabled: state.isSubmitting,
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s8),
+            child: Row(
+              spacing: AppSpacing.s10,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    state.isSubmitting ? copy.authLoggingIn : copy.authLogin,
+                    variant: AppButtonVariant.navy,
+                    onPressed: _submit,
+                    disabled: state.isSubmitting,
+                  ),
                 ),
-              ),
-              const SocialButton.apple(),
-              const SocialButton.google(),
-            ],
+                if (context.read<LoginCubit>().appleAvailable)
+                  SocialButton.apple(
+                    onTap: state.isSubmitting
+                        ? null
+                        : () => context.read<LoginCubit>().socialLogin(
+                            SocialProvider.apple,
+                          ),
+                  ),
+                SocialButton.google(
+                  onTap: state.isSubmitting
+                      ? null
+                      : () => context.read<LoginCubit>().socialLogin(
+                          SocialProvider.google,
+                        ),
+                ),
+              ],
+            ),
           ),
           AuthSwitchLine(
             prompt: copy.authNotMember,
@@ -177,4 +205,24 @@ class _LoginFormState extends State<LoginForm> {
       ),
     );
   }
+}
+
+/// "مرحباً!" above the fields (`.hi`).
+class _Greeting extends StatelessWidget {
+  const _Greeting();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+    child: Column(
+      spacing: AppSpacing.s2,
+      children: [
+        Text(
+          context.l10n.authHi,
+          style: AppText.title.copyWith(color: AppColors.ink),
+        ),
+        Text(context.l10n.authWelcome, style: AppText.caption),
+      ],
+    ),
+  );
 }

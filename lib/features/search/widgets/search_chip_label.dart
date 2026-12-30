@@ -8,6 +8,7 @@ String searchChipLabel(BuildContext context, SearchChip chip) {
   final l10n = context.l10n;
   return switch (chip.kind) {
     SearchChipKind.emergency => l10n.commonEmergency,
+    SearchChipKind.anyInsurance => l10n.commonInsurance,
     SearchChipKind.discounts => l10n.commonDiscounts,
     SearchChipKind.gender =>
       chip.value == 'male' ? l10n.searchDoctor : l10n.searchFemale,

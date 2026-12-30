@@ -82,13 +82,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordRequired => 'Enter your password';
 
   @override
-  String get authCivilIdInvalid => 'Enter a valid 12-digit Civil ID';
-
-  @override
   String get authFieldRequired => 'This field is required';
 
   @override
   String get authPhoneInvalid => 'Enter a valid phone number';
+
+  @override
+  String authPhoneLength(String digits) {
+    return 'The phone number must be $digits digits';
+  }
 
   @override
   String get authPasswordTooShort => 'Password must be at least 8 characters';
@@ -243,6 +245,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Emergency is not available right now';
 
   @override
+  String get errorsSocialUnavailable =>
+      'This sign-in method is currently unavailable';
+
+  @override
+  String get errorsSocialFailed => 'Sign-in failed. Please try again';
+
+  @override
+  String get errorsSocialAccountExists =>
+      'An account already exists with this email. Sign in with your email and password';
+
+  @override
+  String get errorsSignupExpired => 'Sign-up expired. Please start again';
+
+  @override
   String get authEmailTaken => 'This email is already registered';
 
   @override
@@ -256,9 +272,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOffers => 'Offers';
-
-  @override
-  String get homeMostSearched => 'Most searched';
 
   @override
   String get homeSortBy => 'Sort by';
@@ -286,6 +299,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSortZa => 'Z to A';
+
+  @override
+  String get homeNoClinics => 'No clinics';
+
+  @override
+  String get homeSortNearest => 'Nearest clinics';
 
   @override
   String get commonSearchHint => 'Search for a doctor, clinic, or service';
@@ -328,6 +347,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeClear => 'Clear';
 
   @override
+  String get mapSearchHint => 'Search for doctors, clinics or services';
+
+  @override
+  String get mapEmptyNote =>
+      'The map is empty because no clinics are registered yet. Clinics appear once registered.';
+
+  @override
   String get commonMap => 'Map';
 
   @override
@@ -355,6 +381,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonServiceHint => 'Enter the service name';
 
   @override
+  String get offersNoLive => 'No live offers';
+
+  @override
+  String get offersNoMatch => 'No offers match this choice';
+
+  @override
+  String get offersClearFilter => 'Clear filter';
+
+  @override
+  String get offersSortTitle => 'Sort offers';
+
+  @override
   String get offersSortSoonest => 'Ending soon';
 
   @override
@@ -362,6 +400,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offersSortLowest => 'Lowest discount';
+
+  @override
+  String get clinicDetailsTitle => 'Clinic details';
 
   @override
   String get clinicPhotos => 'Photos of the clinic';
@@ -503,7 +544,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingReportOptional => 'Medical report (optional)';
 
   @override
-  String get bookingNext => 'Next';
+  String get bookingChooseTime => 'Choose time';
+
+  @override
+  String bookingAvailableSlots(String n) {
+    return 'Available slots: $n';
+  }
+
+  @override
+  String get bookingToday => 'Today';
+
+  @override
+  String get bookingNoDependants => 'You have no dependants';
+
+  @override
+  String get bookingSumDate => 'Date:';
+
+  @override
+  String get bookingSumTime => 'Time:';
+
+  @override
+  String get bookingSumDepartment => 'Department:';
+
+  @override
+  String get bookingSumDoctor => 'Doctor:';
+
+  @override
+  String get bookingSumClinic => 'Clinic:';
+
+  @override
+  String get bookingSumArea => 'Area:';
+
+  @override
+  String get bookingSumPatient => 'Patient:';
+
+  @override
+  String get bookingNext => 'Next →';
 
   @override
   String get bookingSummaryTitle => 'Appointment summary';
@@ -557,6 +633,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emergencyNow => 'Now';
 
   @override
+  String get emergencySumTime => 'Time:';
+
+  @override
   String get emergencyTitle => 'Emergency booking';
 
   @override
@@ -584,11 +663,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emergencyCallClinic => 'Call the clinic';
 
   @override
-  String get searchEmptyTitle =>
-      'Type the name of a doctor, clinic, specialty or service';
+  String get searchIdle =>
+      'Type a doctor, clinic, speciality or service, or choose from “Filter”';
 
   @override
-  String get searchEmptyHint => 'Or choose from “Filter”';
+  String get searchNoResults => 'No results';
+
+  @override
+  String get searchResultsTitle => 'Search results';
+
+  @override
+  String get searchResultsTypes =>
+      'Doctors · Clinics · Specialities · Services';
+
+  @override
+  String get searchAllDoctors => 'All doctors in this speciality';
+
+  @override
+  String get searchFilterButton => 'Search filter';
 
   @override
   String get searchDoctor => 'Doctor';
@@ -606,18 +698,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchInsuranceHint => 'Enter the insurance company name';
 
   @override
-  String searchSpecialtyLine(String name) {
-    return 'Specialty: $name';
+  String searchUnder(String name) {
+    return 'Under: $name';
   }
 
   @override
   String get searchFemale => 'Female doctor';
-
-  @override
-  String get mapLocateMe => 'Locate me';
-
-  @override
-  String get mapYou => 'You are here';
 
   @override
   String get commonMyAppointments => 'My appointments';
@@ -642,16 +728,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appointmentsCancelAppointment => 'Cancel appointment';
 
   @override
-  String get appointmentsCancelledToast => 'Appointment cancelled';
+  String get appointmentsCancelledDone => 'Appointment cancelled';
+
+  @override
+  String get appointmentsInClinic => 'In clinic';
+
+  @override
+  String get appointmentsDoctorLabel => 'Doctor: ';
+
+  @override
+  String get appointmentsStatusLabel => 'Appointment: ';
+
+  @override
+  String get appointmentsClearFilter => 'Clear filter';
 
   @override
   String get appointmentsDetails => 'Appointment details';
 
   @override
-  String get appointmentsDateTime => 'Date and time';
+  String get detailsDateTime => 'Date & time:';
 
   @override
-  String get appointmentsStatus => 'Appointment status';
+  String get detailsBookingNo => 'Booking no.:';
+
+  @override
+  String get detailsType => 'Type:';
+
+  @override
+  String get detailsBookedAt => 'Booked at:';
+
+  @override
+  String get detailsSpeciality => 'Speciality:';
+
+  @override
+  String get detailsDoctor => 'Doctor:';
+
+  @override
+  String get detailsClinic => 'Clinic:';
+
+  @override
+  String get detailsStatus => 'Status:';
+
+  @override
+  String get detailsPatient => 'Patient:';
+
+  @override
+  String get detailsCancelReason => 'Cancellation reason (from clinic):';
+
+  @override
+  String get detailsHistory => 'Medical history';
 
   @override
   String get commonConfirmed => 'Confirmed';
@@ -694,6 +819,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonContactUs => 'Contact us';
+
+  @override
+  String get contactWhatsapp => 'WhatsApp';
+
+  @override
+  String get contactCall => 'Phone call';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileEditHint => 'Customise your profile';
+
+  @override
+  String get profileMedicalHint =>
+      'Yes/No questions, e.g.: Do you have high blood pressure? Are you diabetic?';
+
+  @override
+  String get profileNotificationsHint =>
+      'Appointment alerts and latest updates';
+
+  @override
+  String get profileOtherPatientHint => 'Manage other patients';
+
+  @override
+  String get profileSettingsHint =>
+      'Notifications, change password, appearance and more';
+
+  @override
+  String get profileAboutHint => 'Privacy Policy and Terms & Conditions';
+
+  @override
+  String get profileContactHint => 'WhatsApp';
+
+  @override
+  String get profileLogoutHint => 'Securely log out of your account';
+
+  @override
+  String get profileVerifyTitle => 'Verify your email';
+
+  @override
+  String get profileVerifyBody => 'We sent a verification link to your email';
+
+  @override
+  String get profileResend => 'Resend';
 
   @override
   String get profileLogout => 'Log out';
@@ -767,14 +937,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteBody =>
-      'Your account will be permanently deleted after 30 days, and you can restore it before then. Your upcoming appointments will be cancelled.';
+      'Your account will be permanently deleted after 60 days, and you can restore it before then. Your upcoming appointments will be cancelled.';
 
   @override
   String get settingsConfirmDelete => 'Confirm deletion request';
 
   @override
   String get settingsDeletingBody =>
-      'You requested to delete your account. Within 30 days of the request you can restore it, but cancelled appointments will not be restored. After that the deletion is permanent and nothing can be recovered.';
+      'You requested to delete your account. Within 60 days of the request you can restore it, but cancelled appointments will not be restored. After that the deletion is permanent and nothing can be recovered.';
 
   @override
   String get settingsRestore => 'Restore account';
@@ -823,6 +993,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetDiscount => 'off';
+
+  @override
+  String get widgetAmountDiscount => 'KD off';
 
   @override
   String offersSortLabel(String sort) {
@@ -933,6 +1106,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonRetry => 'Try again';
 
   @override
+  String get relationHusband => 'Husband';
+
+  @override
+  String get relationWife => 'Wife';
+
+  @override
+  String get relationMother => 'Mother';
+
+  @override
+  String get relationFather => 'Father';
+
+  @override
+  String get relationChildren => 'Children';
+
+  @override
+  String get relationGrandchildren => 'Grandchildren';
+
+  @override
+  String get relationSiblings => 'Siblings';
+
+  @override
+  String get relationGrandparents => 'Grandparents';
+
+  @override
+  String get relationHelper => 'Domestic worker';
+
+  @override
+  String get profileContactDetails => 'Contact details';
+
+  @override
+  String get profileChooseRelation => 'Choose the relationship';
+
+  @override
+  String get profileNoPatients => 'No patients found';
+
+  @override
+  String get profileNoPatientsHint =>
+      'A patient added while booking appears here automatically';
+
+  @override
   String get relationParent => 'Parent';
 
   @override
@@ -1037,4 +1250,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationsBodyReminder(String date, String time) {
     return 'Your appointment on $date at $time';
   }
+
+  @override
+  String get authHi => 'Hi!';
+
+  @override
+  String get authWelcome => 'Welcome to URCLINIC';
+
+  @override
+  String get authSocialTitle => 'Complete your details';
+
+  @override
+  String authSocialNote(String provider) {
+    return 'You signed in with $provider. Fill in the missing fields to create your account.';
+  }
+
+  @override
+  String authCivilIdLength(String country, String digits) {
+    return 'A civil ID in $country must be $digits';
+  }
+
+  @override
+  String commonCivilIdHint(String digits) {
+    return 'Civil ID ($digits)';
+  }
+
+  @override
+  String commonDigitCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n digits',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commonDay => 'Day';
+
+  @override
+  String get commonMonth => 'Month';
+
+  @override
+  String get commonYear => 'Year';
+
+  @override
+  String get commonChooseCountry => 'Choose country';
+
+  @override
+  String get commonCountryKw => 'Kuwait';
+
+  @override
+  String get commonCountrySa => 'Saudi Arabia';
+
+  @override
+  String get commonCountryAe => 'UAE';
+
+  @override
+  String get commonCountryQa => 'Qatar';
+
+  @override
+  String get commonCountryBh => 'Bahrain';
+
+  @override
+  String get commonCountryOm => 'Oman';
+
+  @override
+  String get authPhoneHint => 'Phone number';
+
+  @override
+  String get profileOtpPhoneTitle => 'Confirm your new phone number';
+
+  @override
+  String get profileOtpEmailTitle => 'Confirm your new email';
+
+  @override
+  String get profileEmailNotVerified => 'Not verified · Verify now';
+
+  @override
+  String get profileVerificationSent =>
+      'We sent the verification link to your email';
+
+  @override
+  String get profileSaved => 'Changes saved';
 }

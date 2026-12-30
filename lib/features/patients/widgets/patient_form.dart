@@ -3,31 +3,84 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/relationship_label.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/phone_validation.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_civil_id_field.dart';
 import '../../../core/widgets/app_controls.dart';
+import '../../../core/widgets/app_dob_field.dart';
 import '../../../core/widgets/app_field.dart';
-import '../../../core/widgets/app_filters.dart';
-import '../../../core/widgets/app_header.dart';
-import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_inputs.dart';
 import '../../../core/widgets/app_pickers.dart';
 import '../../../data/models/patient.dart';
 import '../cubit/patient_form_cubit.dart';
 
-/// H5 / H6 fields: names, civil id, birth date, gender, relation, files.
-class PatientForm extends StatelessWidget {
+/// H5 / H6 fields (`R.addpatient`): names, civil ID, birth date, gender,
+/// relation, optional phone and medical files.
+///
+/// The star marks what the server requires: first name, birth date, gender
+/// and relation. Everything else is optional and only checked when filled.
+class PatientForm extends StatefulWidget {
   const PatientForm({super.key, required this.state, required this.editing});
 
   final PatientFormState state;
   final bool editing;
 
-  /// First server message for [key] (e.g. `name.first`), if any.
-  String? _error(String key) => state.failure?.fieldErrors[key];
+  @override
+  State<PatientForm> createState() => _PatientFormState();
+}
 
-  Future<void> _pickFiles(BuildContext context) async {
+class _PatientFormState extends State<PatientForm> {
+  // Filled once from the loaded state: later changes come from the user.
+  late final _first = TextEditingController(text: widget.state.firstName);
+  late final _second = TextEditingController(text: widget.state.secondName);
+  late final _last = TextEditingController(text: widget.state.lastName);
+  late final _civil = TextEditingController(text: widget.state.civilId);
+  late final _phone = TextEditingController(text: widget.state.phone);
+
+  @override
+  void initState() {
+    super.initState();
+    final cubit = context.read<PatientFormCubit>();
+    _first.addListener(() => cubit.setFirstName(_first.text));
+    _second.addListener(() => cubit.setSecondName(_second.text));
+    _last.addListener(() => cubit.setLastName(_last.text));
+    _civil.addListener(() => cubit.setCivilId(_civil.text));
+    _phone.addListener(() => cubit.setPhone(_phone.text));
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_first, _second, _last, _civil, _phone]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  PatientFormState get _s => widget.state;
+
+  /// The message for a check made before sending, or the server's message
+  /// for [serverKey] (e.g. `name.first`).
+  String? _error(PatientField field, {String? serverKey}) {
+    final copy = context.l10n;
+    final issue = _s.errors[field];
+    if (issue != null) {
+      return switch (issue) {
+        PatientIssue.required => copy.authFieldRequired,
+        PatientIssue.civilId => copy.authCivilIdLength(
+          _s.civilCountry.name(copy),
+          civilDigitsText(context, _s.civilCountry),
+        ),
+        PatientIssue.phoneInvalid => copy.authPhoneInvalid,
+        PatientIssue.phoneLength => copy.authPhoneLength(
+          context.digits(kuwaitPhoneDigits),
+        ),
+      };
+    }
+    return serverKey == null ? null : _s.failure?.fieldErrors[serverKey];
+  }
+
+  Future<void> _pickFiles() async {
     final cubit = context.read<PatientFormCubit>();
     final source = await showPickSourceSheet(
       context,
@@ -39,125 +92,111 @@ class PatientForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PatientFormCubit>();
-    final l10n = context.l10n;
+    final copy = context.l10n;
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.s16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s4,
+        AppSpacing.s16,
+        AppSpacing.s16,
+      ),
       children: [
-        AppHeader(
-          title: editing ? l10n.profilePatientData : l10n.profileAddPatient,
-        ),
-        const SizedBox(height: AppSpacing.s16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s16,
+          spacing: AppSpacing.s11,
           children: [
             AppField(
-              label: l10n.commonFirstName,
+              label: copy.commonFirstName,
               required: true,
               child: AppTextField(
-                initialValue: state.firstName,
-                hint: l10n.commonFirstName,
-                onChanged: cubit.setFirstName,
-                errorText: _error('name.first'),
+                controller: _first,
+                hint: copy.commonFirstName,
+                errorText: _error(
+                  PatientField.firstName,
+                  serverKey: 'name.first',
+                ),
               ),
             ),
             AppField(
-              label: l10n.commonSecondName,
-              required: true,
+              label: copy.commonSecondName,
               child: AppTextField(
-                initialValue: state.secondName,
-                hint: l10n.commonSecondName,
-                onChanged: cubit.setSecondName,
-                errorText: _error('name.middle'),
+                controller: _second,
+                hint: copy.commonSecondName,
+                errorText: _s.failure?.fieldErrors['name.middle'],
               ),
             ),
             AppField(
-              label: l10n.commonLastName,
-              required: true,
+              label: copy.commonLastName,
               child: AppTextField(
-                initialValue: state.lastName,
-                hint: l10n.commonLastName,
-                onChanged: cubit.setLastName,
-                errorText: _error('name.family'),
+                controller: _last,
+                hint: copy.commonLastName,
+                errorText: _s.failure?.fieldErrors['name.family'],
               ),
             ),
             AppField(
-              label: l10n.authCivilId,
-              required: true,
-              child: AppTextField(
-                initialValue: state.civilId,
-                hint: l10n.authCivilId,
-                keyboardType: TextInputType.number,
-                maxLength: 12,
-                ltr: true,
-                onChanged: cubit.setCivilId,
-                errorText: _error('civilId'),
+              label: copy.authCivilId,
+              child: AppCivilIdField(
+                controller: _civil,
+                country: _s.civilCountry,
+                onCountryChanged: cubit.setCivilCountry,
+                errorText: _error(PatientField.civilId, serverKey: 'civilId'),
               ),
             ),
             AppField(
-              label: l10n.commonBirthDate,
+              label: copy.commonBirthDate,
               required: true,
-              child: AppDateField(
-                value: state.birthDate,
+              child: AppDobField(
+                value: _s.birthDate,
                 onChanged: cubit.setBirthDate,
-                errorText: _error('birthDate'),
-              ),
-            ),
-            AppField(
-              label: l10n.commonGender,
-              required: true,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AppSegmented<Gender>(
-                  full: false,
-                  selected: state.gender,
-                  onChanged: cubit.setGender,
-                  options: [
-                    (Gender.male, l10n.commonMale),
-                    (Gender.female, l10n.commonFemale),
-                  ],
+                errorText: _error(
+                  PatientField.birthDate,
+                  serverKey: 'birthDate',
                 ),
               ),
             ),
             AppField(
-              label: l10n.profileRelation,
+              label: copy.commonGender,
               required: true,
-              child: Builder(
-                builder: (anchor) => AppSelectField(
-                  placeholder: l10n.profileChoose,
-                  value: state.relationship?.label(l10n),
-                  icon: AppIcons.chevronDown,
-                  onTap: () async {
-                    final r = await showAppMenu<Relationship>(
-                      anchor,
-                      selected: state.relationship,
-                      items: [
-                        for (final r in Relationship.values) (r, r.label(l10n)),
-                      ],
-                    );
-                    if (r != null) cubit.setRelationship(r);
-                  },
-                ),
+              child: _Choices<Gender>(
+                selected: _s.gender,
+                onChanged: cubit.setGender,
+                options: [
+                  (Gender.male, copy.commonMale),
+                  (Gender.female, copy.commonFemale),
+                ],
+                errorText: _error(PatientField.gender),
+              ),
+            ),
+            AppField(
+              label: copy.profileRelation,
+              required: true,
+              child: _Choices<Relationship>(
+                selected: _s.relationship,
+                onChanged: cubit.setRelationship,
+                options: [
+                  for (final r in Relationship.choices) (r, r.label(copy)),
+                ],
+                errorText: _s.errors.containsKey(PatientField.relationship)
+                    ? copy.profileChooseRelation
+                    : null,
+              ),
+            ),
+            AppField(
+              label: copy.profileContactDetails,
+              child: AppPhoneField(
+                controller: _phone,
+                maxLength: kuwaitPhoneDigits,
+                errorText: _error(PatientField.phone, serverKey: 'phone'),
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.s8,
               children: [
-                Text(
-                  l10n.profileMedicalFiles,
-                  style: AppText.body.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.inkSoft,
-                  ),
-                ),
-                for (final f in state.files)
+                Text(copy.profileMedicalFiles, style: AppText.label),
+                for (final f in _s.files)
                   AppFileChip(name: f, onRemove: () => cubit.removeFile(f)),
-                AppAddButton(
-                  l10n.pickerAddFiles,
-                  onPressed: () => _pickFiles(context),
-                ),
+                AppAddButton(copy.pickerAddFiles, onPressed: _pickFiles),
               ],
             ),
           ],
@@ -165,4 +204,32 @@ class PatientForm extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A group of chips with the error under it (`.seg` in the demo).
+class _Choices<T> extends StatelessWidget {
+  const _Choices({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.errorText,
+  });
+
+  final List<(T, String)> options;
+  final T? selected;
+  final ValueChanged<T> onChanged;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppChoiceChips<T>(
+        options: options,
+        selected: selected,
+        onChanged: onChanged,
+      ),
+      if (errorText != null) AppErrorText(errorText!),
+    ],
+  );
 }

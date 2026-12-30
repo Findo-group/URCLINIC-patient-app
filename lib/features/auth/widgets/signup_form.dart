@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_routes.dart';
+import '../../../core/utils/phone_validation.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_civil_id_field.dart';
+import '../../../core/widgets/app_dob_field.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_field.dart';
 import '../../../core/widgets/app_inputs.dart';
+import '../../../data/models/app_settings.dart';
 import '../../../data/models/register_params.dart';
 import '../cubit/signup_cubit.dart';
 import '../cubit/signup_validator.dart';
@@ -56,114 +59,103 @@ class _SignupFormState extends State<SignupForm> {
           (a.status != b.status && b.status == SignupStatus.failure),
       listener: (context, state) => _scrollToFirstError(state.errors),
       builder: (context, state) {
-        String? error(SignupField field) => state.errorFor(field, copy);
+        String? error(SignupField field) => state.errorFor(field, context);
 
+        // `.authbody`: one column, 11 between items.
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s24,
+          spacing: AppSpacing.s11,
           children: [
-            _Group([
-              _NameField(
-                key: _keys[SignupField.firstName],
-                label: context.l10n.commonFirstName,
-                controller: cubit.firstName,
-                errorText: error(SignupField.firstName),
-              ),
-              _NameField(
-                key: _keys[SignupField.middleName],
-                label: context.l10n.authMiddleName,
-                controller: cubit.middleName,
-                errorText: error(SignupField.middleName),
-              ),
-              _NameField(
-                key: _keys[SignupField.familyName],
-                label: context.l10n.commonLastName,
-                controller: cubit.familyName,
-                errorText: error(SignupField.familyName),
-              ),
-            ]),
-            _Group([
-              AppField(
-                key: _keys[SignupField.civilId],
-                label: context.l10n.authCivilId,
-                required: true,
-                child: AppTextField(
-                  controller: cubit.civilId,
-                  hint: context.l10n.authCivilId,
-                  keyboardType: TextInputType.number,
-                  errorText: error(SignupField.civilId),
-                  ltr: true,
-                ),
-              ),
-              AppField(
-                key: _keys[SignupField.email],
-                label: context.l10n.authEmail,
-                required: true,
-                child: AppTextField(
-                  controller: cubit.email,
-                  hint: context.l10n.authEmail,
-                  keyboardType: TextInputType.emailAddress,
-                  errorText: error(SignupField.email),
-                  ltr: true,
-                ),
-              ),
-              AppField(
-                key: _keys[SignupField.phone],
-                label: context.l10n.commonPhone,
-                required: true,
-                child: AppPhoneField(
-                  controller: cubit.phone,
-                  errorText: error(SignupField.phone),
-                ),
-              ),
-            ]),
-            _Group([
-              AppField(
-                key: _keys[SignupField.birthDate],
-                label: context.l10n.commonBirthDate,
-                required: true,
-                child: AppDateField(
-                  value: state.birthDate,
-                  placeholder: context.l10n.commonPickDate,
-                  onChanged: cubit.setBirthDate,
-                  errorText: error(SignupField.birthDate),
-                ),
-              ),
-              AppField(
-                key: _keys[SignupField.gender],
-                label: context.l10n.commonGender,
-                required: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AppSegmented<Gender>(
-                        full: false,
-                        selected: state.gender,
-                        onChanged: cubit.setGender,
-                        options: [
-                          (Gender.male, context.l10n.commonMale),
-                          (Gender.female, context.l10n.commonFemale),
-                        ],
-                      ),
-                    ),
-                    if (error(SignupField.gender) case final message?)
-                      AppErrorText(message),
-                  ],
-                ),
-              ),
-            ]),
+            _IconField(
+              key: _keys[SignupField.firstName],
+              hint: copy.commonFirstName,
+              icon: AppIcons.user,
+              controller: cubit.firstName,
+              errorText: error(SignupField.firstName),
+            ),
+            _IconField(
+              key: _keys[SignupField.middleName],
+              hint: copy.commonSecondName,
+              icon: AppIcons.user,
+              controller: cubit.middleName,
+              errorText: error(SignupField.middleName),
+            ),
+            _IconField(
+              key: _keys[SignupField.familyName],
+              hint: copy.commonLastName,
+              icon: AppIcons.user,
+              controller: cubit.familyName,
+              errorText: error(SignupField.familyName),
+            ),
             AppField(
-              key: _keys[SignupField.password],
-              label: context.l10n.commonPassword,
+              key: _keys[SignupField.civilId],
+              label: copy.authCivilId,
               required: true,
-              child: AppPasswordField(
-                controller: cubit.password,
-                hint: context.l10n.commonPassword,
-                errorText: error(SignupField.password),
+              child: AppCivilIdField(
+                controller: cubit.civilId,
+                country: state.civilCountry,
+                onCountryChanged: cubit.setCivilCountry,
+                errorText: error(SignupField.civilId),
               ),
             ),
+            _IconField(
+              key: _keys[SignupField.email],
+              hint: copy.authEmail,
+              icon: AppIcons.mail,
+              controller: cubit.email,
+              errorText: error(SignupField.email),
+              keyboardType: TextInputType.emailAddress,
+              ltr: true,
+              readOnly: cubit.emailLocked,
+            ),
+            AppField(
+              key: _keys[SignupField.birthDate],
+              label: copy.commonBirthDate,
+              required: true,
+              child: AppDobField(
+                value: state.birthDate,
+                onChanged: cubit.setBirthDate,
+                errorText: error(SignupField.birthDate),
+              ),
+            ),
+            KeyedSubtree(
+              key: _keys[SignupField.phone],
+              child: AppPhoneField(
+                controller: cubit.phone,
+                maxLength: kuwaitPhoneDigits,
+                hint: '${copy.authPhoneHint} *',
+                errorText: error(SignupField.phone),
+              ),
+            ),
+            AppField(
+              key: _keys[SignupField.gender],
+              label: copy.commonGender,
+              required: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppChoiceChips<Gender>(
+                    selected: state.gender,
+                    onChanged: cubit.setGender,
+                    options: [
+                      (Gender.male, copy.commonMale),
+                      (Gender.female, copy.commonFemale),
+                    ],
+                  ),
+                  if (error(SignupField.gender) case final message?)
+                    AppErrorText(message),
+                ],
+              ),
+            ),
+            if (!cubit.isSocial)
+              KeyedSubtree(
+                key: _keys[SignupField.password],
+                child: AppPasswordField(
+                  controller: cubit.password,
+                  hint: '${copy.commonPassword} *',
+                  errorText: error(SignupField.password),
+                ),
+              ),
             Column(
               key: _keys[SignupField.terms],
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,12 +163,12 @@ class _SignupFormState extends State<SignupForm> {
                 AgreeTermsCheckbox(
                   value: state.agreed,
                   onChanged: cubit.setAgreed,
-                  onOpenTerms: () => context.push(AppRoutes.content),
-                  onOpenPrivacy: () => context.push(AppRoutes.content),
-                  agreePrefix: context.l10n.authAgreePrefix,
-                  termsText: context.l10n.commonTerms,
-                  andText: context.l10n.authSignupAnd,
-                  privacyText: context.l10n.commonPrivacy,
+                  onOpenTerms: () => cubit.openLegal(LegalPage.terms),
+                  onOpenPrivacy: () => cubit.openLegal(LegalPage.privacy),
+                  agreePrefix: copy.authAgreePrefix,
+                  termsText: copy.commonTerms,
+                  andText: copy.authSignupAnd,
+                  privacyText: copy.commonPrivacy,
                 ),
                 if (error(SignupField.terms) case final message?)
                   AppErrorText(message),
@@ -184,8 +176,9 @@ class _SignupFormState extends State<SignupForm> {
             ),
             AppButton(
               state.isSubmitting
-                  ? context.l10n.authCreatingAccount
-                  : context.l10n.authCreateAccount,
+                  ? copy.authCreatingAccount
+                  : copy.authCreateAccount,
+              variant: AppButtonVariant.navy,
               onPressed: cubit.submit,
               disabled: state.isSubmitting,
             ),
@@ -196,39 +189,35 @@ class _SignupFormState extends State<SignupForm> {
   }
 }
 
-class _Group extends StatelessWidget {
-  const _Group(this.children);
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: AppSpacing.s12,
-    children: children,
-  );
-}
-
-class _NameField extends StatelessWidget {
-  const _NameField({
+/// Required input with a blue icon; the hint is its label, as in the demo.
+class _IconField extends StatelessWidget {
+  const _IconField({
     super.key,
-    required this.label,
+    required this.hint,
+    required this.icon,
     required this.controller,
     this.errorText,
+    this.keyboardType,
+    this.ltr = false,
+    this.readOnly = false,
   });
 
-  final String label;
+  final String hint;
+  final String icon;
   final TextEditingController controller;
   final String? errorText;
+  final TextInputType? keyboardType;
+  final bool ltr;
+  final bool readOnly;
 
   @override
-  Widget build(BuildContext context) => AppField(
-    label: label,
-    required: true,
-    child: AppTextField(
-      controller: controller,
-      hint: label,
-      errorText: errorText,
-    ),
+  Widget build(BuildContext context) => AppTextField(
+    controller: controller,
+    hint: '$hint *',
+    icon: icon,
+    errorText: errorText,
+    keyboardType: keyboardType,
+    ltr: ltr,
+    readOnly: readOnly,
   );
 }

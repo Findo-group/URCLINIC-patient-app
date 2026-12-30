@@ -18,6 +18,19 @@
 	<string>نحتاج الكاميرا لتصوير تقريرك الطبي وإرفاقه بملفك.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>نحتاج الوصول إلى الصور لإرفاق تقريرك الطبي بملفك.</string>
+	<key>GIDClientID</key>
+	<string>806243624278-2hvedluckucmi4nlk8e0a7ulh72539gg.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.806243624278-2hvedluckucmi4nlk8e0a7ulh72539gg</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleName</key>
 	<string>urclinic_patient_app</string>
 	<key>CFBundlePackageType</key>

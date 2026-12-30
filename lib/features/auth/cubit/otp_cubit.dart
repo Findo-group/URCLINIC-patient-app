@@ -70,7 +70,7 @@ class OtpCubit extends Cubit<OtpState> {
     });
   }
 
-  static const length = 6;
+  static const length = 4;
   static const resendSeconds = 30;
 
   final AuthRepository _auth;

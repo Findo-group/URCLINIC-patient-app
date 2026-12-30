@@ -56,6 +56,15 @@ class _OffersFilterBodyState extends State<_OffersFilterBody> {
     _Group.service => _draft.services,
   };
 
+  /// "الكل": no value chosen in this group means every one.
+  void _selectAll(_Group g) => setState(() {
+    _draft = switch (g) {
+      _Group.clinic => _draft.copyWith(clinics: const {}),
+      _Group.specialty => _draft.copyWith(specialties: const {}),
+      _Group.service => _draft.copyWith(services: const {}),
+    };
+  });
+
   void _toggle(_Group g, String v, bool on) {
     final set = {..._selected(g)};
     on ? set.add(v) : set.remove(v);
@@ -88,6 +97,11 @@ class _OffersFilterBodyState extends State<_OffersFilterBody> {
           AppMiniSearch(
             hint: hint,
             onChanged: (q) => setState(() => _query = q.trim()),
+          ),
+          AppCheckRow(
+            label: context.l10n.homeAll,
+            checked: selected.isEmpty,
+            onChanged: (_) => _selectAll(g),
           ),
           for (final o in shown)
             AppCheckRow(

@@ -64,7 +64,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authTagline => 'عيادتك بين يديك';
 
   @override
-  String get authEmail => 'البريد الإلكتروني';
+  String get authEmail => 'بريد إلكتروني';
 
   @override
   String get authCivilId => 'الرقم المدني';
@@ -82,13 +82,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authPasswordRequired => 'يرجى إدخال كلمة المرور';
 
   @override
-  String get authCivilIdInvalid => 'يرجى إدخال رقم مدني صحيح من ١٢ رقمًا';
-
-  @override
   String get authFieldRequired => 'هذا الحقل مطلوب';
 
   @override
   String get authPhoneInvalid => 'يرجى إدخال رقم هاتف صحيح';
+
+  @override
+  String authPhoneLength(String digits) {
+    return 'رقم الهاتف لازم يكون $digits أرقام';
+  }
 
   @override
   String get authPasswordTooShort => 'كلمة المرور يجب ألا تقل عن ٨ أحرف';
@@ -112,10 +114,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authCreatingAccount => 'جارٍ إنشاء الحساب…';
 
   @override
-  String get authForgotPassword => 'هل نسيت كلمة المرور؟';
+  String get authForgotPassword => 'هل نسيت كلمة السر؟';
 
   @override
-  String get authNotMember => 'لست عضوًا؟';
+  String get authNotMember => 'ليس عضواً؟';
 
   @override
   String get authHaveAccount => 'لديك حساب؟';
@@ -136,7 +138,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authGoogleLogin => 'الدخول عبر Google';
 
   @override
-  String get authAgreePrefix => 'أوافق على ';
+  String get authAgreePrefix => 'أنا أوافق على ';
 
   @override
   String get commonTerms => 'الشروط والأحكام';
@@ -204,10 +206,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get authSignupAnd => ' و';
+  String get authSignupAnd => ' و ';
 
   @override
-  String get authSignupHaveAccount => 'لديك حساب بالفعل؟';
+  String get authSignupHaveAccount => 'هل لديك حساب؟';
 
   @override
   String get errorsNetwork => 'تعذر الاتصال بالخادم، تحقق من الإنترنت';
@@ -237,6 +239,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorsEmergencyUnavailable => 'الطوارئ غير متاحة الحين';
 
   @override
+  String get errorsSocialUnavailable => 'الدخول بهذه الطريقة غير متاح حالياً';
+
+  @override
+  String get errorsSocialFailed => 'تعذر تسجيل الدخول، حاول مرة أخرى';
+
+  @override
+  String get errorsSocialAccountExists =>
+      'هذا البريد مسجّل بحساب آخر، سجّل الدخول بالبريد وكلمة السر';
+
+  @override
+  String get errorsSignupExpired => 'انتهت مهلة التسجيل، ابدأ من جديد';
+
+  @override
   String get authEmailTaken => 'هذا البريد الإلكتروني مسجّل مسبقًا';
 
   @override
@@ -250,9 +265,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get commonOffers => 'العروض';
-
-  @override
-  String get homeMostSearched => 'الأكثر بحثاً';
 
   @override
   String get homeSortBy => 'ترتيب حسب';
@@ -280,6 +292,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeSortZa => 'من ي إلى أ';
+
+  @override
+  String get homeNoClinics => 'ما في عيادات';
+
+  @override
+  String get homeSortNearest => 'أقرب العيادات';
 
   @override
   String get commonSearchHint => 'ابحث عن طبيب، عيادة، أو خدمة';
@@ -322,6 +340,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeClear => 'مسح';
 
   @override
+  String get mapSearchHint => 'ابحث عن أطباء أو عيادات أو خدمات';
+
+  @override
+  String get mapEmptyNote =>
+      'الخريطة فاضية لأن ما في عيادات مسجلة. بعد التسجيل تطلع العيادات عليها.';
+
+  @override
   String get commonMap => 'الخريطة';
 
   @override
@@ -349,6 +374,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonServiceHint => 'اكتب اسم الخدمة';
 
   @override
+  String get offersNoLive => 'ما في عروض شغالة';
+
+  @override
+  String get offersNoMatch => 'ما في عروض بهالاختيار';
+
+  @override
+  String get offersClearFilter => 'مسح الفلتر';
+
+  @override
+  String get offersSortTitle => 'ترتيب العروض';
+
+  @override
   String get offersSortSoonest => 'ينتهي قريب';
 
   @override
@@ -356,6 +393,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offersSortLowest => 'الأقل خصم';
+
+  @override
+  String get clinicDetailsTitle => 'تفاصيل العيادة';
 
   @override
   String get clinicPhotos => 'صور من داخل العيادة';
@@ -494,7 +534,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingReportOptional => 'التقرير الطبي (اختياري)';
 
   @override
-  String get bookingNext => 'التالي';
+  String get bookingChooseTime => 'اختر الوقت';
+
+  @override
+  String bookingAvailableSlots(String n) {
+    return 'المواعيد المتاحة: $n';
+  }
+
+  @override
+  String get bookingToday => 'اليوم';
+
+  @override
+  String get bookingNoDependants => 'ليس لديك مريض تابع';
+
+  @override
+  String get bookingSumDate => 'تاريخ:';
+
+  @override
+  String get bookingSumTime => 'وقت:';
+
+  @override
+  String get bookingSumDepartment => 'القسم:';
+
+  @override
+  String get bookingSumDoctor => 'طبيب:';
+
+  @override
+  String get bookingSumClinic => 'عيادة:';
+
+  @override
+  String get bookingSumArea => 'المنطقة:';
+
+  @override
+  String get bookingSumPatient => 'المريض:';
+
+  @override
+  String get bookingNext => 'التالي ←';
 
   @override
   String get bookingSummaryTitle => 'ملخص الموعد';
@@ -548,6 +623,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emergencyNow => 'الحين';
 
   @override
+  String get emergencySumTime => 'الوقت:';
+
+  @override
   String get emergencyTitle => 'حجز الطوارئ';
 
   @override
@@ -575,10 +653,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emergencyCallClinic => 'اتصل بالعيادة';
 
   @override
-  String get searchEmptyTitle => 'اكتب اسم طبيب أو عيادة أو تخصص أو خدمة';
+  String get searchIdle =>
+      'اكتب اسم دكتور أو عيادة أو تخصص أو خدمة، أو اختر من «فلتر»';
 
   @override
-  String get searchEmptyHint => 'أو اختر من «فلتر»';
+  String get searchNoResults => 'ما في نتائج';
+
+  @override
+  String get searchResultsTitle => 'نتائج البحث';
+
+  @override
+  String get searchResultsTypes => 'أطباء · عيادات · تخصصات · خدمات';
+
+  @override
+  String get searchAllDoctors => 'كل الأطباء في هذا التخصص';
+
+  @override
+  String get searchFilterButton => 'فلتر البحث';
 
   @override
   String get searchDoctor => 'طبيب';
@@ -596,18 +687,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchInsuranceHint => 'اكتب اسم شركة التأمين';
 
   @override
-  String searchSpecialtyLine(String name) {
-    return 'التخصص: $name';
+  String searchUnder(String name) {
+    return 'تحت: $name';
   }
 
   @override
   String get searchFemale => 'طبيبة';
-
-  @override
-  String get mapLocateMe => 'حدد موقعي';
-
-  @override
-  String get mapYou => 'موقعك';
 
   @override
   String get commonMyAppointments => 'مواعيدي';
@@ -631,16 +716,55 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appointmentsCancelAppointment => 'إلغاء الموعد';
 
   @override
-  String get appointmentsCancelledToast => 'تم إلغاء الموعد';
+  String get appointmentsCancelledDone => 'تم إلغاء الموعد';
+
+  @override
+  String get appointmentsInClinic => 'في العيادة';
+
+  @override
+  String get appointmentsDoctorLabel => 'طبيب: ';
+
+  @override
+  String get appointmentsStatusLabel => 'موعد: ';
+
+  @override
+  String get appointmentsClearFilter => 'مسح الفلتر';
 
   @override
   String get appointmentsDetails => 'تفاصيل الموعد';
 
   @override
-  String get appointmentsDateTime => 'التاريخ والوقت';
+  String get detailsDateTime => 'التاريخ والوقت:';
 
   @override
-  String get appointmentsStatus => 'حالة الموعد';
+  String get detailsBookingNo => 'رقم الحجز:';
+
+  @override
+  String get detailsType => 'النوع:';
+
+  @override
+  String get detailsBookedAt => 'وقت الحجز:';
+
+  @override
+  String get detailsSpeciality => 'التخصص:';
+
+  @override
+  String get detailsDoctor => 'طبيب:';
+
+  @override
+  String get detailsClinic => 'اسم العيادة:';
+
+  @override
+  String get detailsStatus => 'حالة الموعد:';
+
+  @override
+  String get detailsPatient => 'المريض:';
+
+  @override
+  String get detailsCancelReason => 'سبب الإلغاء (من العيادة):';
+
+  @override
+  String get detailsHistory => 'التاريخ الطبي';
 
   @override
   String get commonConfirmed => 'مؤكد';
@@ -683,6 +807,50 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get commonContactUs => 'تواصل معنا';
+
+  @override
+  String get contactWhatsapp => 'واتساب';
+
+  @override
+  String get contactCall => 'اتصال هاتفي';
+
+  @override
+  String get profileTitle => 'حساب تعريفي';
+
+  @override
+  String get profileEditHint => 'تخصيص ملفك الشخصي';
+
+  @override
+  String get profileMedicalHint =>
+      'أسئلة جوابها نعم أو لا، مثل: هل لديك مرض الضغط؟ هل أنت مريض سكر؟';
+
+  @override
+  String get profileNotificationsHint => 'تنبيهات مواعيدك وآخر التحديثات';
+
+  @override
+  String get profileOtherPatientHint => 'إدارة المريض الآخر';
+
+  @override
+  String get profileSettingsHint =>
+      'الإشعارات، وتغيير كلمة المرور، والمظهر وأكثر';
+
+  @override
+  String get profileAboutHint => 'سياسة الخصوصية والشروط والأحكام';
+
+  @override
+  String get profileContactHint => 'واتساب';
+
+  @override
+  String get profileLogoutHint => 'قم بتسجيل الخروج من الحساب بشكل آمن';
+
+  @override
+  String get profileVerifyTitle => 'وثّق بريدك الإلكتروني';
+
+  @override
+  String get profileVerifyBody => 'أرسلنا لك رابط التوثيق على إيميلك';
+
+  @override
+  String get profileResend => 'إعادة الإرسال';
 
   @override
   String get profileLogout => 'تسجيل خروج';
@@ -728,7 +896,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSave => 'حفظ';
 
   @override
-  String get settingsLanguage => 'اللغة';
+  String get settingsLanguage => 'لغة';
 
   @override
   String get settingsArabic => 'العربية';
@@ -756,14 +924,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsDeleteBody =>
-      'حسابك بينحذف نهائياً بعد ٣٠ يوم، وتقدر تسترجعه خلالها. مواعيدك القادمة بتنلغي.';
+      'حسابك بينحذف نهائياً بعد ٦٠ يوم، وتقدر تسترجعه خلالها. مواعيدك القادمة بتنلغي.';
 
   @override
   String get settingsConfirmDelete => 'تأكيد طلب الحذف';
 
   @override
   String get settingsDeletingBody =>
-      'طلبت حذف حسابك. خلال ٣٠ يوم من الطلب تقدر ترجعه، بس المواعيد الملغية ما ترجع. بعدها الحذف نهائي، وما تقدر تسترجع أي شي.';
+      'طلبت حذف حسابك. خلال ٦٠ يوم من الطلب تقدر ترجعه، بس المواعيد الملغية ما ترجع. بعدها الحذف نهائي، وما تقدر تسترجع أي شي.';
 
   @override
   String get settingsRestore => 'استرجاع الحساب';
@@ -812,6 +980,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetDiscount => 'خصم';
+
+  @override
+  String get widgetAmountDiscount => 'د.ك خصم';
 
   @override
   String offersSortLabel(String sort) {
@@ -922,6 +1093,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonRetry => 'إعادة المحاولة';
 
   @override
+  String get relationHusband => 'زوج';
+
+  @override
+  String get relationWife => 'زوجة';
+
+  @override
+  String get relationMother => 'أم';
+
+  @override
+  String get relationFather => 'أب';
+
+  @override
+  String get relationChildren => 'أبناء';
+
+  @override
+  String get relationGrandchildren => 'أحفاد';
+
+  @override
+  String get relationSiblings => 'إخوة';
+
+  @override
+  String get relationGrandparents => 'أجداد';
+
+  @override
+  String get relationHelper => 'عامل منزلي';
+
+  @override
+  String get profileContactDetails => 'بيانات التواصل ';
+
+  @override
+  String get profileChooseRelation => 'اختر العلاقة';
+
+  @override
+  String get profileNoPatients => 'لم يتم العثور على مرضى';
+
+  @override
+  String get profileNoPatientsHint =>
+      'المريض اللي ينضاف وقت الحجز يطلع هني تلقائياً';
+
+  @override
   String get relationParent => 'أب أو أم';
 
   @override
@@ -1030,4 +1241,87 @@ class AppLocalizationsAr extends AppLocalizations {
   String notificationsBodyReminder(String date, String time) {
     return 'موعدك يوم $date الساعة $time';
   }
+
+  @override
+  String get authHi => 'مرحباً!';
+
+  @override
+  String get authWelcome => 'مرحباً بك في URCLINIC';
+
+  @override
+  String get authSocialTitle => 'أكمل بياناتك';
+
+  @override
+  String authSocialNote(String provider) {
+    return 'دخلت بحساب $provider. كمّل الخانات الناقصة عشان ينسوى حسابك.';
+  }
+
+  @override
+  String authCivilIdLength(String country, String digits) {
+    return 'الرقم المدني في $country لازم يكون $digits';
+  }
+
+  @override
+  String commonCivilIdHint(String digits) {
+    return 'الرقم المدني ($digits)';
+  }
+
+  @override
+  String commonDigitCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n رقم',
+      few: '$n أرقام',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commonDay => 'يوم';
+
+  @override
+  String get commonMonth => 'شهر';
+
+  @override
+  String get commonYear => 'سنة';
+
+  @override
+  String get commonChooseCountry => 'اختار الدولة';
+
+  @override
+  String get commonCountryKw => 'الكويت';
+
+  @override
+  String get commonCountrySa => 'السعودية';
+
+  @override
+  String get commonCountryAe => 'الإمارات';
+
+  @override
+  String get commonCountryQa => 'قطر';
+
+  @override
+  String get commonCountryBh => 'البحرين';
+
+  @override
+  String get commonCountryOm => 'عُمان';
+
+  @override
+  String get authPhoneHint => 'رقم التليفون';
+
+  @override
+  String get profileOtpPhoneTitle => 'تأكيد رقم الهاتف الجديد';
+
+  @override
+  String get profileOtpEmailTitle => 'تأكيد البريد الجديد';
+
+  @override
+  String get profileEmailNotVerified => 'غير موثّق · وثّق الآن';
+
+  @override
+  String get profileVerificationSent => 'أرسلنا رابط التوثيق إلى بريدك';
+
+  @override
+  String get profileSaved => 'انحفظت التعديلات';
 }

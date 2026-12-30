@@ -34,7 +34,6 @@ class HomeFeed extends Equatable {
     this.nextAppointment,
     this.banners = const [],
     this.offers = const [],
-    this.mostSearched = const [],
     this.clinics = const [],
   });
 
@@ -45,7 +44,6 @@ class HomeFeed extends Equatable {
   final Appointment? nextAppointment;
   final List<HomeBanner> banners;
   final List<Offer> offers;
-  final List<Clinic> mostSearched;
   final List<Clinic> clinics;
 
   /// [nextAppointment] is null when the user has none or it failed to load.
@@ -53,7 +51,6 @@ class HomeFeed extends Equatable {
     required Appointment? nextAppointment,
     required List<HomeBanner> banners,
     required List<Offer> offers,
-    required List<Clinic> mostSearched,
     required List<Clinic> clinics,
   }) => HomeFeed(
     greeting: greeting,
@@ -62,7 +59,6 @@ class HomeFeed extends Equatable {
     nextAppointment: nextAppointment,
     banners: banners,
     offers: offers,
-    mostSearched: mostSearched,
     clinics: clinics,
   );
 
@@ -74,7 +70,6 @@ class HomeFeed extends Equatable {
     nextAppointment,
     banners,
     offers,
-    mostSearched,
     clinics,
   ];
 }
@@ -91,6 +86,7 @@ class SearchResult extends Equatable {
     this.clinicLabel,
     this.departmentId,
     this.departmentName,
+    this.imageUrl,
   });
 
   final SearchResultType type;
@@ -110,6 +106,9 @@ class SearchResult extends Equatable {
   final String? departmentId;
   final String? departmentName;
 
+  /// Doctor photo or clinic logo (API only; null = placeholder).
+  final String? imageUrl;
+
   @override
   List<Object?> get props => [
     type,
@@ -128,6 +127,7 @@ class SearchFilter extends Equatable {
     this.clinics = const {},
     this.services = const {},
     this.insurers = const {},
+    this.anyInsurance = false,
     this.gender,
     this.emergency = false,
     this.discounts = false,
@@ -137,6 +137,10 @@ class SearchFilter extends Equatable {
   final Set<String> clinics;
   final Set<String> services;
   final Set<String> insurers;
+
+  /// Insurance "الكل": every branch that accepts any insurance (the server
+  /// takes `hasInsurance=true`, F4). Chosen companies replace it.
+  final bool anyInsurance;
   final DoctorGender? gender;
   final bool emergency;
   final bool discounts;
@@ -147,6 +151,7 @@ class SearchFilter extends Equatable {
       clinics.length +
       services.length +
       insurers.length +
+      (anyInsurance ? 1 : 0) +
       (gender == null ? 0 : 1) +
       (emergency ? 1 : 0) +
       (discounts ? 1 : 0);
@@ -158,6 +163,7 @@ class SearchFilter extends Equatable {
     Set<String>? clinics,
     Set<String>? services,
     Set<String>? insurers,
+    bool? anyInsurance,
     DoctorGender? Function()? gender,
     bool? emergency,
     bool? discounts,
@@ -166,6 +172,7 @@ class SearchFilter extends Equatable {
     clinics: clinics ?? this.clinics,
     services: services ?? this.services,
     insurers: insurers ?? this.insurers,
+    anyInsurance: anyInsurance ?? this.anyInsurance,
     gender: gender != null ? gender() : this.gender,
     emergency: emergency ?? this.emergency,
     discounts: discounts ?? this.discounts,
@@ -177,6 +184,7 @@ class SearchFilter extends Equatable {
     clinics,
     services,
     insurers,
+    anyInsurance,
     gender,
     emergency,
     discounts,

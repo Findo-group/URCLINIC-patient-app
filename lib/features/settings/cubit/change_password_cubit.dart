@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../data/models/account.dart';
+import '../../../data/models/social_auth.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 enum ChangePasswordStatus { idle, submitting, success, failure }
@@ -28,9 +30,20 @@ class ChangePasswordState extends Equatable {
 }
 
 class ChangePasswordCubit extends Cubit<ChangePasswordState> {
-  ChangePasswordCubit(this._auth) : super(const ChangePasswordState());
+  ChangePasswordCubit(this._auth, {this.account})
+    : super(const ChangePasswordState());
 
   final AuthRepository _auth;
+  final Account? account;
+
+  /// Google / Apple account with no password yet: no "current password".
+  bool get firstPassword => account != null && !account!.hasPassword;
+
+  SocialProvider get _provider =>
+      account!.signInProviders.contains('google') ||
+          !account!.signInProviders.contains('apple')
+      ? SocialProvider.google
+      : SocialProvider.apple;
 
   static const _minLength = 8;
 
@@ -50,7 +63,7 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
   Future<void> submit(String current, String next) async {
     if (state.isSubmitting) return;
 
-    final issues = validate(current, next);
+    final issues = validate(firstPassword ? 'x' : current, next);
     if (issues.isNotEmpty) {
       emit(ChangePasswordState(issues: issues));
       return;
@@ -58,12 +71,20 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
 
     emit(const ChangePasswordState(status: ChangePasswordStatus.submitting));
     try {
-      await _auth.changePassword(current, next);
+      if (firstPassword) {
+        await _auth.setFirstPassword(next, _provider);
+      } else {
+        await _auth.changePassword(current, next);
+      }
       if (!isClosed) {
         emit(const ChangePasswordState(status: ChangePasswordStatus.success));
       }
     } on Failure catch (failure) {
       if (isClosed) return;
+      if (failure.code == 'social_cancelled') {
+        emit(const ChangePasswordState());
+        return;
+      }
       // 401 here means the current password is wrong.
       if (failure.status == 401 || failure.code == 'invalid_credentials') {
         emit(

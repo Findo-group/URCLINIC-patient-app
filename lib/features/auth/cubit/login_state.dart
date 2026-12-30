@@ -2,8 +2,9 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../data/models/account.dart';
+import '../../../data/models/social_auth.dart';
 
-enum LoginStatus { idle, submitting, success, failure }
+enum LoginStatus { idle, submitting, success, failure, profileRequired }
 
 enum EmailIssue { empty, invalid }
 
@@ -14,6 +15,8 @@ class LoginState extends Equatable {
     this.passwordMissing = false,
     this.failure,
     this.account,
+    this.social = false,
+    this.profile,
   });
 
   final LoginStatus status;
@@ -26,6 +29,12 @@ class LoginState extends Equatable {
   final Failure? failure;
   final Account? account;
 
+  /// True when the request came from the Google / Apple buttons.
+  final bool social;
+
+  /// Set when [status] is [LoginStatus.profileRequired].
+  final SocialProfileRequired? profile;
+
   bool get isSubmitting => status == LoginStatus.submitting;
 
   @override
@@ -35,5 +44,7 @@ class LoginState extends Equatable {
     passwordMissing,
     failure,
     account,
+    social,
+    profile,
   ];
 }

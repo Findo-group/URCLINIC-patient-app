@@ -43,8 +43,6 @@ class Clinic extends Equatable {
     this.departments = const [],
     this.workingHours = const [],
     this.insuranceIds = const [],
-    this.mapX,
-    this.mapY,
   });
 
   final String id;
@@ -79,10 +77,6 @@ class Clinic extends Equatable {
   final List<Department> departments;
   final List<WorkingDay> workingHours;
 
-  /// Pin position on the static map image (0..1).
-  final double? mapX;
-  final double? mapY;
-
   /// "عيادة تجريبية ١ – فرع السالمية"
   String get label => branch == null ? name : '$name – $branch';
 
@@ -105,7 +99,5 @@ class Clinic extends Equatable {
     departments,
     workingHours,
     insuranceIds,
-    mapX,
-    mapY,
   ];
 }

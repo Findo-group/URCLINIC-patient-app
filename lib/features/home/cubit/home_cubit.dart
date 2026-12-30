@@ -14,8 +14,9 @@ import '../../../data/repositories/clinic_repository.dart';
 
 enum HomeStatus { loading, ready, failure }
 
-/// B2 sort options.
-enum HomeSort { az, za, discounts }
+/// B2 sort options. [nearest] is sorted by the server (F2 in
+/// BACKEND_FILTERS.md): until it is deployed the list keeps its order.
+enum HomeSort { az, za, nearest, discounts }
 
 /// B3 filter selection.
 class HomeFilter extends Equatable {
@@ -86,6 +87,8 @@ class HomeState extends Equatable {
         list.sort((a, b) => a.label.compareTo(b.label));
       case HomeSort.za:
         list.sort((a, b) => b.label.compareTo(a.label));
+      case HomeSort.nearest:
+        break;
       case HomeSort.discounts:
         list.sort(
           (a, b) =>
@@ -234,7 +237,6 @@ class HomeCubit extends Cubit<HomeState> {
           ),
     ],
     offers: remote.offers,
-    mostSearched: remote.mostSearched,
     clinics: remote.clinics,
   );
 

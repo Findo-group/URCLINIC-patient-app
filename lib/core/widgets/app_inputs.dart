@@ -37,7 +37,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       controller: widget.controller,
       obscureText: _obscure,
       onSubmitted: widget.onSubmitted,
-      style: AppText.body,
+      style: AppText.input,
       decoration: InputDecoration(
         hintText: widget.hint,
         errorText: widget.errorText,
@@ -49,7 +49,8 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
             onPressed: () => setState(() => _obscure = !_obscure),
             icon: AppIcon(
               _obscure ? AppIcons.eye : AppIcons.eyeOff,
-              color: AppColors.muted,
+              size: 20,
+              color: AppColors.blue,
             ),
           ),
         ),

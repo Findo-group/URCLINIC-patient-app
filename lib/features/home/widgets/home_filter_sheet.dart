@@ -77,6 +77,7 @@ class _HomeFilterBodyState extends State<_HomeFilterBody> {
             children: [
               AppFilterOption(
                 title: context.l10n.commonEmergency,
+                danger: true,
                 subtitle: context.l10n.homeEmergencyHint,
                 checked: _draft.emergency,
                 onTap: () => setState(

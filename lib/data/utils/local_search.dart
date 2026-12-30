@@ -54,6 +54,9 @@ abstract final class LocalSearch {
               clinicId: c.id,
               clinicLabel: c.label,
               departmentId: d.departmentIds.firstOrNull,
+              // The specialities of the doctor, shown before the clinic.
+              departmentName: _specialties(d, c),
+              imageUrl: d.photoUrl,
             ),
           );
         }
@@ -63,9 +66,11 @@ abstract final class LocalSearch {
           SearchResult(
             type: SearchResultType.clinic,
             title: c.label,
+            subtitle: c.area,
             targetId: c.id,
             clinicId: c.id,
             clinicLabel: c.label,
+            imageUrl: c.logoUrl,
           ),
         );
       }
@@ -167,6 +172,7 @@ abstract final class LocalSearch {
         !c.insuranceIds.any(insurerIds.contains)) {
       return false;
     }
+    if (filter.anyInsurance && !c.acceptsInsurance) return false;
     if (filter.specialties.isNotEmpty && depts.isEmpty) return false;
     if (filter.services.isNotEmpty &&
         !depts.any((d) => d.services.any(filter.services.contains))) {
@@ -175,6 +181,15 @@ abstract final class LocalSearch {
     // A gender choice keeps only the clinics that have such a doctor.
     if (filter.gender != null && doctors.isEmpty) return false;
     return true;
+  }
+
+  /// "تقويم / أسنان": the names of the clinic's departments [d] works in.
+  static String? _specialties(Doctor d, Clinic c) {
+    final names = [
+      for (final dept in c.departments)
+        if (d.departmentIds.contains(dept.id)) dept.name,
+    ];
+    return names.isEmpty ? null : names.join(' / ');
   }
 
   /// True when every typed word is inside [text] (no typed word = matches).

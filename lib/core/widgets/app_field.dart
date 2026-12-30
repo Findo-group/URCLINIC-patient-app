@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -6,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text.dart';
 import '../l10n/l10n.dart';
+import 'app_icon.dart';
 
 /// Labeled form field wrapper (`.up-f`): label (with red * when required)
 /// above [child].
@@ -82,7 +84,14 @@ class AppTextField extends StatelessWidget {
     this.suffix,
     this.onChanged,
     this.errorText,
+    this.readOnly = false,
+    this.icon,
+    this.inputFormatters,
   });
+
+  /// Blue leading icon (`.inp svg`).
+  final String? icon;
+  final List<TextInputFormatter>? inputFormatters;
 
   final TextEditingController? controller;
   final String? initialValue;
@@ -98,9 +107,13 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final String? errorText;
 
+  /// Shown as locked (e.g. the email of a Google / Apple account).
+  final bool readOnly;
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
+      readOnly: readOnly,
       controller: controller,
       initialValue: controller == null ? initialValue : null,
       keyboardType: keyboardType,
@@ -109,15 +122,26 @@ class AppTextField extends StatelessWidget {
       minLines: maxLines > 1 ? maxLines : null,
       maxLength: maxLength,
       onChanged: onChanged,
+      inputFormatters: inputFormatters,
       textDirection: ltr ? TextDirection.ltr : null,
       // LTR text stays on the reading side of an RTL form (`.up-ltr`).
       textAlign: ltr && Directionality.of(context) == TextDirection.rtl
           ? TextAlign.right
           : TextAlign.start,
-      style: AppText.body,
+      style: AppText.input,
       decoration: InputDecoration(
         hintText: hint,
         errorText: errorText,
+        prefixIcon: icon == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.s14,
+                  end: AppSpacing.s10,
+                ),
+                child: AppIcon(icon!, size: 20, color: AppColors.blue),
+              ),
+        prefixIconConstraints: const BoxConstraints(),
         suffixIcon: suffix,
         counterText: '',
       ),
@@ -132,45 +156,45 @@ class AppPhoneField extends StatelessWidget {
     this.controller,
     this.initialValue,
     this.errorText,
+    this.hint,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
   final String? initialValue;
+
+  /// When set, the number box shows it with a phone icon.
+  final String? hint;
   final String? errorText;
+
+  /// Stops typing past this many characters.
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
     final box = Directionality(
       textDirection: TextDirection.ltr,
-      child: Container(
-        height: AppSizes.controlH,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: errorText == null ? AppColors.controlLine : AppColors.red,
-            width: 1.5,
-          ),
-        ),
+      child: SizedBox(
+        height: AppSizes.fieldH,
+        // `.phone`: the country code and the number are two boxes.
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s8,
           children: [
             Container(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.s14,
-                right: AppSpacing.s12,
-              ),
-              decoration: const BoxDecoration(
-                border: Border(
-                  right: BorderSide(color: AppColors.divider, width: 1.5),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.field),
+                border: Border.all(color: AppColors.fieldLine),
               ),
               child: Row(
-                spacing: AppSpacing.s8,
+                spacing: AppSpacing.s6,
                 children: [
                   const KuwaitFlag(),
                   Text(
                     context.l10n.widgetKuwaitCode,
-                    style: AppText.body.copyWith(fontWeight: FontWeight.w500),
+                    style: AppText.body.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -180,17 +204,33 @@ class AppPhoneField extends StatelessWidget {
                 controller: controller,
                 initialValue: controller == null ? initialValue : null,
                 keyboardType: TextInputType.phone,
+                maxLength: maxLength,
                 textDirection: TextDirection.ltr,
                 textAlign: TextAlign.left,
-                style: AppText.body,
-                decoration: const InputDecoration(
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s14,
-                  ),
+                style: AppText.input,
+                // The borders come from the theme; an error on the outer
+                // field only changes this box.
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: hint,
+                  hintTextDirection: Directionality.of(context),
+                  prefixIcon: hint == null
+                      ? null
+                      : const Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            start: AppSpacing.s14,
+                            end: AppSpacing.s10,
+                          ),
+                          child: AppIcon(
+                            AppIcons.phone,
+                            size: 20,
+                            color: AppColors.blueInk,
+                          ),
+                        ),
+                  prefixIconConstraints: const BoxConstraints(),
+                  enabledBorder: errorText == null
+                      ? null
+                      : Theme.of(context).inputDecorationTheme.errorBorder,
                 ),
               ),
             ),

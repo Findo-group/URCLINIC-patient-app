@@ -4,6 +4,7 @@
 import '../models/app_notification.dart';
 import '../models/appointment.dart';
 import '../models/clinic.dart';
+import '../models/map_branch.dart';
 import '../models/doctor.dart';
 import '../models/home_feed.dart';
 import '../models/insurance_company.dart';
@@ -49,23 +50,14 @@ abstract final class MockData {
   ];
 
   static const medical = MedicalProfile(
-    questions: {'هل لديك مرض الضغط؟': null, 'هل أنت مريض سكر؟': null},
+    questions: [
+      MedicalQuestion(id: 1, text: 'هل لديك مرض الضغط؟'),
+      MedicalQuestion(id: 2, text: 'هل أنت مريض سكر؟'),
+    ],
   );
 
   /// H5-Files: files attached from X2-FilesPicker.
   static const patientFiles = ['blood-test.pdf', 'xray-2026.jpg'];
-
-  /// I6 content page (placeholder text from the demo): heading → paragraphs.
-  static const _lorem =
-      'نص تجريبي مكان النص النهائي. هذي الفقرة توضح شكل الصفحة لما يكون فيها '
-      'كلام طويل، وطول السطر والمسافات بين الفقرات والعناوين.';
-  static const contentSections = <(String, List<String>)>[
-    ('البيانات اللي نجمعها', [_lorem, _lorem]),
-    ('كيف نستخدم البيانات', [_lorem, _lorem]),
-    ('مشاركة البيانات مع العيادات', [_lorem]),
-    ('حذف الحساب والبيانات', [_lorem, _lorem]),
-    ('التواصل معنا', [_lorem]),
-  ];
 
   /// I4: "حسابك بينحذف بعد ٢٤ يوم"
   static const deletionDaysLeft = 24;
@@ -113,8 +105,6 @@ abstract final class MockData {
       WorkingDay(day: 'الخميس', periods: ['١٠:٠٠ صباحاً – ٤:٠٠ مساءً']),
       WorkingDay(day: 'الجمعة'),
     ],
-    mapX: 236 / 390,
-    mapY: 300 / 844,
   );
 
   static const clinic2 = Clinic(
@@ -124,8 +114,6 @@ abstract final class MockData {
     area: 'حولي',
     offerLine: 'خصم ١٥٪ على جلسة تبييض للمرضى الجدد',
     insuranceIds: [1],
-    mapX: 108 / 390,
-    mapY: 410 / 844,
   );
 
   static const clinic3 = Clinic(
@@ -134,8 +122,6 @@ abstract final class MockData {
     branch: 'فرع الجابرية',
     area: 'الجابرية',
     emergency: true,
-    mapX: 206 / 390,
-    mapY: 580 / 844,
   );
 
   static const clinic4 = Clinic(
@@ -143,8 +129,6 @@ abstract final class MockData {
     name: 'عيادة تجريبية ٤',
     branch: 'فرع الفروانية',
     area: 'الفروانية',
-    mapX: 98 / 390,
-    mapY: 700 / 844,
   );
 
   static const clinic5 = Clinic(
@@ -158,22 +142,8 @@ abstract final class MockData {
 
   static const clinic6 = Clinic(id: 'c6', name: 'عيادة تجريبية ٦');
 
-  /// C3 map: user location pin.
-  static const mapMeX = 176 / 390;
-  static const mapMeY = 452 / 844;
-
   /// B1 "العيادات" list.
   static const clinics = [clinic1, clinic2, clinic3, clinic4, clinic5];
-
-  /// B1 "الأكثر بحثاً".
-  static const mostSearched = [
-    clinic1,
-    clinic2,
-    clinic3,
-    clinic4,
-    clinic5,
-    clinic6,
-  ];
 
   /// GET /insurance-companies in the demo: the clinic page lists the ones its
   /// `insuranceIds` point to.
@@ -194,12 +164,27 @@ abstract final class MockData {
   ];
 
   /// C3 map branches.
-  static const mapBranches = [clinic1, clinic2, clinic3, clinic4];
+  /// C3 demo pins, around Kuwait City.
+  static final mapBranches = [
+    for (final (clinic, lat, lng) in [
+      (clinic1, 29.3350, 48.0750),
+      (clinic2, 29.3290, 48.0210),
+      (clinic3, 29.3170, 48.0020),
+      (clinic4, 29.2750, 47.9750),
+    ])
+      MapBranch(
+        id: clinic.id,
+        label: clinic.label,
+        area: clinic.area,
+        latitude: lat,
+        longitude: lng,
+      ),
+  ];
 
   // -------------------------------------------------------------- offers
   static final _o20 = Offer(
     id: 'o1',
-    percent: 20,
+    discount: 20,
     title: 'تنظيف الأسنان',
     clinicId: 'c1',
     clinicLabel: clinic1.label,
@@ -212,7 +197,7 @@ abstract final class MockData {
     _o20,
     Offer(
       id: 'o2',
-      percent: 15,
+      discount: 15,
       title: 'تبييض الأسنان',
       specialty: 'تجميل الأسنان',
       clinicId: 'c2',
@@ -221,7 +206,7 @@ abstract final class MockData {
     ),
     Offer(
       id: 'o3',
-      percent: 25,
+      discount: 25,
       title: 'تقويم شفاف',
       specialty: 'تقويم الأسنان',
       clinicId: 'c5',
@@ -235,7 +220,7 @@ abstract final class MockData {
     ...homeOffers,
     Offer(
       id: 'o4',
-      percent: 10,
+      discount: 10,
       title: 'حشوة تجميلية',
       specialty: 'تجميل الأسنان',
       clinicId: 'c1',
@@ -244,7 +229,7 @@ abstract final class MockData {
     ),
     Offer(
       id: 'o5',
-      percent: 30,
+      discount: 30,
       title: 'جلسة تنظيف وفحص للمرضى الجدد',
       clinicId: 'c3',
       clinicLabel: clinic3.label,
@@ -254,7 +239,7 @@ abstract final class MockData {
 
   static final _crown = Offer(
     id: 'o6',
-    percent: 15,
+    discount: 15,
     title: 'تركيب تاج',
     specialty: 'تجميل الأسنان',
     clinicId: 'c1',
@@ -272,7 +257,7 @@ abstract final class MockData {
     _crown,
     Offer(
       id: 'o7',
-      percent: 10,
+      discount: 10,
       title: 'جلسة تنظيف وفحص للمرضى الجدد',
       clinicId: 'c1',
       clinicLabel: clinic1.label,
@@ -557,7 +542,6 @@ abstract final class MockData {
       HomeBanner(clinicId: 'c3', clinicLabel: clinic3.label),
     ],
     offers: homeOffers,
-    mostSearched: mostSearched,
     clinics: clinics,
   );
 

@@ -75,10 +75,29 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
         _Group.specialty => _draft.copyWith(specialties: set),
         _Group.clinic => _draft.copyWith(clinics: set),
         _Group.service => _draft.copyWith(services: set),
-        _Group.insurance => _draft.copyWith(insurers: set),
+        // Choosing companies replaces "any insurance".
+        _Group.insurance => _draft.copyWith(insurers: set, anyInsurance: false),
       };
     });
   }
+
+  /// Is "الكل" ticked? For insurance it means any company (not none).
+  bool _allOn(_Group g) => g == _Group.insurance
+      ? _draft.anyInsurance && _draft.insurers.isEmpty
+      : _selected(g).isEmpty;
+
+  /// "الكل": clears the group; for insurance it asks for any company.
+  void _selectAll(_Group g) => setState(() {
+    _draft = switch (g) {
+      _Group.specialty => _draft.copyWith(specialties: const {}),
+      _Group.clinic => _draft.copyWith(clinics: const {}),
+      _Group.service => _draft.copyWith(services: const {}),
+      _Group.insurance => _draft.copyWith(
+        insurers: const {},
+        anyInsurance: true,
+      ),
+    };
+  });
 
   Widget _group(_Group g, String title, String hint, List<String> options) {
     final selected = _selected(g);
@@ -89,7 +108,11 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
     ].where((o) => _query.isEmpty || o.contains(_query));
     return AppAccordion(
       title: title,
-      count: selected.length,
+      count:
+          selected.length +
+          (g == _Group.insurance && _draft.anyInsurance && selected.isEmpty
+              ? 1
+              : 0),
       expanded: _open == g,
       onToggle: () => setState(() {
         _open = _open == g ? null : g;
@@ -102,6 +125,11 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
           AppMiniSearch(
             hint: hint,
             onChanged: (q) => setState(() => _query = q.trim()),
+          ),
+          AppCheckRow(
+            label: context.l10n.homeAll,
+            checked: _allOn(g),
+            onChanged: (_) => _selectAll(g),
           ),
           for (final o in shown)
             AppCheckRow(

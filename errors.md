@@ -23,31 +23,39 @@ Every error is JSON with this shape (`Error` in `patient-v1.yaml`):
 | `422` | Validation failed | a sentence, plus `errors` |
 | `422` | A request-level problem with no single field | a code from the 422 table |
 | `429` | Too many requests (sign-in and code routes allow 8 a minute, booking 30, emergency 10) | `Too Many Attempts.` Read the `Retry-After` header (seconds). |
-| `429` | A new SMS code asked for within 30 seconds of the last | `sms_cooldown` |
+| `429` | A new code asked for within 30 seconds of the last | `sms_cooldown` |
 | `500` | Server error | `Server Error`. Show «حصل خطأ، حاول مرة ثانية». |
-| `503` | No SMS or email channel for the code | `sms_unavailable` |
+| `503` | No SMS or email channel for the code. `POST /me/email/challenge` and its resend always answer this until the server has an SMS provider | `sms_unavailable` |
+| `401` | `POST /auth/social`: the Google/Apple ID token is invalid, expired or made for another app | `invalid_social_token`. Show the generic sign-in error; let the patient try again. |
+| `503` | `POST /auth/social`: Google or Apple sign-in is not configured on the server yet | `social_unavailable`. Hide that button or show «غير متاح حالياً». |
 
 ## 409 Conflict
 
 | `message` | Endpoint | Meaning and what to show |
 |---|---|---|
 | `account_exists` | `POST /register` | The email, phone or civil ID already has an account. `errors` names the taken fields, each with `["taken"]`. No code is sent. Offer log in or «نسيت كلمة السر». (`POST /register/verify` can still answer it if someone registers the same details in the 10 minutes between.) |
-| `deletion_pending` | `POST /login` | The account is deleted and can still be restored. The body also has `restoreUntil` (ISO time). Offer `POST /account/restore`. |
+| `account_exists` | `POST /auth/social`, `POST /auth/social/register` | `/auth/social`: an account has this email, but Google/Apple has not verified it, or the account is linked to a different Google/Apple account. Ask the patient to log in with email and password. `/auth/social/register`: same as `POST /register`. |
+| `deletion_pending` | `POST /login`, `POST /auth/social` | The account is deleted and can still be restored. The body also has `restoreUntil` (ISO time). Offer `POST /account/restore`, or for Google/Apple send `POST /auth/social` again with `restore: true`. |
 | `account_active` | `POST /account/restore` | The account is not deleted. Log in normally. |
+| `account_exists` | `PUT /me` | The civil ID (country and number together) belongs to another account. `errors.civilId` is `["taken"]`. Nothing is saved. |
 | `slot_taken` | `POST /appointments` | The time is full, has passed, or is no longer published (the doctor was removed, is on leave, or the clinic changed its times). Reload the times and ask for another. |
 | `idempotency_conflict` | `POST /appointments` | The same `Idempotency-Key` was sent with a different body. Make a new key for a new booking. |
 | `already_started` | `POST /appointments/{id}/cancel` | The appointment time has come, so it can't be cancelled. |
 | `emergency_unavailable` | `POST /branches/{id}/emergency` | The branch has turned «طوارئ ٢٤/٧» off. |
-| `email_taken` | `PUT /me/email` | Another account uses this email. |
+| `email_taken` | `POST /me/email/challenge`, `PUT /me/email` | Another account uses this email. |
 | `phone_taken` | `POST /me/phone/challenge`, `POST /me/phone/verify` | Another account uses this phone. |
+| `stale` | `PUT /me/email`, `POST /me/phone/verify` | The email, phone or password changed after the code was sent. Ask for a new code. |
 | `shared_dependant` | `PUT /dependants/{id}` | The dependant is linked to more than one account, so it can't be edited from the app. |
+
+`report_not_found` (`404`) at `POST /appointments` means an id in `reportIds` is not a report of the person the booking is for.
 
 ## 422 codes (no `errors`)
 
 | `message` | Endpoint | Meaning |
 |---|---|---|
-| `invalid_code` | `POST /register/verify`, `POST /me/phone/verify`, resend routes | The OTP is wrong, expired (10 minutes), or used 5 times wrongly. After 5 wrong tries, or once expired, the challenge is gone: start again or resend. |
-| `invalid_credentials` | `PUT /me/password`, `PUT /me/email`, `POST /me/phone/challenge`, `DELETE /me` | The current password is wrong. |
+| `invalid_code` | `POST /register/verify`, `POST /me/phone/verify`, `PUT /me/email`, resend routes | The OTP is wrong, expired (10 minutes), or used 5 times wrongly. After 5 wrong tries, or once expired, the challenge is gone: start again or resend. |
+| `invalid_credentials` | `PUT /me/password`, `DELETE /me` | The current password is wrong, or the Google/Apple `idToken` sent instead is invalid or belongs to another account. |
+| `signup_expired` | `POST /auth/social/register` | The sign-up ticket expired (30 minutes) or was already used. Start again with `POST /auth/social`. |
 | `invalid_token` | `POST /password/reset` | The reset link is wrong or expired. Ask for a new one. |
 | `idempotency_key_required` | `POST /appointments` | The `Idempotency-Key` header is missing. |
 | `invalid_key` | `POST /appointments` | The key is blank or longer than 200 characters. |

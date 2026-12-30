@@ -1,172 +1,178 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
-import '../../../core/widgets/app_header.dart';
-import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_surfaces.dart';
-import '../../../data/models/clinic.dart';
+import '../../../core/widgets/app_error_view.dart';
+import '../../../data/models/map_branch.dart';
 import '../../../data/repositories/clinic_repository.dart';
-import '../../../core/l10n/l10n.dart';
+import '../cubit/map_cubit.dart';
+import '../widgets/map_branch_card.dart';
+import '../widgets/map_pin.dart';
+import '../widgets/map_top_bar.dart';
 
-class MapState {
-  const MapState({this.branches = const [], this.selected});
-
-  final List<Clinic> branches;
-  final Clinic? selected;
-}
-
-/// C3 map: published branches and the selected pin.
-class MapCubit extends Cubit<MapState> {
-  MapCubit(ClinicRepository repo, {bool selectFirst = false})
-    : super(const MapState()) {
-    repo.mapBranches().then((b) {
-      if (!isClosed) {
-        emit(MapState(branches: b, selected: selectFirst ? b.first : null));
-      }
-    });
-  }
-
-  void select(Clinic c) =>
-      emit(MapState(branches: state.branches, selected: c));
-
-  /// "حدد موقعي" (C3-PinSelected → C3-WithLocation).
-  void locate() => emit(MapState(branches: state.branches));
-}
-
-/// C3-WithLocation / C3-PinSelected. The map is a static image (no Google
-/// Maps, no location permission); the user's dot is fixed like the demo.
+/// C3 map: the published branches as pins on a real map. Tapping a pin shows
+/// its card; the card opens the clinic page or Google Maps.
 class MapScreen extends StatelessWidget {
-  const MapScreen({super.key, this.selectFirst = false});
-
-  final bool selectFirst;
-
-  /// Demo frame the map art and pin positions are drawn for.
-  static const _frame = Size(390, 844);
-  static const _me = Offset(176, 452);
+  const MapScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (c) =>
-          MapCubit(c.read<ClinicRepository>(), selectFirst: selectFirst),
-      child: BlocBuilder<MapCubit, MapState>(
+          MapCubit(c.read<ClinicRepository>(), lang: context.languageCode),
+      child: const _MapView(),
+    );
+  }
+}
+
+class _MapView extends StatefulWidget {
+  const _MapView();
+
+  @override
+  State<_MapView> createState() => _MapViewState();
+}
+
+class _MapViewState extends State<_MapView> {
+  final _controller = MapController();
+
+  /// Kuwait City, shown until the branches are known.
+  static const _kuwait = LatLng(29.3759, 47.9774);
+
+  static LatLng _point(MapBranch b) => LatLng(b.latitude!, b.longitude!);
+
+  /// Shows every pin once the branches arrive.
+  void _fitAll(List<MapBranch> branches) {
+    if (branches.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.fitCamera(
+        CameraFit.coordinates(
+          coordinates: [for (final b in branches) _point(b)],
+          padding: const EdgeInsets.fromLTRB(48, 140, 48, 180),
+          maxZoom: 14,
+        ),
+      );
+    });
+  }
+
+  /// Brings the tapped pin to the middle of the map.
+  void _show(MapBranch branch) {
+    final zoom = _controller.camera.zoom;
+    _controller.move(_point(branch), zoom < 13 ? 13 : zoom);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<MapCubit>();
+    return Scaffold(
+      backgroundColor: AppColors.mapLand,
+      body: BlocConsumer<MapCubit, MapState>(
+        listenWhen: (a, b) =>
+            a.status != b.status ||
+            (b.selected != null && a.selected != b.selected),
+        listener: (context, s) {
+          if (s.status == MapStatus.ready && s.selected == null) {
+            _fitAll(s.branches);
+          } else if (s.selected != null) {
+            _show(s.selected!);
+          }
+        },
         builder: (context, s) {
-          final cubit = context.read<MapCubit>();
-          final selected = s.selected;
-          return Scaffold(
-            backgroundColor: AppColors.mapLand,
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox.fromSize(
-                      size: _frame,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned.fill(
-                            child: SvgPicture.asset('assets/images/map.svg'),
-                          ),
-                          for (final b in s.branches)
-                            if (b.mapX != null && b.mapY != null)
-                              Positioned(
-                                left: b.mapX! * _frame.width - 22,
-                                top: b.mapY! * _frame.height - 44,
-                                child: _Pin(
-                                  label: b.label,
-                                  selected: b == selected,
-                                  onTap: () => cubit.select(b),
-                                ),
-                              ),
-                          Positioned(
-                            left: _me.dx - 9,
-                            top: _me.dy - 9,
-                            child: const _MeDot(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+          if (s.status == MapStatus.failure) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s16),
+                child: Column(
+                  spacing: AppSpacing.s24,
+                  children: [
+                    const MapTopBar(),
+                    AppErrorView(offline: s.offline, onRetry: cubit.load),
+                  ],
                 ),
-                SafeArea(
-                  child: Stack(
-                    children: [
-                      PositionedDirectional(
-                        top: AppSpacing.s16,
-                        start: AppSpacing.s16,
-                        end: AppSpacing.s16,
-                        child: Row(
-                          spacing: AppSpacing.s10,
-                          children: [
-                            _Float(
-                              child: AppIconButton(
-                                icon: AppIcons.back,
-                                semanticLabel: context.l10n.commonBack,
-                                onTap: () => context.pop(),
-                              ),
-                            ),
-                            Container(
-                              height: 46,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.s16,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.card,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.pill,
-                                ),
-                                boxShadow: AppShadows.float,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                context.l10n.commonMap,
-                                style: AppText.h2.copyWith(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navy,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      PositionedDirectional(
-                        end: AppSpacing.s16,
-                        bottom: selected == null ? AppSpacing.s24 : 128,
-                        child: _Float(
-                          child: AppIconButton(
-                            icon: AppIcons.locate,
-                            semanticLabel: context.l10n.mapLocateMe,
-                            onTap: cubit.locate,
-                          ),
-                        ),
-                      ),
-                      if (selected != null)
-                        PositionedDirectional(
-                          start: AppSpacing.s16,
-                          end: AppSpacing.s16,
-                          bottom: AppSpacing.s24,
-                          child: _BranchCard(
-                            clinic: selected,
-                            onTap: () => context.push(
-                              '${AppRoutes.clinic}?id=${selected.id}',
-                            ),
+              ),
+            );
+          }
+          return Stack(
+            children: [
+              FlutterMap(
+                mapController: _controller,
+                options: MapOptions(
+                  initialCenter: _kuwait,
+                  initialZoom: 10,
+                  minZoom: 5,
+                  maxZoom: 18,
+                  onTap: (_, _) => cubit.clearSelection(),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.urclinic.patient',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      for (final b in s.branches)
+                        Marker(
+                          point: _point(b),
+                          width: MapPin.box,
+                          height: MapPin.box,
+                          alignment: Alignment.topCenter,
+                          child: MapPin(
+                            label: b.label,
+                            selected: b == s.selected,
+                            onTap: () => cubit.select(b),
                           ),
                         ),
                     ],
                   ),
+                  // The map tiles come from OpenStreetMap, which asks for this.
+                  SimpleAttributionLayer.singleLink(
+                    text: 'OpenStreetMap contributors',
+                    alignment: Alignment.bottomLeft,
+                  ),
+                ],
+              ),
+              SafeArea(
+                child: Stack(
+                  children: [
+                    const PositionedDirectional(
+                      top: AppSpacing.s16,
+                      start: AppSpacing.s16,
+                      end: AppSpacing.s16,
+                      child: MapTopBar(),
+                    ),
+                    if (s.status == MapStatus.loading)
+                      const Center(child: CircularProgressIndicator()),
+                    if (s.status == MapStatus.ready && s.branches.isEmpty)
+                      PositionedDirectional(
+                        top: 84,
+                        start: AppSpacing.s16,
+                        end: AppSpacing.s16,
+                        child: _EmptyNote(context.l10n.mapEmptyNote),
+                      ),
+                    if (s.selected != null)
+                      PositionedDirectional(
+                        start: AppSpacing.s16,
+                        end: AppSpacing.s16,
+                        bottom: AppSpacing.s24,
+                        child: MapBranchCard(
+                          branch: s.selected!,
+                          onTap: () => context.push(
+                            '${AppRoutes.clinic}?id=${s.selected!.id}',
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),
@@ -174,164 +180,24 @@ class MapScreen extends StatelessWidget {
   }
 }
 
-/// `.up-ibtn.float`: icon button with the float shadow.
-class _Float extends StatelessWidget {
-  const _Float({required this.child});
+/// `.mapnote`: why the map has no pins.
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote(this.text);
 
-  final Widget child;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.s14),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       boxShadow: AppShadows.float,
     ),
-    child: child,
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: AppText.body.copyWith(color: AppColors.muted),
+    ),
   );
-}
-
-/// Map pin (`.up-pin`): rotated drop with a tooth icon.
-class _Pin extends StatelessWidget {
-  const _Pin({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = selected ? 42.0 : 34.0;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: OverflowBox(
-            maxWidth: 60,
-            maxHeight: 60,
-            child: Transform.rotate(
-              angle: -math.pi / 4,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.navy : AppColors.blue,
-                  border: Border.all(color: AppColors.card, width: 2),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(size / 2),
-                    topRight: Radius.circular(size / 2),
-                    bottomRight: Radius.circular(size / 2),
-                  ),
-                  boxShadow: AppShadows.float,
-                ),
-                alignment: Alignment.center,
-                child: Transform.rotate(
-                  angle: math.pi / 4,
-                  child: const AppIcon(
-                    AppIcons.tooth,
-                    size: 17,
-                    color: AppColors.onColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// User location dot (`.up-me`).
-class _MeDot extends StatelessWidget {
-  const _MeDot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: context.l10n.mapYou,
-      image: true,
-      child: Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: AppColors.blue,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.card, width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.blue.withValues(alpha: 0.18),
-              spreadRadius: 12,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Selected branch card (`.up-branch`).
-class _BranchCard extends StatelessWidget {
-  const _BranchCard({required this.clinic, required this.onTap});
-
-  final Clinic clinic;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(AppRadius.xl);
-    return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: r, boxShadow: AppShadows.float),
-      child: Material(
-        color: AppColors.card,
-        borderRadius: r,
-        child: InkWell(
-          borderRadius: r,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s14,
-              vertical: AppSpacing.s12,
-            ),
-            child: Row(
-              spacing: AppSpacing.s12,
-              children: [
-                const AppThumb(size: 56, radius: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        clinic.label,
-                        style: AppText.body.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          height: 1.45,
-                        ),
-                      ),
-                      Text(clinic.area ?? '', style: AppText.caption),
-                    ],
-                  ),
-                ),
-                const AppIcon(
-                  AppIcons.chevron,
-                  size: 18,
-                  color: AppColors.muted,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
