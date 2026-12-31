@@ -2312,6 +2312,30 @@ abstract class AppLocalizations {
   /// **'تم إلغاء الموعد'**
   String get notificationsTitleCancelled;
 
+  /// No description provided for @notificationsTitleReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير بموعدك'**
+  String get notificationsTitleReminder;
+
+  /// No description provided for @notificationsTitleClinicCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'العيادة ألغت موعدك'**
+  String get notificationsTitleClinicCancelled;
+
+  /// No description provided for @notificationsBodyCancelledShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعدك رقم {number} تم إلغاؤه'**
+  String notificationsBodyCancelledShort(String number);
+
+  /// No description provided for @notificationsBodyClinicCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'العيادة ألغت موعدك رقم {number}'**
+  String notificationsBodyClinicCancelled(String number);
+
   /// No description provided for @notificationsTitleReminder2h.
   ///
   /// In ar, this message translates to:

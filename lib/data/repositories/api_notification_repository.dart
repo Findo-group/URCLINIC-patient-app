@@ -41,6 +41,14 @@ class ApiNotificationRepository implements NotificationRepository {
       : [for (final n in _raw) NotificationMapper.map(n, lang)];
 
   @override
+  Future<int> unreadCount() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/notifications/unread-count',
+    );
+    return r.data?['count'] as int? ?? 0;
+  }
+
+  @override
   Future<void> markSeen(int id) async {
     await _dio.post<void>('/notifications/$id/seen');
     for (final n in _raw) {

@@ -1203,6 +1203,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsTitleCancelled => 'Appointment cancelled';
 
   @override
+  String get notificationsTitleReminder => 'Appointment reminder';
+
+  @override
+  String get notificationsTitleClinicCancelled =>
+      'The clinic cancelled your appointment';
+
+  @override
+  String notificationsBodyCancelledShort(String number) {
+    return 'Your appointment #$number was cancelled';
+  }
+
+  @override
+  String notificationsBodyClinicCancelled(String number) {
+    return 'The clinic cancelled your appointment #$number';
+  }
+
+  @override
   String get notificationsTitleReminder2h => 'Your appointment is in 2 hours';
 
   @override

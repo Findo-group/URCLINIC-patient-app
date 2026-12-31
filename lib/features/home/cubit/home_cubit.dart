@@ -9,6 +9,7 @@ import '../../../data/models/appointment.dart';
 import '../../../data/models/clinic.dart';
 import '../../../data/models/home_feed.dart';
 import '../../../data/models/insurance_company.dart';
+import '../../../data/repositories/notification_repository.dart';
 import '../../../data/repositories/appointment_repository.dart';
 import '../../../data/repositories/clinic_repository.dart';
 
@@ -135,6 +136,7 @@ class HomeCubit extends Cubit<HomeState> {
     this._clinics,
     this._adverts,
     this._appointments, {
+    this._notifications,
     bool autoLoad = true,
   }) : super(const HomeState()) {
     if (autoLoad) load();
@@ -143,6 +145,7 @@ class HomeCubit extends Cubit<HomeState> {
   final ClinicRepository _clinics;
   final HomeRepository _adverts;
   final AppointmentRepository _appointments;
+  final NotificationRepository? _notifications;
 
   /// Loads everything the screen shows. The first load (and a retry after a
   /// failure) shows the skeleton; a refresh keeps the current content and a
@@ -159,14 +162,20 @@ class HomeCubit extends Cubit<HomeState> {
       // one reported. The next appointment never throws (see below).
       final nextFuture = _nextAppointment();
       final insurersFuture = _insuranceCompanies();
+      final unreadFuture = _hasUnread();
       final remote = await _adverts.fetchHome();
       final next = await nextFuture;
       final insurers = await insurersFuture;
+      final unread = await unreadFuture;
       if (isClosed) return;
 
       emit(
         state.copyWith(
-          feed: _withRemote(state.feed ?? base, remote, next),
+          feed: _withRemote(
+            state.feed ?? base,
+            remote,
+            next,
+          ).withUnread(unread ?? state.feed?.hasUnreadNotifications ?? false),
           insuranceCompanies: insurers,
           status: HomeStatus.ready,
         ),
@@ -179,6 +188,25 @@ class HomeCubit extends Cubit<HomeState> {
         state.copyWith(status: HomeStatus.failure, offline: isNetworkError(e)),
       );
     }
+  }
+
+  /// The bell's dot, or null when it could not be asked.
+  Future<bool?> _hasUnread() async {
+    try {
+      final count = await _notifications?.unreadCount();
+      return count == null ? null : count > 0;
+    } catch (e, s) {
+      developer.log('Unread count failed', error: e, stackTrace: s);
+      return null;
+    }
+  }
+
+  /// Updates the dot only, e.g. when coming back from the notifications.
+  Future<void> refreshUnread() async {
+    final unread = await _hasUnread();
+    final feed = state.feed;
+    if (isClosed || unread == null || feed == null) return;
+    emit(state.copyWith(feed: feed.withUnread(unread)));
   }
 
   /// The next upcoming appointment, or null when there is none or it could

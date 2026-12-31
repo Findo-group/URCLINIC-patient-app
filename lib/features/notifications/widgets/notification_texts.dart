@@ -12,21 +12,41 @@ extension NotificationTexts on AppNotification {
           NotificationType.bookingConfirmed => l10n.notificationsTitleBooking,
           NotificationType.reminder2h => l10n.notificationsTitleReminder2h,
           NotificationType.reminder24h => l10n.notificationsTitleReminder24h,
-          NotificationType.clinicCancelled ||
+          NotificationType.reminder => l10n.notificationsTitleReminder,
+          NotificationType.clinicCancelled =>
+            l10n.notificationsTitleClinicCancelled,
           NotificationType.cancelled ||
           NotificationType.accountDeletion => l10n.notificationsTitleCancelled,
           NotificationType.admin ||
           NotificationType.unknown => l10n.commonNotifications,
         };
 
-  /// The server body, or one built from the appointment number and time.
+  /// The server body, or one built from the appointment number and time,
+  /// followed by the clinic's reason when there is one.
   String bodyOf(AppLocalizations l10n) {
     if (body.isNotEmpty) return body;
+    final text = _built(l10n);
+    final why = reason;
+    if (why == null) return text;
+    final line = l10n.widgetReasonLine(why);
+    return text.isEmpty ? line : '$text\n$line';
+  }
+
+  String _built(AppLocalizations l10n) {
     final number = appointmentNumber;
-    final at = appointmentAt;
-    if (number == null || at == null) return '';
+    if (number == null) return '';
     final lang = l10n.localeName;
     final n = lang == 'ar' ? '$number'.arDigits : '$number';
+    final at = appointmentAt;
+    // A cancellation carries no day and time.
+    if (at == null) {
+      return switch (type) {
+        NotificationType.cancelled => l10n.notificationsBodyCancelledShort(n),
+        NotificationType.clinicCancelled =>
+          l10n.notificationsBodyClinicCancelled(n),
+        _ => '',
+      };
+    }
     final date = ArDate.weekdayDayMonth(at, lang: lang);
     final time = ArDate.time(at, lang: lang);
     return switch (type) {
@@ -35,8 +55,14 @@ extension NotificationTexts on AppNotification {
         date,
         time,
       ),
-      NotificationType.cancelled || NotificationType.clinicCancelled =>
-        l10n.notificationsBodyCancelled(n, date, time),
+      NotificationType.cancelled => l10n.notificationsBodyCancelled(
+        n,
+        date,
+        time,
+      ),
+      NotificationType.clinicCancelled => l10n.notificationsBodyClinicCancelled(
+        n,
+      ),
       NotificationType.reminder2h || NotificationType.reminder24h =>
         l10n.notificationsBodyReminder(date, time),
       _ => '',

@@ -551,6 +551,24 @@
   "notificationsEmpty": "No notifications",
   "notificationsTitleBooking": "Your booking is confirmed",
   "notificationsTitleCancelled": "Appointment cancelled",
+  "notificationsTitleReminder": "Appointment reminder",
+  "notificationsTitleClinicCancelled": "The clinic cancelled your appointment",
+  "notificationsBodyCancelledShort": "Your appointment #{number} was cancelled",
+  "@notificationsBodyCancelledShort": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsBodyClinicCancelled": "The clinic cancelled your appointment #{number}",
+  "@notificationsBodyClinicCancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "notificationsTitleReminder2h": "Your appointment is in 2 hours",
   "notificationsTitleReminder24h": "Appointment reminder",
   "notificationsAgoNow": "Just now",

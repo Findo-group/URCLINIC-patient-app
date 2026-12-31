@@ -553,6 +553,24 @@
   "notificationsEmpty": "ما في إشعارات",
   "notificationsTitleBooking": "تم تأكيد حجزك",
   "notificationsTitleCancelled": "تم إلغاء الموعد",
+  "notificationsTitleReminder": "تذكير بموعدك",
+  "notificationsTitleClinicCancelled": "العيادة ألغت موعدك",
+  "notificationsBodyCancelledShort": "موعدك رقم {number} تم إلغاؤه",
+  "@notificationsBodyCancelledShort": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsBodyClinicCancelled": "العيادة ألغت موعدك رقم {number}",
+  "@notificationsBodyClinicCancelled": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "notificationsTitleReminder2h": "موعدك بعد ساعتين",
   "notificationsTitleReminder24h": "تذكير بموعدك",
   "notificationsAgoNow": "الحين",

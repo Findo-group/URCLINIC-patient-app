@@ -46,6 +46,16 @@ class HomeFeed extends Equatable {
   final List<Offer> offers;
   final List<Clinic> clinics;
 
+  HomeFeed withUnread(bool unread) => HomeFeed(
+    greeting: greeting,
+    firstName: firstName,
+    hasUnreadNotifications: unread,
+    nextAppointment: nextAppointment,
+    banners: banners,
+    offers: offers,
+    clinics: clinics,
+  );
+
   /// [nextAppointment] is null when the user has none or it failed to load.
   HomeFeed withRemote({
     required Appointment? nextAppointment,

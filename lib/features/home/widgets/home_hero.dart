@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../cubit/home_cubit.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -114,7 +116,11 @@ class HomeHero extends StatelessWidget {
                           ? copy.homeNotificationsNew
                           : copy.commonNotifications,
                       badge: unread,
-                      onTap: () => context.push(AppRoutes.notifications),
+                      onTap: () async {
+                        final home = context.read<HomeCubit>();
+                        await context.push(AppRoutes.notifications);
+                        await home.refreshUnread();
+                      },
                     ),
                   ],
                 ),

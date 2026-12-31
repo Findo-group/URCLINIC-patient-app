@@ -4,15 +4,18 @@ import 'server_text.dart';
 
 /// Maps one item of GET /notifications to [AppNotification].
 ///
-/// Real response (checked 2026-12-20): `kind: appointment_confirmed`,
-/// `payload: {appointmentId, day, time}`, `createdAt: 'yyyy-MM-dd HH:mm:ss'`.
-/// The server sends no title or body, so the screen builds them from ARB.
-/// Other kinds are still ASSUMPTION(api) (see BACKEND_REQUESTS_ROUND_2.md):
-/// an unknown `kind` becomes [NotificationType.unknown].
+/// Kinds and payloads of GET /notifications (patient-v1.yaml):
+/// `appointment_confirmed {appointmentId, day, time}`,
+/// `appointment_cancelled {appointmentId, reason, by}` (no `by` = the clinic),
+/// `appointment_reminder {appointmentId, title, body}` and
+/// `broadcast {title, body, notificationId}`. Where the server sends no title
+/// or body the screen builds them from ARB; an unknown `kind` becomes
+/// [NotificationType.unknown].
 abstract final class NotificationMapper {
   static AppNotification map(Map<String, dynamic> json, String lang) {
     final payload = (json['payload'] as Map?)?.cast<String, dynamic>() ?? {};
-    final type = typeOf(json['kind']);
+    final type = typeOf(json['kind'], by: payload['by']);
+    final reason = _text(payload['reason'], lang).trim();
     final number = _int(
       payload['appointmentNumber'] ??
           payload['appointmentId'] ??
@@ -34,11 +37,14 @@ abstract final class NotificationMapper {
         '${payload['day'] ?? ''}T${payload['time'] ?? ''}:00',
       ),
       deepLink: _deepLink(type, number),
+      reason: type == NotificationType.clinicCancelled && reason.isNotEmpty
+          ? reason
+          : null,
     );
   }
 
   /// Tolerant to `snake_case`, `camelCase` and `kebab-case`.
-  static NotificationType typeOf(Object? kind) {
+  static NotificationType typeOf(Object? kind, {Object? by}) {
     final k = '$kind'.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
     return switch (k) {
       'appointmentconfirmed' ||
@@ -48,13 +54,20 @@ abstract final class NotificationMapper {
       'cliniccancelled' ||
       'cliniccancellation' ||
       'doctorremoved' => NotificationType.clinicCancelled,
-      'patientcancelled' ||
-      'cancelled' ||
-      'appointmentcancelled' => NotificationType.cancelled,
+      'patientcancelled' || 'cancelled' => NotificationType.cancelled,
+      'appointmentcancelled' =>
+        by == 'patient'
+            ? NotificationType.cancelled
+            : NotificationType.clinicCancelled,
+      'appointmentreminder' => NotificationType.reminder,
       'reminder2h' || 'reminder2hours' => NotificationType.reminder2h,
       'reminder24h' || 'reminder24hours' => NotificationType.reminder24h,
       'accountdeletion' || 'accountdeleted' => NotificationType.accountDeletion,
-      'admin' || 'campaign' || 'offer' || 'marketing' => NotificationType.admin,
+      'admin' ||
+      'broadcast' ||
+      'campaign' ||
+      'offer' ||
+      'marketing' => NotificationType.admin,
       _ => NotificationType.unknown,
     };
   }
@@ -68,10 +81,12 @@ abstract final class NotificationMapper {
       NotificationType.bookingConfirmed ||
       NotificationType.reminder2h ||
       NotificationType.reminder24h ||
-      NotificationType.cancelled => appointment,
+      NotificationType.reminder ||
+      NotificationType.cancelled ||
+      NotificationType.clinicCancelled => appointment,
       NotificationType.accountDeletion => AppRoutes.pendingDeletion,
       NotificationType.admin => AppRoutes.home,
-      NotificationType.clinicCancelled || NotificationType.unknown => null,
+      NotificationType.unknown => null,
     };
   }
 

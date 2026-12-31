@@ -9,6 +9,9 @@ abstract interface class NotificationRepository {
   /// first load.
   List<AppNotification>? localized(String lang);
 
+  /// GET /notifications/unread-count.
+  Future<int> unreadCount();
+
   /// POST /notifications/{id}/seen.
   Future<void> markSeen(int id);
 
@@ -25,6 +28,9 @@ class MockNotificationRepository implements NotificationRepository {
 
   @override
   List<AppNotification>? localized(String lang) => _items;
+
+  @override
+  Future<int> unreadCount() async => _items.where((n) => !n.read).length;
 
   @override
   Future<void> markSeen(int id) async {

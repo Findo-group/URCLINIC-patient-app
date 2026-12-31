@@ -122,6 +122,7 @@ class UrclinicPatientApp extends StatelessWidget {
               context.read<ClinicRepository>(),
               context.read<HomeRepository>(),
               context.read<AppointmentRepository>(),
+              notifications: context.read<NotificationRepository>(),
               autoLoad: false,
             ),
           ),

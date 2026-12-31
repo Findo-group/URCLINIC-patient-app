@@ -5,6 +5,9 @@ enum NotificationType {
   bookingConfirmed,
   reminder2h,
   reminder24h,
+
+  /// `appointment_reminder`: the server sends its title and body.
+  reminder,
   admin,
   cancelled,
   accountDeletion,
@@ -24,6 +27,7 @@ class AppNotification extends Equatable {
     this.appointmentNumber,
     this.appointmentAt,
     this.deepLink,
+    this.reason,
   });
 
   final int id;
@@ -46,6 +50,9 @@ class AppNotification extends Equatable {
   /// Screen opened on tap. Null = no action.
   final String? deepLink;
 
+  /// Why the clinic cancelled, when it said.
+  final String? reason;
+
   AppNotification copyWith({bool? read}) => AppNotification(
     id: id,
     type: type,
@@ -56,6 +63,7 @@ class AppNotification extends Equatable {
     appointmentNumber: appointmentNumber,
     appointmentAt: appointmentAt,
     deepLink: deepLink,
+    reason: reason,
   );
 
   @override
@@ -69,6 +77,7 @@ class AppNotification extends Equatable {
     appointmentNumber,
     appointmentAt,
     deepLink,
+    reason,
   ];
 }
 

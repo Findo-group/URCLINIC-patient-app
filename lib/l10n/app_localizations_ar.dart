@@ -1188,6 +1188,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationsTitleCancelled => 'تم إلغاء الموعد';
 
   @override
+  String get notificationsTitleReminder => 'تذكير بموعدك';
+
+  @override
+  String get notificationsTitleClinicCancelled => 'العيادة ألغت موعدك';
+
+  @override
+  String notificationsBodyCancelledShort(String number) {
+    return 'موعدك رقم $number تم إلغاؤه';
+  }
+
+  @override
+  String notificationsBodyClinicCancelled(String number) {
+    return 'العيادة ألغت موعدك رقم $number';
+  }
+
+  @override
   String get notificationsTitleReminder2h => 'موعدك بعد ساعتين';
 
   @override
