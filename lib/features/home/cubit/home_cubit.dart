@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_patient_app/data/repositories/home_repository.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../data/datasources/location_source.dart';
+import '../../../data/models/geo_point.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/models/clinic.dart';
 import '../../../data/models/home_feed.dart';
@@ -15,8 +17,8 @@ import '../../../data/repositories/clinic_repository.dart';
 
 enum HomeStatus { loading, ready, failure }
 
-/// B2 sort options. [nearest] is sorted by the server (F2 in
-/// BACKEND_FILTERS.md): until it is deployed the list keeps its order.
+/// B2 sort options. [nearest] takes the order from the server, for the
+/// device's place.
 enum HomeSort { az, za, nearest, discounts }
 
 /// B3 filter selection.
@@ -65,7 +67,19 @@ class HomeState extends Equatable {
     this.insuranceCompanies = const [],
     this.status = HomeStatus.loading,
     this.offline = false,
+    this.nearestOrder = const [],
+    this.locationIssue,
+    this.sortFailures = 0,
   });
+
+  /// Branch ids, nearest first, for [HomeSort.nearest].
+  final List<String> nearestOrder;
+
+  /// Why the last "nearest" request failed; null for a network error.
+  final LocationIssue? locationIssue;
+
+  /// Grows on each failed "nearest" request.
+  final int sortFailures;
 
   final HomeFeed? feed;
   final HomeStatus status;
@@ -89,7 +103,11 @@ class HomeState extends Equatable {
       case HomeSort.za:
         list.sort((a, b) => b.label.compareTo(a.label));
       case HomeSort.nearest:
-        break;
+        final rank = {for (final (i, id) in nearestOrder.indexed) id: i};
+        list.sort(
+          (a, b) =>
+              (rank[a.id] ?? rank.length).compareTo(rank[b.id] ?? rank.length),
+        );
       case HomeSort.discounts:
         list.sort(
           (a, b) =>
@@ -106,6 +124,7 @@ class HomeState extends Equatable {
     List<InsuranceCompany>? insuranceCompanies,
     HomeStatus? status,
     bool? offline,
+    List<String>? nearestOrder,
   }) => HomeState(
     feed: feed ?? this.feed,
     filter: filter ?? this.filter,
@@ -113,6 +132,21 @@ class HomeState extends Equatable {
     insuranceCompanies: insuranceCompanies ?? this.insuranceCompanies,
     status: status ?? this.status,
     offline: offline ?? this.offline,
+    nearestOrder: nearestOrder ?? this.nearestOrder,
+    locationIssue: locationIssue,
+    sortFailures: sortFailures,
+  );
+
+  HomeState sortFailed(LocationIssue? issue) => HomeState(
+    feed: feed,
+    filter: filter,
+    sort: sort,
+    insuranceCompanies: insuranceCompanies,
+    status: status,
+    offline: offline,
+    nearestOrder: nearestOrder,
+    locationIssue: issue,
+    sortFailures: sortFailures + 1,
   );
 
   @override
@@ -123,6 +157,9 @@ class HomeState extends Equatable {
     insuranceCompanies,
     status,
     offline,
+    nearestOrder,
+    locationIssue,
+    sortFailures,
   ];
 }
 
@@ -137,6 +174,7 @@ class HomeCubit extends Cubit<HomeState> {
     this._adverts,
     this._appointments, {
     this._notifications,
+    this._location,
     bool autoLoad = true,
   }) : super(const HomeState()) {
     if (autoLoad) load();
@@ -146,6 +184,10 @@ class HomeCubit extends Cubit<HomeState> {
   final HomeRepository _adverts;
   final AppointmentRepository _appointments;
   final NotificationRepository? _notifications;
+  final LocationSource? _location;
+
+  /// Only the last picked sort is applied, however long locating takes.
+  int _sortRequest = 0;
 
   /// Loads everything the screen shows. The first load (and a retry after a
   /// failure) shows the skeleton; a refresh keeps the current content and a
@@ -275,5 +317,24 @@ class HomeCubit extends Cubit<HomeState> {
       state.feed?.clinics.where(f.matches).length ?? 0;
 
   void applyFilter(HomeFilter f) => emit(state.copyWith(filter: f));
-  void setSort(HomeSort s) => emit(state.copyWith(sort: s));
+  Future<void> setSort(HomeSort s) async {
+    final request = ++_sortRequest;
+    if (s != HomeSort.nearest) {
+      emit(state.copyWith(sort: s));
+      return;
+    }
+    try {
+      final from = await _location?.current();
+      if (from == null) {
+        throw const LocationException(LocationIssue.unavailable);
+      }
+      final order = await _adverts.nearestOrder(from);
+      if (isClosed || request != _sortRequest) return;
+      emit(state.copyWith(sort: s, nearestOrder: order));
+    } catch (e, stack) {
+      developer.log('Nearest sort failed', error: e, stackTrace: stack);
+      if (isClosed || request != _sortRequest) return;
+      emit(state.sortFailed(e is LocationException ? e.issue : null));
+    }
+  }
 }

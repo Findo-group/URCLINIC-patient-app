@@ -2306,6 +2306,30 @@ abstract class AppLocalizations {
   /// **'تغيّرت بيانات حسابك بعد إرسال الرمز، اطلب رمزاً جديداً'**
   String get errorsStaleCode;
 
+  /// No description provided for @errorsLocationDenied.
+  ///
+  /// In ar, this message translates to:
+  /// **'صلاحية الموقع مرفوضة، فعّلها من إعدادات الجوال'**
+  String get errorsLocationDenied;
+
+  /// No description provided for @errorsLocationDisabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل خدمة الموقع في جوالك'**
+  String get errorsLocationDisabled;
+
+  /// No description provided for @errorsLocationUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما قدرنا نحدد موقعك، حاول مرة ثانية'**
+  String get errorsLocationUnavailable;
+
+  /// No description provided for @mapMyLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'موقعي'**
+  String get mapMyLocation;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:

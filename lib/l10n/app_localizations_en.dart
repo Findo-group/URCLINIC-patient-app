@@ -1203,6 +1203,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account details changed after the code was sent. Ask for a new code';
 
   @override
+  String get errorsLocationDenied =>
+      'Location permission is denied. Allow it in the phone\'s settings';
+
+  @override
+  String get errorsLocationDisabled => 'Turn on location on your phone';
+
+  @override
+  String get errorsLocationUnavailable =>
+      'We couldn\'t find your location. Try again';
+
+  @override
+  String get mapMyLocation => 'My location';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

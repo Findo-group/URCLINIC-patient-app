@@ -1189,6 +1189,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'تغيّرت بيانات حسابك بعد إرسال الرمز، اطلب رمزاً جديداً';
 
   @override
+  String get errorsLocationDenied =>
+      'صلاحية الموقع مرفوضة، فعّلها من إعدادات الجوال';
+
+  @override
+  String get errorsLocationDisabled => 'شغّل خدمة الموقع في جوالك';
+
+  @override
+  String get errorsLocationUnavailable => 'ما قدرنا نحدد موقعك، حاول مرة ثانية';
+
+  @override
+  String get mapMyLocation => 'موقعي';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

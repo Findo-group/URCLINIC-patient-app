@@ -16,6 +16,8 @@
 	<string>6.0</string>
 	<key>NSCameraUsageDescription</key>
 	<string>نحتاج الكاميرا لتصوير تقريرك الطبي وإرفاقه بملفك.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>عشان نبين لك أقرب عيادة.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>نحتاج الوصول إلى الصور لإرفاق تقريرك الطبي بملفك.</string>
 	<key>GIDClientID</key>

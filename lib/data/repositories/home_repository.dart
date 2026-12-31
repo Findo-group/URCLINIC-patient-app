@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../models/advert.dart';
 import '../models/clinic.dart';
+import '../models/geo_point.dart';
 import '../models/offer.dart';
 import '../utils/branch_mapper.dart';
 
@@ -52,6 +53,28 @@ class HomeRepository {
     _data = data;
     _adverts = adverts;
     return _build(lang);
+  }
+
+  /// Branch ids from the nearest to [from] (branches without a place last).
+  Future<List<String>> nearestOrder(GeoPoint from) async {
+    final ids = <String>[];
+    for (var page = 1; page <= _maxPages; page++) {
+      final r = await _dio.get<Map<String, dynamic>>(
+        '/branches',
+        queryParameters: {
+          'sort': 'nearest',
+          'lat': from.latitude,
+          'lng': from.longitude,
+          'page': page,
+        },
+      );
+      final data = r.data ?? const <String, dynamic>{};
+      final branches = data['branches'] as List? ?? const [];
+      ids.addAll([for (final b in branches) '${(b as Map)['id']}']);
+      final total = data['total'] as int? ?? ids.length;
+      if (branches.isEmpty || ids.length >= total) break;
+    }
+    return ids;
   }
 
   /// Safety stop so a wrong `total` can never loop forever.

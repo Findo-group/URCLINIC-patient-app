@@ -30,6 +30,7 @@ import 'data/repositories/profile_repository.dart';
 import 'data/datasources/auth_remote_datasource.dart';
 import 'data/datasources/social_auth_datasource.dart';
 import 'data/datasources/push_messaging.dart';
+import 'data/datasources/location_source.dart';
 import 'data/repositories/push_repository.dart';
 import 'features/notifications/cubit/push_cubit.dart';
 import 'data/repositories/auth_repository_impl.dart';
@@ -102,6 +103,9 @@ class UrclinicPatientApp extends StatelessWidget {
               ApiMedicalRepository(context.read<ApiClient>().dio),
         ),
         RepositoryProvider<ReportPicker>(create: (_) => DeviceReportPicker()),
+        RepositoryProvider<LocationSource>(
+          create: (_) => const DeviceLocationSource(),
+        ),
         RepositoryProvider<AppSettingsRepository>(
           create: (context) =>
               ApiAppSettingsRepository(context.read<ApiClient>().dio),
@@ -144,6 +148,7 @@ class UrclinicPatientApp extends StatelessWidget {
               context.read<HomeRepository>(),
               context.read<AppointmentRepository>(),
               notifications: context.read<NotificationRepository>(),
+              location: context.read<LocationSource>(),
               autoLoad: false,
             ),
           ),
