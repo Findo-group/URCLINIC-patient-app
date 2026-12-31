@@ -29,6 +29,15 @@ class ClinicState extends Equatable {
   /// All offers of the clinic ("عرض الكل (٤)").
   final int offersTotal;
 
+  /// The first offer on the department, or null. An offer the clinic typed
+  /// itself belongs to no department.
+  Offer? departmentOffer(String departmentId) {
+    for (final o in offers) {
+      if (o.specialityId == departmentId) return o;
+    }
+    return null;
+  }
+
   /// Insurance companies this branch accepts (D4).
   final List<InsuranceCompany> insurers;
   final ClinicStatus status;

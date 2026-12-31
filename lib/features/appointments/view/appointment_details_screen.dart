@@ -94,7 +94,8 @@ class _Content extends StatelessWidget {
               EmergencyDetailsCard(appointment: a)
             else ...[
               AppointmentDetailsCard(appointment: a),
-              if (a.offer != null) AppointmentOfferCard(offer: a.offer!),
+              if (a.offer != null)
+                AppointmentOfferCard(offer: a.offer!, clinic: a.clinicLabel),
               if (a.status == AppointmentStatus.cancelled &&
                   a.cancelledBy == CancelledBy.clinic)
                 CancelReasonBox(reason: a.cancelReason ?? ''),

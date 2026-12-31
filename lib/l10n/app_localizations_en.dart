@@ -451,6 +451,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clinicBookNow => 'Book now';
 
   @override
+  String get clinicDepartmentOffer => 'Offer';
+
+  @override
   String get clinicDepartments => 'Departments';
 
   @override
@@ -1262,10 +1265,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerServices => 'Services';
 
   @override
-  String get offerFrom => 'From';
+  String get offerPeriod => 'Period';
 
   @override
-  String get offerTo => 'To';
+  String offerRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String offerUntil(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String offerSince(String date) {
+    return 'From $date';
+  }
 
   @override
   String get offerBookWithout => 'Book without the offer';

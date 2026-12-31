@@ -932,6 +932,12 @@ abstract class AppLocalizations {
   /// **'احجز الحين'**
   String get clinicBookNow;
 
+  /// No description provided for @clinicDepartmentOffer.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض'**
+  String get clinicDepartmentOffer;
+
   /// No description provided for @clinicDepartments.
   ///
   /// In ar, this message translates to:
@@ -2414,17 +2420,29 @@ abstract class AppLocalizations {
   /// **'الخدمات'**
   String get offerServices;
 
-  /// No description provided for @offerFrom.
+  /// No description provided for @offerPeriod.
   ///
   /// In ar, this message translates to:
-  /// **'من'**
-  String get offerFrom;
+  /// **'المدة'**
+  String get offerPeriod;
 
-  /// No description provided for @offerTo.
+  /// No description provided for @offerRange.
   ///
   /// In ar, this message translates to:
-  /// **'إلى'**
-  String get offerTo;
+  /// **'من {from} إلى {to}'**
+  String offerRange(String from, String to);
+
+  /// No description provided for @offerUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'حتى {date}'**
+  String offerUntil(String date);
+
+  /// No description provided for @offerSince.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {date}'**
+  String offerSince(String date);
 
   /// No description provided for @offerBookWithout.
   ///

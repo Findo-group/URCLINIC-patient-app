@@ -9,10 +9,18 @@ import '../../../data/models/clinic.dart';
 
 /// Department card (`.up-card` in "الأقسام") with "اختر الطبيب".
 class DepartmentCard extends StatelessWidget {
-  const DepartmentCard({super.key, required this.department, this.onChoose});
+  const DepartmentCard({
+    super.key,
+    required this.department,
+    this.onChoose,
+    this.onOffer,
+  });
 
   final Department department;
   final VoidCallback? onChoose;
+
+  /// Set when the department has an offer: a green "عرض" button shows.
+  final VoidCallback? onOffer;
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +29,25 @@ class DepartmentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.s10,
         children: [
-          Text(
-            department.name,
-            style: AppText.h2.copyWith(fontWeight: FontWeight.w600),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.s10,
+            children: [
+              Expanded(
+                child: Text(
+                  department.name,
+                  style: AppText.h2.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (onOffer != null)
+                AppButton(
+                  context.l10n.clinicDepartmentOffer,
+                  variant: AppButtonVariant.green,
+                  small: true,
+                  expand: false,
+                  onPressed: onOffer,
+                ),
+            ],
           ),
           Text(
             context.l10n.clinicServicesList(

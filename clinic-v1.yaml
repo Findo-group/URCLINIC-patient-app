@@ -1,0 +1,4801 @@
+openapi: 3.0.3
+info:
+  title: URCLINIC Clinic App API
+  version: 1.0.0
+  description: Clinic account mobile API. Use the bearer token from /login. Appointment
+    dates and times use Asia/Kuwait. All workspace writes are scoped to the authenticated
+    clinic.
+servers:
+- url: https://api.urclinicapp.com/v1/clinic
+  description: Production
+- url: http://clinic.localhost:8000/v1/clinic
+  description: Local Laravel development server
+security:
+- ClinicBearer: []
+paths:
+  /login:
+    post:
+      summary: Sign in as an approved clinic
+      description: Approved accounts get the whole app. A deleted account inside its
+        grace period also signs in, with account.status deleted; it can only use /me,
+        /account/restore-request and /logout, so show "Your account will be permanently
+        deleted". Any other account gets 403 with message clinic_<status>, for example
+        clinic_pending (show "Your request is under review") or clinic_deleted after the
+        grace period. 401 invalid_credentials shows "Incorrect login details".
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  account:
+                    type: object
+                    properties:
+                      email:
+                        type: string
+                      status:
+                        type: string
+                        example: approved
+                      name:
+                        $ref: '#/components/schemas/Bilingual'
+                      updatedAt:
+                        type: string
+                    required:
+                    - email
+                    - status
+                    - name
+                    - updatedAt
+                required:
+                - token
+                - account
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: patient@example.com
+                password:
+                  type: string
+                  format: password
+                  example: example-password
+              required:
+              - email
+              - password
+  /logout:
+    post:
+      summary: Revoke this clinic device session
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /register:
+    post:
+      summary: Register a new clinic (requirement 36)
+      description: Creates a pending clinic account, the same account as the clinics
+        website. No token is returned. Show "Your request is under review". Until the
+        admin team approves, /login answers 403 with message clinic_pending, so show the
+        same screen then. A taken email answers 422 with message email_taken.
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email:
+                    type: string
+                  status:
+                    type: string
+                    example: pending
+                  name:
+                    $ref: '#/components/schemas/Bilingual'
+                  updatedAt:
+                    type: string
+                required:
+                - email
+                - status
+                - name
+                - updatedAt
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clinicName:
+                  type: string
+                  maxLength: 255
+                  description: One field, Arabic or English. It is saved as both names.
+                  example: Al Nukhba Clinic
+                email:
+                  type: string
+                  format: email
+                  example: clinic@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+                  example: example-password
+              required:
+              - clinicName
+              - email
+              - password
+  /password/forgot:
+    post:
+      summary: Request a password reset email
+      description: Returns 204 for unknown email addresses as well. The email holds a
+        link to the clinics website reset page, valid for one hour. The clinic can set
+        the new password there, or the app can read email and token from the link and
+        call /password/reset.
+      responses:
+        '204':
+          description: No content
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: clinic@example.com
+              required:
+              - email
+  /password/reset:
+    post:
+      summary: Set a new password with the emailed token
+      description: The token is single use. A successful reset signs out every app
+        device of this clinic, so the app signs in again. An invalid or used token
+        answers 422 with message invalid_token.
+      responses:
+        '204':
+          description: No content
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                token:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+              required:
+              - email
+              - token
+              - password
+  /me:
+    get:
+      summary: The signed-in clinic account
+      description: Works for approved and deleted accounts. When any workspace call
+        answers 403, call /me. If status is deleted, show "Your account will be permanently
+        deleted" with the deletedUntil date and the restore request state.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /account/restore-request:
+    post:
+      summary: Request restoring a deleted account (requirement 45)
+      description: Only for a deleted account inside its grace period. The admin team
+        approves it; then status becomes approved and the same token opens the whole app.
+      responses:
+        '200':
+          description: OK. restore is pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: stale. Reload GET /me and retry with its updatedAt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  description: The account's updatedAt from /me or /login, unchanged.
+              required:
+              - updatedAt
+    delete:
+      summary: Withdraw the restore request
+      responses:
+        '200':
+          description: OK. restore is removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: stale. Reload GET /me and retry with its updatedAt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  description: The account's updatedAt from /me or /login, unchanged.
+              required:
+              - updatedAt
+  /account/name:
+    put:
+      summary: Edit the clinic name in Arabic and English (requirement 35)
+      description: Marks every branch as having unpublished changes, as on the website.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: stale. Reload GET /me and retry with its updatedAt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  description: The account's updatedAt from /me or /login, unchanged.
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+              required:
+              - updatedAt
+              - name
+  /account/email:
+    put:
+      summary: Change the clinic email (requirement 35)
+      description: Needs the current password. 422 incorrect_password or email_taken.
+        The new email is used to sign in on the app and the website.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: stale. Reload GET /me and retry with its updatedAt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  description: The account's updatedAt from /me or /login, unchanged.
+                email:
+                  type: string
+                  format: email
+                currentPassword:
+                  type: string
+                  format: password
+              required:
+              - updatedAt
+              - email
+              - currentPassword
+  /account/password:
+    put:
+      summary: Change the password (requirement 35)
+      description: Needs the current password (422 incorrect_password). Signs out every
+        other app device; this device stays signed in with the same token.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: stale. Reload GET /me and retry with its updatedAt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  description: The account's updatedAt from /me or /login, unchanged.
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+                currentPassword:
+                  type: string
+                  format: password
+              required:
+              - updatedAt
+              - password
+              - currentPassword
+  /medical-reports/{id}:
+    get:
+      summary: Download a patient's medical report
+      description: Returns the file itself (PDF or image), not JSON. Send the bearer
+        token. Only reports of patients with an appointment at this clinic's branches.
+        The id is patient.reports[].id of an appointment in /bootstrap.
+      responses:
+        '200':
+          description: The file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /bootstrap:
+    get:
+      summary: Read all branches and the signed-in clinic workspace
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account:
+                    type: object
+                    properties:
+                      name:
+                        $ref: '#/components/schemas/Bilingual'
+                      email:
+                        type: string
+                        format: email
+                      logo:
+                        type: string
+                        nullable: true
+                      updatedAt:
+                        type: string
+                    required:
+                    - name
+                    - email
+                    - logo
+                    - updatedAt
+                  branches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        profile:
+                          type: object
+                          properties:
+                            name:
+                              $ref: '#/components/schemas/Bilingual'
+                            address:
+                              $ref: '#/components/schemas/Bilingual'
+                            governorateId:
+                              type: integer
+                            areaId:
+                              type: integer
+                            phone:
+                              type: string
+                            mapsUrl:
+                              type: string
+                            hours:
+                              type: array
+                              items:
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    from:
+                                      type: string
+                                      pattern: ^\d{2}:\d{2}$
+                                      example: 09:00
+                                    to:
+                                      type: string
+                                      pattern: ^\d{2}:\d{2}$
+                                      example: 09:00
+                                  required:
+                                  - from
+                                  - to
+                            departments:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: integer
+                                  name:
+                                    $ref: '#/components/schemas/Bilingual'
+                                  services:
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        id:
+                                          type: integer
+                                        name:
+                                          $ref: '#/components/schemas/Bilingual'
+                                      required:
+                                      - id
+                                      - name
+                                required:
+                                - id
+                                - name
+                                - services
+                          required:
+                          - name
+                          - address
+                          - governorateId
+                          - areaId
+                          - phone
+                          - mapsUrl
+                          - hours
+                          - departments
+                        state:
+                          type: string
+                          enum:
+                          - active
+                          - frozen
+                          - deletion_approved
+                          - deleted
+                        published:
+                          type: boolean
+                        updatedAt:
+                          type: string
+                        hasUnpublishedChanges:
+                          type: boolean
+                        review:
+                          type: object
+                        requests:
+                          type: object
+                        emergencyOn:
+                          type: boolean
+                        insuranceIds:
+                          type: array
+                          items:
+                            type: integer
+                        insidePhotos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                              url:
+                                type: string
+                            required:
+                            - id
+                            - url
+                        logo:
+                          type: string
+                          nullable: true
+                        photo:
+                          type: string
+                          nullable: true
+                      required:
+                      - id
+                      - profile
+                      - state
+                      - updatedAt
+                      - published
+                      - hasUnpublishedChanges
+                  doctors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Doctor'
+                  formerDoctors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Doctor'
+                  appointments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+                  blocked:
+                    type: array
+                    items:
+                      type: object
+                      description: >-
+                        A phone booking (`patient`) or a time closed without a patient (`reason`, which closes
+                        the whole time and is only for the clinic). `patient.birthDate` may be null.
+                      properties:
+                        id:
+                          type: integer
+                        branchId:
+                          type: integer
+                        doctorId:
+                          type: integer
+                        day:
+                          type: string
+                          format: date
+                        time:
+                          type: string
+                          pattern: ^\d{2}:\d{2}$
+                        contacted:
+                          type: boolean
+                          description: The clinic marked the caller as contacted about a leave
+                        reason:
+                          type: string
+                        patient:
+                          type: object
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                  offers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Offer'
+                  adRequests:
+                    type: array
+                    items:
+                      type: object
+                  adPlaces:
+                    type: array
+                    items:
+                      type: object
+                  emergencies:
+                    type: array
+                    description: Newest first.
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          description: The request number shown to the clinic.
+                        branchId:
+                          type: integer
+                        day:
+                          type: string
+                          format: date
+                          description: When it was sent, Kuwait time.
+                        time:
+                          type: string
+                          pattern: ^\d{2}:\d{2}$
+                        createdAt:
+                          type: string
+                          format: date-time
+                        status:
+                          type: string
+                          enum:
+                          - new
+                          - arrived
+                          - not_arrived
+                        updatedAt:
+                          type: string
+                          description: Send it with PUT /emergency-requests/{id}.
+                        patient:
+                          $ref: '#/components/schemas/Appointment/properties/patient'
+                      required:
+                      - id
+                      - branchId
+                      - day
+                      - time
+                      - createdAt
+                      - status
+                      - updatedAt
+                      - patient
+                  notices:
+                    type: array
+                    description: >-
+                      Newest first, every branch. New appointments are not here: they are in newBookings.
+                      The fields after seen depend on kind.
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        branchId:
+                          type: integer
+                        day:
+                          type: string
+                          format: date
+                          description: Kuwait time.
+                        time:
+                          type: string
+                          pattern: ^\d{2}:\d{2}$
+                        createdAt:
+                          type: string
+                          format: date-time
+                        kind:
+                          type: string
+                          enum:
+                          - emergency_new
+                          - patient_cancelled
+                          - account_deleted
+                          - new_branch
+                          - branch_request
+                          - emergency_admin
+                          - insurance_admin
+                          - ad_reply
+                        seen:
+                          type: boolean
+                        appointmentId:
+                          type: integer
+                          description: patient_cancelled and account_deleted.
+                        requestId:
+                          type: integer
+                          description: emergency_new (an id in emergencies) and ad_reply (an id in adRequests).
+                        outcome:
+                          type: string
+                          enum:
+                          - approved
+                          - rejected
+                          description: new_branch and branch_request.
+                        published:
+                          type: boolean
+                          description: new_branch, only when the admin team published the branch.
+                        reason:
+                          type: string
+                          description: new_branch, only when rejected (since 2026-12-31).
+                        type:
+                          type: string
+                          enum:
+                          - freeze
+                          - unfreeze
+                          - delete
+                          - restore
+                          description: branch_request.
+                        'on':
+                          type: boolean
+                          description: emergency_admin, whether the admin team turned it on.
+                      required:
+                      - id
+                      - branchId
+                      - day
+                      - time
+                      - createdAt
+                      - kind
+                      - seen
+                  newBookings:
+                    type: array
+                    description: Ids of the appointments nobody opened yet (new appointment notices). Skip the ones whose status is cancelled.
+                    items:
+                      type: integer
+                  governorates:
+                    type: array
+                    items:
+                      type: object
+                  insurance:
+                    type: array
+                    items:
+                      type: object
+                  advertContact:
+                    type: object
+                    nullable: true
+                required:
+                - account
+                - branches
+                - doctors
+                - formerDoctors
+                - appointments
+                - blocked
+                - alerts
+                - offers
+                - adRequests
+                - adPlaces
+                - emergencies
+                - notices
+                - newBookings
+                - governorates
+                - insurance
+                - advertContact
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Keep each branch updatedAt as an opaque string and send it on draft
+        mutations. Refresh on 409 stale.
+  /device-token:
+    put:
+      summary: Register or unregister this clinic device
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 2048
+              required:
+              - token
+    delete:
+      summary: Register or unregister this clinic device
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 2048
+              required:
+              - token
+  /branches:
+    post:
+      summary: Create a draft branch
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profile:
+                  type: object
+                  properties:
+                    name:
+                      $ref: '#/components/schemas/Bilingual'
+                    address:
+                      $ref: '#/components/schemas/Bilingual'
+                    governorateId:
+                      type: integer
+                    areaId:
+                      type: integer
+                    phone:
+                      type: string
+                    mapsUrl:
+                      type: string
+                    hours:
+                      type: array
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            from:
+                              type: string
+                              pattern: ^\d{2}:\d{2}$
+                              example: 09:00
+                            to:
+                              type: string
+                              pattern: ^\d{2}:\d{2}$
+                              example: 09:00
+                          required:
+                          - from
+                          - to
+                    departments:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            $ref: '#/components/schemas/Bilingual'
+                          services:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  $ref: '#/components/schemas/Bilingual'
+                              required:
+                              - id
+                              - name
+                        required:
+                        - id
+                        - name
+                        - services
+                  required:
+                  - name
+                  - address
+                  - governorateId
+                  - areaId
+                  - phone
+                  - mapsUrl
+                  - hours
+                  - departments
+              required:
+              - profile
+  /branches/{id}/profile:
+    put:
+      summary: Save branch profile
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                profile:
+                  type: object
+                  properties:
+                    name:
+                      $ref: '#/components/schemas/Bilingual'
+                    address:
+                      $ref: '#/components/schemas/Bilingual'
+                    governorateId:
+                      type: integer
+                    areaId:
+                      type: integer
+                    phone:
+                      type: string
+                    mapsUrl:
+                      type: string
+                    hours:
+                      type: array
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            from:
+                              type: string
+                              pattern: ^\d{2}:\d{2}$
+                              example: 09:00
+                            to:
+                              type: string
+                              pattern: ^\d{2}:\d{2}$
+                              example: 09:00
+                          required:
+                          - from
+                          - to
+                    departments:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            $ref: '#/components/schemas/Bilingual'
+                          services:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  $ref: '#/components/schemas/Bilingual'
+                              required:
+                              - id
+                              - name
+                        required:
+                        - id
+                        - name
+                        - services
+                  required:
+                  - name
+                  - address
+                  - governorateId
+                  - areaId
+                  - phone
+                  - mapsUrl
+                  - hours
+                  - departments
+              required:
+              - updatedAt
+              - profile
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/insurance:
+    put:
+      summary: Save branch insurance
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                ids:
+                  type: array
+                  items:
+                    type: integer
+              required:
+              - updatedAt
+              - ids
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/emergency:
+    put:
+      summary: Save branch emergency
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                'on':
+                  type: boolean
+              required:
+              - updatedAt
+              - 'on'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/publish:
+    post:
+      summary: Publish a branch or submit it for review
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  branch:
+                    type: boolean
+                  doctors:
+                    type: array
+                    items:
+                      type: integer
+                  specialities:
+                    type: boolean
+                  logo:
+                    type: boolean
+                required:
+                - ok
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      description: If ok is false, use the returned field flags and doctor ids to
+        show what must be completed.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/review:
+    post:
+      summary: Publish a branch or submit it for review
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  branch:
+                    type: boolean
+                  doctors:
+                    type: array
+                    items:
+                      type: integer
+                  specialities:
+                    type: boolean
+                  logo:
+                    type: boolean
+                required:
+                - ok
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      description: If ok is false, use the returned field flags and doctor ids to
+        show what must be completed.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/requests/{type}:
+    post:
+      summary: Submit or withdraw a branch status request
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - freeze
+          - unfreeze
+          - delete
+          - restore
+    delete:
+      summary: Submit or withdraw a branch status request
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - freeze
+          - unfreeze
+          - delete
+          - restore
+  /branches/{branchId}/departments:
+    post:
+      summary: Add a department
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+              required:
+              - updatedAt
+              - name
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/departments/{id}:
+    put:
+      summary: Rename a department
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+              required:
+              - updatedAt
+              - name
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Remove a department
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/services:
+    post:
+      summary: Add a service
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+                departmentId:
+                  type: integer
+              required:
+              - updatedAt
+              - name
+              - departmentId
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/services/{id}:
+    put:
+      summary: Rename a service
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+              required:
+              - updatedAt
+              - name
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Remove a service
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors:
+    post:
+      summary: Add a doctor
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                doctor:
+                  type: object
+                  properties:
+                    name:
+                      $ref: '#/components/schemas/Bilingual'
+                    title:
+                      $ref: '#/components/schemas/Bilingual'
+                    about:
+                      $ref: '#/components/schemas/Bilingual'
+                    gender:
+                      type: string
+                      nullable: true
+                      enum:
+                      - male
+                      - female
+                    specialities:
+                      type: array
+                      items:
+                        type: integer
+                    services:
+                      type: array
+                      items:
+                        type: integer
+                    certificates:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            $ref: '#/components/schemas/Bilingual'
+                        required:
+                        - name
+                    instagram:
+                      type: string
+                      nullable: true
+                  required:
+                  - name
+                  - title
+                  - about
+                  - gender
+                  - specialities
+                  - services
+                  - certificates
+                newServices:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      departmentId:
+                        type: integer
+                      name:
+                        $ref: '#/components/schemas/Bilingual'
+                    required:
+                    - departmentId
+                    - name
+              required:
+              - updatedAt
+              - doctor
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors/{id}:
+    put:
+      summary: Save doctor details
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                doctor:
+                  type: object
+                  properties:
+                    name:
+                      $ref: '#/components/schemas/Bilingual'
+                    title:
+                      $ref: '#/components/schemas/Bilingual'
+                    about:
+                      $ref: '#/components/schemas/Bilingual'
+                    gender:
+                      type: string
+                      nullable: true
+                      enum:
+                      - male
+                      - female
+                    specialities:
+                      type: array
+                      items:
+                        type: integer
+                    services:
+                      type: array
+                      items:
+                        type: integer
+                    certificates:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            $ref: '#/components/schemas/Bilingual'
+                        required:
+                        - name
+                    instagram:
+                      type: string
+                      nullable: true
+                  required:
+                  - name
+                  - title
+                  - about
+                  - gender
+                  - specialities
+                  - services
+                  - certificates
+                newServices:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      departmentId:
+                        type: integer
+                      name:
+                        $ref: '#/components/schemas/Bilingual'
+                    required:
+                    - departmentId
+                    - name
+              required:
+              - updatedAt
+              - doctor
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Remove a doctor
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors/{doctorId}/departments/{department}:
+    post:
+      summary: Link or unlink a doctor speciality
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: doctorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: department
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Link or unlink a doctor speciality
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: doctorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: department
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors/{id}/weekly:
+    put:
+      summary: Save seven weekly schedules beginning Sunday
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                weekly:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      times:
+                        type: array
+                        items:
+                          type: string
+                          pattern: ^\d{2}:\d{2}$
+                          example: 09:00
+                      capacity:
+                        type: object
+                        additionalProperties:
+                          type: integer
+                          minimum: 1
+                          maximum: 10
+                    required:
+                    - enabled
+                    - times
+                  minItems: 7
+                  maxItems: 7
+              required:
+              - updatedAt
+              - weekly
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors/{id}/exceptions:
+    post:
+      summary: Add leave or a daily schedule exception
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  cancelled:
+                    type: integer
+                    description: App bookings cancelled with `cancelReason`
+                required:
+                - updatedAt
+                - cancelled
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  kind:
+                    type: string
+                    enum:
+                    - leave
+                  from:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  to:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  replaces:
+                    type: integer
+                    description: Id of the leave or exception that this one takes the place of
+                  cancelReason:
+                    type: string
+                    maxLength: 1000
+                    description: >-
+                      Also cancels the doctor's upcoming app bookings on these days and tells each patient this
+                      reason. Without it the leave is saved and every booking stays.
+                required:
+                - updatedAt
+                - kind
+                - from
+                - to
+              - type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  kind:
+                    type: string
+                    enum:
+                    - times
+                  day:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  replaces:
+                    type: integer
+                    description: Id of the leave or exception that this one takes the place of
+                  times:
+                    type: array
+                    items:
+                      type: string
+                      pattern: ^\d{2}:\d{2}$
+                      example: 09:00
+                  capacity:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                required:
+                - updatedAt
+                - kind
+                - day
+                - times
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Remove a schedule exception
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                exceptionId:
+                  type: integer
+              required:
+              - updatedAt
+              - exceptionId
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/doctors/{id}/photo:
+    post:
+      summary: Upload a doctor photo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+              required:
+              - updatedAt
+              - image
+    delete:
+      summary: Delete a doctor photo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{id}/media/{kind}:
+    post:
+      summary: Upload an image or reorder branch gallery photos
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - logo
+          - branch
+          - gallery
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+              required:
+              - updatedAt
+              - image
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                photoId:
+                  type: integer
+                by:
+                  type: integer
+                  enum:
+                  - -1
+                  - 1
+              required:
+              - updatedAt
+              - photoId
+              - by
+    delete:
+      summary: Remove a branch photo, custom logo or gallery image
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                photoId:
+                  type: integer
+              required:
+              - updatedAt
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - logo
+          - branch
+          - gallery
+  /branches/{branchId}/offers:
+    post:
+      summary: Create a draft offer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                discountType:
+                  type: string
+                  enum:
+                  - percent
+                  - amount
+                  description: 'percent (default): a whole number 1-100. amount: Kuwaiti dinars above zero with up to three decimals, such as 7.5.'
+                discount:
+                  type: number
+                  description: 1-100 for percent; above 0, at most 9999.999 with up to three decimals for amount.
+                serviceIds:
+                  type: array
+                  items:
+                    type: integer
+                from:
+                  type: string
+                  format: date
+                  example: '2027-01-15'
+                to:
+                  type: string
+                  format: date
+                  example: '2027-01-15'
+                specialityId:
+                  type: integer
+                  nullable: true
+                text:
+                  type: string
+                  maxLength: 60
+              required:
+              - updatedAt
+              - discount
+              - serviceIds
+              - from
+              - to
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/offers/{id}:
+    put:
+      summary: Edit or pause an offer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  discountType:
+                    type: string
+                    enum:
+                    - percent
+                    - amount
+                    description: 'percent (default): a whole number 1-100. amount: Kuwaiti dinars above zero with up to three decimals, such as 7.5.'
+                  discount:
+                    type: number
+                    description: 1-100 for percent; above 0, at most 9999.999 with up to three decimals for amount.
+                  serviceIds:
+                    type: array
+                    items:
+                      type: integer
+                  from:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  to:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  specialityId:
+                    type: integer
+                    nullable: true
+                  text:
+                    type: string
+                    maxLength: 60
+                required:
+                - updatedAt
+                - discount
+                - serviceIds
+                - from
+                - to
+              - type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  paused:
+                    type: boolean
+                required:
+                - updatedAt
+                - paused
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Remove an offer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                  id:
+                    type: integer
+                required:
+                - updatedAt
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+              required:
+              - updatedAt
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /branches/{branchId}/ad-requests:
+    post:
+      summary: Request an advert place
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Send at least one contact method. The banner type requires an image.
+        The admin books the place.
+      parameters:
+      - name: branchId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - banner
+                  - most_searched
+                start:
+                  type: string
+                  format: date
+                  example: '2027-01-15'
+                duration:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                contactEmail:
+                  type: string
+                  format: email
+                contactPhone:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+                updatedAt:
+                  type: string
+              required:
+              - type
+              - start
+              - duration
+              - contactEmail
+              - contactPhone
+              - image
+              - updatedAt
+  /pulse:
+    get:
+      summary: The newest appointment and notice ids
+      description: A light call to repeat while the app is open. When a number changes, call GET /bootstrap again.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  booking:
+                    type: integer
+                    description: Newest appointment id, 0 when there is none.
+                  notice:
+                    type: integer
+                    description: Newest notice id, 0 when there is none.
+                required:
+                - booking
+                - notice
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /phone-bookings:
+    post:
+      summary: Book a published time by phone, or close it without a patient
+      description: Send reason to close the time without a patient; otherwise it is a phone booking.
+        409 slot_taken when the time is full, past, closed or no longer published. 422
+        unknown_department when specialityId is missing or not one of the doctor's.
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingReceipt'
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  branchId:
+                    type: integer
+                    example: 1
+                  doctorId:
+                    type: integer
+                    example: 1
+                  day:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  time:
+                    type: string
+                    pattern: ^\d{2}:\d{2}$
+                    example: 09:00
+                  specialityId:
+                    type: integer
+                    nullable: true
+                    description: Required when the doctor has several specialities.
+                  name:
+                    type: string
+                  birthDate:
+                    type: string
+                    format: date
+                    nullable: true
+                    example: '2027-01-15'
+                  civilId:
+                    type: string
+                    pattern: ^\d{12}$
+                    nullable: true
+                    description: Optional in the app.
+                  phone:
+                    type: string
+                required:
+                - branchId
+                - doctorId
+                - day
+                - time
+                - name
+                - phone
+              - type: object
+                properties:
+                  branchId:
+                    type: integer
+                    example: 1
+                  doctorId:
+                    type: integer
+                    example: 1
+                  day:
+                    type: string
+                    format: date
+                    example: '2027-01-15'
+                  time:
+                    type: string
+                    pattern: ^\d{2}:\d{2}$
+                    example: 09:00
+                  reason:
+                    type: string
+                    maxLength: 200
+                    description: Why the time is closed. Closes the whole time; patients only see it as taken.
+                required:
+                - branchId
+                - doctorId
+                - day
+                - time
+                - reason
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+  /phone-bookings/{id}:
+    delete:
+      summary: Open the time again (removes a phone booking or a closed time)
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /{kind}/{id}/contacted:
+    put:
+      summary: Mark a patient affected by a leave as contacted, or not
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contacted:
+                  type: boolean
+              required:
+              - contacted
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - appointments
+          - phone-bookings
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /appointments/cancel:
+    post:
+      summary: Cancel confirmed upcoming appointments for the clinic
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                reason:
+                  type: string
+              required:
+              - ids
+              - reason
+  /appointments/{id}/attendance:
+    put:
+      summary: Update attendance after the appointment begins
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                  - confirmed
+                  - attended
+                  - not_attended
+              required:
+              - updatedAt
+              - status
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /emergency-requests/{id}:
+    put:
+      summary: Update emergency attendance
+      description: Send new to undo arrived or not_arrived. 409 stale when updatedAt is not the latest.
+      responses:
+        '200':
+          description: Saved. Send the new updatedAt with the next change.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAt:
+                    type: string
+                required:
+                - updatedAt
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict. Read message for the reason.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                  - new
+                  - arrived
+                  - not_arrived
+              required:
+              - updatedAt
+              - status
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /alerts/{id}/dismiss:
+    post:
+      summary: Dismiss a cancellation alert
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+  /{kind}/{id}/seen:
+    post:
+      summary: Mark an appointment or notification as seen
+      description: appointments takes an id from newBookings, notices an id from notices. Marking it twice is fine.
+      responses:
+        '204':
+          description: No content
+        '401':
+          description: Authentication required or invalid_credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account is not permitted to use this endpoint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - appointments
+          - notices
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+components:
+  securitySchemes:
+    ClinicBearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Account:
+      type: object
+      properties:
+        email:
+          type: string
+        status:
+          type: string
+          enum:
+          - approved
+          - pending
+          - deleted
+        name:
+          $ref: '#/components/schemas/Bilingual'
+        deletedUntil:
+          type: string
+          description: Only for a deleted account. The last moment it can be restored.
+        restore:
+          type: string
+          enum:
+          - pending
+          description: Only while a restore request is waiting for the admin team.
+        updatedAt:
+          type: string
+      required:
+      - email
+      - status
+      - name
+      - updatedAt
+    Bilingual:
+      type: object
+      properties:
+        ar:
+          type: string
+        en:
+          type: string
+      required:
+      - ar
+      - en
+    Person:
+      type: object
+      properties:
+        name:
+          type: object
+          properties:
+            first:
+              type: string
+              example: Sara
+            middle:
+              type: string
+              example: Ali
+            family:
+              type: string
+              example: Salem
+          required:
+          - first
+          - middle
+          - family
+        gender:
+          type: string
+          enum:
+          - female
+          - male
+        birthDate:
+          type: string
+          format: date
+          example: '2027-01-15'
+        civilId:
+          type: string
+          pattern: ^\d{12}$
+          example: '295010100001'
+      required:
+      - name
+      - gender
+      - birthDate
+      - civilId
+    Profile:
+      type: object
+      properties:
+        name:
+          type: object
+          properties:
+            first:
+              type: string
+              example: Sara
+            middle:
+              type: string
+              example: Ali
+            family:
+              type: string
+              example: Salem
+          required:
+          - first
+          - middle
+          - family
+        gender:
+          type: string
+          enum:
+          - female
+          - male
+        birthDate:
+          type: string
+          format: date
+          example: '2027-01-15'
+        civilId:
+          type: string
+          pattern: ^\d{12}$
+          example: '295010100001'
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+        phone:
+          type: string
+          example: '55555001'
+        notificationsOn:
+          type: boolean
+        locale:
+          type: string
+          enum:
+          - ar
+          - en
+        governorateId:
+          type: integer
+          nullable: true
+        areaId:
+          type: integer
+          nullable: true
+        appearance:
+          type: string
+          enum:
+          - system
+          - light
+          - dark
+      required:
+      - name
+      - gender
+      - birthDate
+      - civilId
+      - id
+      - email
+      - emailVerified
+      - phone
+      - notificationsOn
+      - locale
+      - governorateId
+      - areaId
+      - appearance
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+        patient:
+          $ref: '#/components/schemas/Profile'
+      required:
+      - token
+      - patient
+    Booking:
+      type: object
+      properties:
+        branchId:
+          type: integer
+          example: 1
+        doctorId:
+          type: integer
+          example: 1
+        day:
+          type: string
+          format: date
+          example: '2027-01-15'
+        time:
+          type: string
+          pattern: ^\d{2}:\d{2}$
+          example: 09:00
+        specialityId:
+          type: integer
+          nullable: true
+        dependantId:
+          type: integer
+          nullable: true
+      required:
+      - branchId
+      - doctorId
+      - day
+      - time
+    BookingReceipt:
+      type: object
+      properties:
+        id:
+          type: integer
+        branchId:
+          type: integer
+        doctorId:
+          type: integer
+        day:
+          type: string
+          format: date
+          example: '2027-01-15'
+        time:
+          type: string
+          pattern: ^\d{2}:\d{2}$
+          example: 09:00
+      required:
+      - id
+      - branchId
+      - doctorId
+      - day
+      - time
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: >-
+            Also the appointment number shown as «موعد #…» on the clinics website, the admin website
+            and in the patient's notifications.
+        branchId:
+          type: integer
+        doctorId:
+          type: integer
+        specialityId:
+          type: integer
+          nullable: true
+        day:
+          type: string
+          format: date
+          example: '2027-01-15'
+        time:
+          type: string
+          pattern: ^\d{2}:\d{2}$
+          example: 09:00
+        status:
+          type: string
+          enum:
+          - confirmed
+          - attended
+          - not_attended
+          - cancelled
+        note:
+          type: string
+          nullable: true
+          description: The medical history text the patient added while booking, if any.
+        reports:
+          type: array
+          description: The reports the patient attached to this appointment. patient.reports
+            is the whole medical file. Both open with GET /medical-reports/{id}.
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+            required:
+            - id
+            - name
+        offer:
+          $ref: '#/components/schemas/BookedOffer'
+        createdAt:
+          type: string
+          format: date-time
+          description: When it was booked or sent (UTC).
+        updatedAt:
+          type: string
+        contacted:
+          type: boolean
+          description: The clinic marked the patient as contacted about a leave. Only in the workspace.
+        patient:
+          type: object
+          properties:
+            id:
+              type: integer
+            isSelf:
+              type: boolean
+              description: true for the account holder. Holders and dependants are numbered apart, so
+                an id alone does not say which one it is.
+            relationship:
+              type: string
+              nullable: true
+              description: The dependant's relationship to the account holder (see Dependant); null
+                for the holder. Old records may have other.
+            holder:
+              type: object
+              description: Only for a dependant, the account holder who booked.
+              properties:
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+                phone:
+                  type: string
+                relationship:
+                  type: string
+                  enum:
+                  - husband
+                  - wife
+                  - mother
+                  - father
+                  - children
+                  - grandchildren
+                  - siblings
+                  - grandparents
+                  - helper
+                  - other
+              required:
+              - name
+              - phone
+              - relationship
+            name:
+              $ref: '#/components/schemas/Bilingual'
+            civilCountry:
+              type: string
+              enum:
+              - KW
+              - SA
+              - AE
+              - QA
+              - BH
+              - OM
+            civilId:
+              type: string
+              nullable: true
+              description: 8 to 15 digits by civilCountry. null for a dependant without
+                one.
+            birthDate:
+              type: string
+              format: date
+              example: '2027-01-15'
+            gender:
+              type: string
+            phone:
+              type: string
+              nullable: true
+              description: A dependant without their own number has the account holder's.
+                null only after the account was finally deleted.
+            medical:
+              type: array
+              items:
+                type: object
+                properties:
+                  question:
+                    $ref: '#/components/schemas/Bilingual'
+                  answer:
+                    type: boolean
+                required:
+                - question
+                - answer
+            reports:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                required:
+                - id
+                - name
+          required:
+          - id
+          - isSelf
+          - relationship
+          - name
+          - civilCountry
+          - civilId
+          - birthDate
+          - gender
+          - phone
+          - medical
+          - reports
+        cancellation:
+          type: object
+          properties:
+            by:
+              type: string
+              enum:
+              - clinic
+              - patient
+              - account_deleted
+            'on':
+              type: string
+              format: date
+              example: '2027-01-15'
+            reason:
+              type: string
+              nullable: true
+          required:
+          - by
+          - 'on'
+          - reason
+      required:
+      - offer
+      - id
+      - branchId
+      - doctorId
+      - specialityId
+      - day
+      - time
+      - status
+      - createdAt
+      - updatedAt
+      - patient
+    Branch:
+      type: object
+      properties:
+        id:
+          type: integer
+        clinicName:
+          $ref: '#/components/schemas/Bilingual'
+        profile:
+          type: object
+          properties:
+            name:
+              $ref: '#/components/schemas/Bilingual'
+            address:
+              $ref: '#/components/schemas/Bilingual'
+            governorateId:
+              type: integer
+            areaId:
+              type: integer
+            phone:
+              type: string
+            mapsUrl:
+              type: string
+            hours:
+              type: array
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    from:
+                      type: string
+                      pattern: ^\d{2}:\d{2}$
+                      example: 09:00
+                    to:
+                      type: string
+                      pattern: ^\d{2}:\d{2}$
+                      example: 09:00
+                  required:
+                  - from
+                  - to
+            departments:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    $ref: '#/components/schemas/Bilingual'
+                  services:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          $ref: '#/components/schemas/Bilingual'
+                      required:
+                      - id
+                      - name
+                required:
+                - id
+                - name
+                - services
+          required:
+          - name
+          - address
+          - governorateId
+          - areaId
+          - phone
+          - mapsUrl
+          - hours
+          - departments
+        logo:
+          type: string
+          nullable: true
+        photo:
+          type: string
+          nullable: true
+        insidePhotos:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              url:
+                type: string
+            required:
+            - id
+            - url
+        insuranceIds:
+          type: array
+          items:
+            type: integer
+        emergencyOn:
+          type: boolean
+        doctors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Doctor'
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+      required:
+      - id
+      - clinicName
+      - profile
+      - logo
+      - photo
+      - insidePhotos
+      - insuranceIds
+      - emergencyOn
+      - doctors
+      - offers
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+        branchId:
+          type: integer
+        name:
+          $ref: '#/components/schemas/Bilingual'
+        title:
+          $ref: '#/components/schemas/Bilingual'
+        about:
+          $ref: '#/components/schemas/Bilingual'
+        gender:
+          type: string
+        instagram:
+          type: string
+        photo:
+          type: string
+          nullable: true
+        specialities:
+          type: array
+          items:
+            type: integer
+        services:
+          type: array
+          items:
+            type: integer
+        certificates:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                $ref: '#/components/schemas/Bilingual'
+            required:
+            - id
+            - name
+        weekly:
+          type: array
+          items:
+            type: object
+            properties:
+              enabled:
+                type: boolean
+              times:
+                type: array
+                items:
+                  type: string
+                  pattern: ^\d{2}:\d{2}$
+                  example: 09:00
+            required:
+            - enabled
+            - times
+        exceptions:
+          type: array
+          items:
+            type: object
+      required:
+      - id
+      - branchId
+      - name
+      - title
+      - about
+      - gender
+      - instagram
+      - photo
+      - specialities
+      - services
+      - certificates
+      - weekly
+      - exceptions
+    BookedOffer:
+      type: object
+      nullable: true
+      description: >-
+        The offer this appointment was booked with, copied at booking time. It stays the same when
+        the clinic later edits, pauses or deletes the offer, or when the offer ends. null when booked
+        without an offer and for appointments made before this field existed.
+        Returned for every appointment, cancelled and completed included.
+      properties:
+        id:
+          type: integer
+          description: The offer's id. The offer itself may no longer exist.
+        discountType:
+          type: string
+          enum:
+          - percent
+          - amount
+        discount:
+          type: number
+          example: 20
+        text:
+          type: string
+          nullable: true
+          description: The clinic's own words, up to 60 characters. Always set when speciality is
+            null; null when the offer is on a speciality.
+        from:
+          type: string
+          format: date
+          example: '2026-12-26'
+        to:
+          type: string
+          format: date
+          example: '2027-01-25'
+        speciality:
+          type: object
+          nullable: true
+          description: null for an offer the clinic typed itself. Show text as the title then.
+          properties:
+            id:
+              type: integer
+            name:
+              $ref: '#/components/schemas/Bilingual'
+          required:
+          - id
+          - name
+        services:
+          type: array
+          description: The services the discount covers. Empty for an offer the clinic typed itself.
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                $ref: '#/components/schemas/Bilingual'
+            required:
+            - id
+            - name
+      required:
+      - id
+      - discountType
+      - discount
+      - text
+      - from
+      - to
+      - speciality
+      - services
+    Offer:
+      type: object
+      properties:
+        id:
+          type: integer
+        branchId:
+          type: integer
+        specialityId:
+          type: integer
+          nullable: true
+          description: null for an offer the clinic typed itself (Other). It then has text and no
+            serviceIds.
+        text:
+          type: string
+          nullable: true
+          description: The clinic's own words, up to 60 characters. Always set when specialityId is
+            null; null otherwise.
+        discountType:
+          type: string
+          enum:
+          - percent
+          - amount
+        discount:
+          type: number
+          example: 7.5
+        serviceIds:
+          type: array
+          items:
+            type: integer
+        booked:
+          type: integer
+          description: How many appointments were booked with this offer and not cancelled.
+        paused:
+          type: string
+          nullable: true
+        from:
+          type: string
+          format: date
+          example: '2027-01-15'
+        to:
+          type: string
+          format: date
+          example: '2027-01-15'
+      required:
+      - id
+      - branchId
+      - specialityId
+      - text
+      - discount
+      - serviceIds
+      - booked
+      - paused
+      - from
+      - to
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: slot_taken
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - message

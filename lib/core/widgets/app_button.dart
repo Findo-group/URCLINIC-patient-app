@@ -6,7 +6,16 @@ import '../theme/app_text.dart';
 import 'app_icon.dart';
 
 /// `.up-btn` variants.
-enum AppButtonVariant { primary, navy, soft, ghost, red, redOutline, white }
+enum AppButtonVariant {
+  primary,
+  navy,
+  soft,
+  ghost,
+  red,
+  redOutline,
+  white,
+  green,
+}
 
 /// Button from the demo: rounded rectangle, or a pill when [small].
 ///
@@ -61,6 +70,7 @@ class AppButton extends StatelessWidget {
       AppColors.redLine,
     ),
     AppButtonVariant.white => (AppColors.card, AppColors.red, null),
+    AppButtonVariant.green => (AppColors.green, AppColors.onColor, null),
   };
 
   @override

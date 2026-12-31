@@ -444,6 +444,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clinicBookNow => 'احجز الحين';
 
   @override
+  String get clinicDepartmentOffer => 'عرض';
+
+  @override
   String get clinicDepartments => 'الأقسام';
 
   @override
@@ -1247,10 +1250,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get offerServices => 'الخدمات';
 
   @override
-  String get offerFrom => 'من';
+  String get offerPeriod => 'المدة';
 
   @override
-  String get offerTo => 'إلى';
+  String offerRange(String from, String to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String offerUntil(String date) {
+    return 'حتى $date';
+  }
+
+  @override
+  String offerSince(String date) {
+    return 'من $date';
+  }
 
   @override
   String get offerBookWithout => 'احجز بدون عرض';

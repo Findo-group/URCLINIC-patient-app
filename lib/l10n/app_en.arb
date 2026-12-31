@@ -174,6 +174,7 @@
   "commonInsurance2": "Insurance",
   "clinicEmergencyHint": "Book now and head to the clinic",
   "clinicBookNow": "Book now",
+  "clinicDepartmentOffer": "Offer",
   "clinicDepartments": "Departments",
   "clinicChooseDoctor": "Choose a doctor",
   "clinicHoursTitle": "Working hours",
@@ -567,8 +568,34 @@
   "offerLabel": "Offer",
   "offerDiscount": "Discount",
   "offerServices": "Services",
-  "offerFrom": "From",
-  "offerTo": "To",
+  "offerPeriod": "Period",
+  "offerRange": "{from} to {to}",
+  "@offerRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "offerUntil": "Until {date}",
+  "@offerUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "offerSince": "From {date}",
+  "@offerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "offerBookWithout": "Book without the offer",
   "errorsOfferUnavailable": "The offer is no longer available",
   "errorsSlotTaken": "This time was just booked, pick another time",

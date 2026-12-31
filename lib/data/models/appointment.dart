@@ -59,6 +59,7 @@ class AppointmentOffer extends Equatable {
   const AppointmentOffer({
     required this.title,
     required this.discount,
+    this.department,
     this.isAmount = false,
     this.services = const [],
     this.from,
@@ -67,6 +68,9 @@ class AppointmentOffer extends Equatable {
 
   /// The department's name, else the clinic's own words.
   final String title;
+
+  /// Null for an offer the clinic typed itself.
+  final String? department;
 
   /// A percent, or Kuwaiti dinars when [isAmount].
   final double discount;
@@ -78,7 +82,15 @@ class AppointmentOffer extends Equatable {
   String get discountLabel => formatDiscount(discount);
 
   @override
-  List<Object?> get props => [title, discount, isAmount, services, from, to];
+  List<Object?> get props => [
+    title,
+    department,
+    discount,
+    isAmount,
+    services,
+    from,
+    to,
+  ];
 }
 
 class Appointment extends Equatable {

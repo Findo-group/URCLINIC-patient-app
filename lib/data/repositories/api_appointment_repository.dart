@@ -209,6 +209,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
     final speciality = serverText((o['speciality'] as Map?)?['name'], lang);
     return AppointmentOffer(
       title: speciality.isNotEmpty ? speciality : o['text'] as String? ?? '',
+      department: _nullIfEmpty(speciality),
       discount: (o['discount'] as num).toDouble(),
       isAmount: o['discountType'] == 'amount',
       services: services,

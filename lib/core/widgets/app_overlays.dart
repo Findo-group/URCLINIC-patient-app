@@ -98,7 +98,7 @@ Future<T?> showAppDialog<T>(
       insetPadding: const EdgeInsets.all(AppSpacing.s24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.s16,
             AppSpacing.s24,

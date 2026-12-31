@@ -176,6 +176,7 @@
   "commonInsurance2": "التأمين",
   "clinicEmergencyHint": "احجز الحين وتوجّه للعيادة",
   "clinicBookNow": "احجز الحين",
+  "clinicDepartmentOffer": "عرض",
   "clinicDepartments": "الأقسام",
   "clinicChooseDoctor": "اختر الطبيب",
   "clinicHoursTitle": "أوقات العمل",
@@ -570,8 +571,34 @@
   "offerLabel": "العرض",
   "offerDiscount": "الخصم",
   "offerServices": "الخدمات",
-  "offerFrom": "من",
-  "offerTo": "إلى",
+  "offerPeriod": "المدة",
+  "offerRange": "من {from} إلى {to}",
+  "@offerRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "offerUntil": "حتى {date}",
+  "@offerUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "offerSince": "من {date}",
+  "@offerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "offerBookWithout": "احجز بدون عرض",
   "errorsOfferUnavailable": "العرض لم يعد متاحاً",
   "errorsSlotTaken": "هالوقت انحجز، اختر وقت ثاني",

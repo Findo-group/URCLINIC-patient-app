@@ -15,6 +15,7 @@ import '../../../core/widgets/app_icon.dart';
 import '../../../data/models/clinic.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../../emergency/widgets/emergency_sheet.dart';
+import '../../offers/widgets/offer_sheet.dart';
 import '../cubit/clinic_cubit.dart';
 import '../widgets/clinic_actions_row.dart';
 import '../widgets/clinic_emergency_card.dart';
@@ -198,6 +199,10 @@ class _ClinicBody extends StatelessWidget {
               for (final d in clinic.departments) ...[
                 DepartmentCard(
                   department: d,
+                  onOffer: switch (state.departmentOffer(d.id)) {
+                    final offer? => () => openOffer(context, offer),
+                    null => null,
+                  },
                   onChoose: () => context.push(
                     '${AppRoutes.doctors}?clinic=${clinic.id}&deptId=${d.id}'
                     '&dept=${Uri.encodeComponent(d.name)}',

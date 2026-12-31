@@ -77,13 +77,17 @@ class _Body extends StatelessWidget {
               copy.bookingSumTime,
               ArDate.time(draft.dateTime, lang: lang),
             ),
+            SummaryRow(copy.bookingSumDepartment, draft.department),
             if (state.withOffer)
               SummaryRow(
                 copy.offerLabel,
-                '${draft.offer!.title} · '
-                '${discountText(context, value: draft.offer!.discountLabel, isAmount: draft.offer!.isAmount)}',
+                discountText(
+                  context,
+                  value: draft.offer!.discountLabel,
+                  isAmount: draft.offer!.isAmount,
+                ),
+                valueColor: AppColors.green,
               ),
-            SummaryRow(copy.bookingSumDepartment, draft.department),
             SummaryRow(copy.bookingSumDoctor, draft.doctor.name),
             SummaryRow(copy.bookingSumClinic, draft.clinic.label),
             if (draft.area != null)
