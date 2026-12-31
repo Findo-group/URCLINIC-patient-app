@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'patient.dart';
+
 enum AppointmentStatus {
   /// "مؤكد"
   confirmed,
@@ -65,6 +67,7 @@ class Appointment extends Equatable {
     this.patientName = 'مريم تجريبي',
     this.dependantName,
     this.holderName,
+    this.relationship,
     this.cancelledBy,
     this.cancelReason,
     this.history,
@@ -92,6 +95,9 @@ class Appointment extends Equatable {
   /// Account holder name, sent as `patient.holder` when the patient is a
   /// dependant.
   final String? holderName;
+
+  /// What the dependant is to the account holder; null for the holder.
+  final Relationship? relationship;
   final AppointmentStatus status;
   final CancelledBy? cancelledBy;
   final String? cancelReason;
@@ -122,6 +128,7 @@ class Appointment extends Equatable {
     patientName: patientName,
     dependantName: dependantName,
     holderName: holderName,
+    relationship: relationship,
     cancelledBy: cancelledBy,
     cancelReason: cancelReason,
     history: history,
@@ -143,6 +150,7 @@ class Appointment extends Equatable {
     patientName,
     dependantName,
     holderName,
+    relationship,
     cancelledBy,
     cancelReason,
     history,

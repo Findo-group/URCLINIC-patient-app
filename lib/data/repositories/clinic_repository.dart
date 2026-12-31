@@ -35,7 +35,7 @@ abstract interface class ClinicRepository {
   /// request. Null when nothing was loaded (always null for the mock).
   (Clinic, List<Offer>)? localizedBranch(String id, String lang);
 
-  /// Name of the area of branch [clinicId] in [lang] (GET /areas), or null
+  /// Name of the area of branch [clinicId] in [lang], or null
   /// when it is unknown.
   Future<String?> areaName(String clinicId, String lang);
 

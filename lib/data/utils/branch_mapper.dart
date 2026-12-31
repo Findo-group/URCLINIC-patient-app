@@ -80,7 +80,6 @@ abstract final class BranchMapper {
     Map<String, dynamic> branch,
     String lang, {
     String baseUrl = '',
-    Map<int, String> areaNames = const {},
   }) {
     final profile = branch['profile'] as Map<String, dynamic>?;
     final name = serverText(profile?['name'], lang);
@@ -90,7 +89,7 @@ abstract final class BranchMapper {
       id: '${branch['id']}',
       name: serverText(branch['clinicName'], lang),
       branch: name.isEmpty ? null : name,
-      area: areaNames[profile?['areaId']],
+      area: _nullIfEmpty(serverText(branch['area']?['name'], lang)),
       address: _nullIfEmpty(serverText(profile?['address'], lang)),
       phone: _nullIfEmpty(profile?['phone'] as String? ?? ''),
       mapsUrl: _nullIfEmpty(profile?['mapsUrl'] as String? ?? ''),

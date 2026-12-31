@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/appointment_patient_text.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/ar_date.dart';
@@ -42,7 +43,10 @@ class EmergencyDetailsCard extends StatelessWidget {
           '${ArDate.fullDate(a.dateTime, lang: lang)} · '
           '${ArDate.time(a.dateTime, lang: lang)}',
         ),
-        DetailsCell(copy.detailsPatient, a.dependantName ?? a.patientName),
+        DetailsCell(
+          copy.detailsPatient,
+          a.dependantLabel(copy) ?? a.patientName,
+        ),
         DetailsCell(copy.detailsClinic, a.clinicLabel),
         DetailsCell(copy.detailsStatus, statusText, color: statusColor),
       ],

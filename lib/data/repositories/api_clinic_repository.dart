@@ -99,10 +99,9 @@ class ApiClinicRepository extends MockClinicRepository {
   @override
   Future<String?> areaName(String clinicId, String lang) async {
     if (!_isServerId(clinicId)) return super.areaName(clinicId, lang);
-    final areaId = ((await _branch(clinicId))['profile'] as Map?)?['areaId'];
-    if (areaId is! int) return null;
-    await _loadAreas();
-    return _areaNames(lang)[areaId];
+    final area = (await _branch(clinicId))['area'] as Map?;
+    final name = serverText(area?['name'], lang);
+    return name.isEmpty ? null : name;
   }
 
   // GET /insurance-companies as sent (both languages), so a language switch
@@ -202,26 +201,15 @@ class ApiClinicRepository extends MockClinicRepository {
         // Only the insurance filter is lost; the search still works.
       }
     }
-    try {
-      await _loadAreas();
-    } on DioException {
-      // Only the area line of the clinic results is lost.
-    }
   }
 
   List<SearchBranch> get _searchBranches {
     if (_index == null || _indexLang != _allLang) {
       _indexLang = _allLang;
-      final areas = _areaNames(_allLang);
       _index = [
         for (final b in _allBranches)
           SearchBranch(
-            clinic: BranchMapper.clinic(
-              b,
-              _allLang,
-              baseUrl: _base,
-              areaNames: areas,
-            ),
+            clinic: BranchMapper.clinic(b, _allLang, baseUrl: _base),
             doctors: BranchMapper.doctors(b, _allLang, baseUrl: _base),
           ),
       ];

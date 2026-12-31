@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:urclinic_patient_app/data/models/patient.dart';
 import 'package:urclinic_patient_app/data/repositories/api_appointment_repository.dart';
 
 import 'support/fake_api.dart';
@@ -21,11 +22,18 @@ void main() {
           'phone': '22222222',
           'mapsUrl': 'https://maps.google.com/?q=29.3,48.0',
         },
+        'patient': {
+          'isSelf': false,
+          'relationship': 'children',
+          'name': {'ar': 'عمر', 'en': 'Omar'},
+        },
       }),
     });
     final a = await ApiAppointmentRepository(api.dio()).byNumber(7);
     expect(a.clinicLabel, 'عيادة – السالمية');
     expect(a.clinicPhone, '22222222');
     expect(a.mapsUrl, 'https://maps.google.com/?q=29.3,48.0');
+    expect(a.dependantName, 'عمر');
+    expect(a.relationship, Relationship.children);
   });
 }

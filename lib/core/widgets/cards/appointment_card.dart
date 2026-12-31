@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/models/appointment.dart';
+import '../../l10n/appointment_patient_text.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
@@ -153,7 +154,7 @@ class AppointmentCard extends StatelessWidget {
                   ],
                   if (a.dependantName != null)
                     Text(
-                      copy.widgetPatientLine(a.dependantName!),
+                      copy.widgetPatientLine(a.dependantLabel(copy)!),
                       style: small,
                     ),
                 ],

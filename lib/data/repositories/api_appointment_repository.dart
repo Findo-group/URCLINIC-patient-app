@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/patient.dart';
 import '../models/appointment.dart';
 import '../models/appointment_filter.dart';
 import '../models/booking.dart';
@@ -258,6 +259,10 @@ class ApiAppointmentRepository implements AppointmentRepository {
             ),
     );
 
+    final patient = a['patient'] as Map?;
+    // `holder` is only sent for a dependant; `isSelf` says it directly.
+    final isDependant = patient?['isSelf'] == false || holder != null;
+
     return Appointment(
       number: a['id'] as int,
       dateTime: DateTime.parse('${a['day']}T${a['time']}:00'),
@@ -267,9 +272,12 @@ class ApiAppointmentRepository implements AppointmentRepository {
       clinicPhone: _nullIfEmpty(phone as String? ?? ''),
       patientName: serverText(a['patient']?['name'], lang),
       holderName: holder,
-      dependantName: holder == null
-          ? null
-          : _nullIfEmpty(serverText(a['patient']?['name'], lang)),
+      dependantName: isDependant
+          ? _nullIfEmpty(serverText(patient?['name'], lang))
+          : null,
+      relationship: isDependant
+          ? Relationship.values.asNameMap()[patient?['relationship']]
+          : null,
       isEmergency: emergency,
       status: switch (a['status']) {
         'attended' => AppointmentStatus.attended,

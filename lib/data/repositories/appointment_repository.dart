@@ -131,6 +131,7 @@ class MockAppointmentRepository implements AppointmentRepository {
         patientName: a.patientName,
         dependantName: a.dependantName,
         holderName: a.holderName,
+        relationship: a.relationship,
         status: AppointmentStatus.cancelled,
         cancelledBy: CancelledBy.you,
       ),

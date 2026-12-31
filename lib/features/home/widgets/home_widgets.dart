@@ -7,6 +7,7 @@ import '../../../core/utils/ar_date.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/models/home_feed.dart';
+import '../../../core/l10n/appointment_patient_text.dart';
 import '../../../core/l10n/l10n.dart';
 
 /// "موعدك الجاي" card (`.up-next`).
@@ -81,7 +82,9 @@ class NextAppointmentCard extends StatelessWidget {
                   Text(a.clinicLabel, style: whoStyle),
                   if (a.dependantName != null)
                     Text(
-                      context.l10n.widgetPatientLine(a.dependantName!),
+                      context.l10n.widgetPatientLine(
+                        a.dependantLabel(context.l10n)!,
+                      ),
                       style: whoStyle.copyWith(
                         color: AppColors.dependant,
                         fontWeight: FontWeight.w600,
