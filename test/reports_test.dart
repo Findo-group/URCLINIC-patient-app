@@ -249,6 +249,22 @@ void main() {
     });
   });
 
+  test('new patient: files wait for the id, then upload', () async {
+    final api = _api();
+    final cubit = ReportsCubit(
+      ApiMedicalRepository(api.dio()),
+      _Picker([_file('scan.png')]),
+      deferred: true,
+    );
+    await cubit.pick(ReportSource.photos);
+    expect(cubit.state.reports.single.name, 'scan.png');
+    expect(api.calls, isEmpty);
+
+    expect(await cubit.uploadPending('3'), isTrue);
+    final form = api.to('POST /medical-reports').single.data as FormData;
+    expect(Map.fromEntries(form.fields)['dependantId'], '3');
+  });
+
   test('booking: only new files, cleared for another patient', () async {
     final api = _api();
     final cubit = ReportsCubit(

@@ -1191,6 +1191,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appointmentsShowResults => 'Show results';
 
   @override
+  String get errorsSharedDependant =>
+      'This patient is linked to more than one account and cannot be edited in the app';
+
+  @override
+  String get profileFilesNotUploaded =>
+      'The patient was saved, but some files were not uploaded';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

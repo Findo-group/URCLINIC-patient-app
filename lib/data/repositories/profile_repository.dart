@@ -44,13 +44,13 @@ abstract interface class ProfileRepository {
 
   /// The medical questions with the account's answers (GET /medical-questions
   /// and GET /medical-file), in [lang].
-  Future<MedicalProfile> medical(String lang);
+  Future<MedicalProfile> medical(String lang, {String? dependantId});
 
   /// Saves the answers (PUT /medical-file replaces them all).
-  Future<void> saveMedical(List<MedicalQuestion> questions);
-
-  /// Mock files a picker returns (X2) for the patient form (H5).
-  List<String> pickedPatientFiles();
+  Future<void> saveMedical(
+    List<MedicalQuestion> questions, {
+    String? dependantId,
+  });
 }
 
 class MockProfileRepository implements ProfileRepository {
@@ -143,16 +143,18 @@ class MockProfileRepository implements ProfileRepository {
   @override
   Future<Dependant> dependant(String id) async => MockData.dependants.first;
 
-  List<MedicalQuestion> _questions = [...MockData.medical.questions];
+  /// Saved answers per patient (null = the account holder).
+  final _answers = <String?, List<MedicalQuestion>>{};
 
   @override
-  Future<MedicalProfile> medical(String lang) async =>
-      MedicalProfile(questions: _questions);
+  Future<MedicalProfile> medical(String lang, {String? dependantId}) async =>
+      MedicalProfile(
+        questions: _answers[dependantId] ?? [...MockData.medical.questions],
+      );
 
   @override
-  Future<void> saveMedical(List<MedicalQuestion> questions) async =>
-      _questions = [...questions];
-
-  @override
-  List<String> pickedPatientFiles() => MockData.patientFiles;
+  Future<void> saveMedical(
+    List<MedicalQuestion> questions, {
+    String? dependantId,
+  }) async => _answers[dependantId] = [...questions];
 }

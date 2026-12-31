@@ -30,7 +30,7 @@ void main() {
     expect(again.questions.map((q) => q.answer), [false, true]);
   });
 
-  test('H5 add: empty form, the nine relations, X2 files', () async {
+  test('H5 add: empty form and the nine relations', () async {
     final c = PatientFormCubit(MockProfileRepository());
     await settle();
     expect(c.state.dependant, isNull);
@@ -38,9 +38,7 @@ void main() {
     expect(Relationship.choices.length, 9);
     c.setRelationship(Relationship.children);
     c.setGender(Gender.female);
-    c.addFiles();
     expect(c.state.relationship, Relationship.children);
-    expect(c.state.files, ['blood-test.pdf', 'xray-2026.jpg']);
   });
 
   test('H6 patient data is prefilled from the demo', () async {
@@ -55,7 +53,6 @@ void main() {
     expect(c.state.gender, Gender.male);
     expect(c.state.birthDate, DateTime(2018, 3, 14));
     expect(d.phone, '5555 0456');
-    expect(c.state.files.length, 2);
   });
 }
 

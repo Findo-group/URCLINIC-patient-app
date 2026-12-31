@@ -37,7 +37,6 @@ abstract final class MockData {
       birthDate: DateTime(2018, 3, 14),
       gender: Gender.male,
       phone: '5555 0456',
-      files: const ['blood-test.pdf', 'xray-2026.jpg'],
     ),
     const Dependant(
       id: 'dep2',
@@ -55,9 +54,6 @@ abstract final class MockData {
       MedicalQuestion(id: 2, text: 'هل أنت مريض سكر؟'),
     ],
   );
-
-  /// H5-Files: files attached from X2-FilesPicker.
-  static const patientFiles = ['blood-test.pdf', 'xray-2026.jpg'];
 
   // ------------------------------------------------------------- clinics
   static const _fullHours = '٩:٠٠ صباحاً – ١:٠٠ مساءً';

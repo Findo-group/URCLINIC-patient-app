@@ -9,7 +9,11 @@ import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_blue_header.dart';
 import '../../../core/widgets/app_pickers.dart';
 import '../../../core/widgets/app_overlays.dart';
+import '../../../data/datasources/report_picker.dart';
+import '../../../data/repositories/medical_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../profile/cubit/profile_cubits.dart';
+import '../../reports/cubit/reports_cubit.dart';
 import '../cubit/patient_form_cubit.dart';
 import '../widgets/patient_form.dart';
 import '../widgets/patient_form_skeleton.dart';
@@ -24,12 +28,31 @@ class PatientFormScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (c) => PatientFormCubit(
-        c.read<ProfileRepository>(),
-        dependantId: dependantId,
-      ),
-      child: _PatientFormView(editing: dependantId != null),
+    final id = dependantId;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (c) =>
+              PatientFormCubit(c.read<ProfileRepository>(), dependantId: id),
+        ),
+        BlocProvider(
+          create: (c) => ReportsCubit(
+            c.read<MedicalRepository>(),
+            c.read<ReportPicker>(),
+            dependantId: id,
+            deferred: id == null,
+          ),
+        ),
+        if (id != null)
+          BlocProvider(
+            create: (c) => MedicalCubit(
+              c.read<ProfileRepository>(),
+              lang: context.languageCode,
+              dependantId: id,
+            ),
+          ),
+      ],
+      child: _PatientFormView(editing: id != null),
     );
   }
 }
@@ -39,10 +62,18 @@ class _PatientFormView extends StatelessWidget {
 
   final bool editing;
 
+  /// Sends the files picked for a new patient, then goes back.
+  Future<void> _finish(BuildContext context, String id) async {
+    final sent = await context.read<ReportsCubit>().uploadPending(id);
+    if (!context.mounted) return;
+    if (!sent) showAppToast(context, context.l10n.profileFilesNotUploaded);
+    context.pop(true);
+  }
+
   void _onStatus(BuildContext context, PatientFormState state) {
     switch (state.status) {
       case PatientFormStatus.saved:
-        context.pop(true);
+        _finish(context, state.savedId!);
       case PatientFormStatus.saveFailed:
         // No failure = the checks before sending found a problem: the form
         // already shows it under the fields.

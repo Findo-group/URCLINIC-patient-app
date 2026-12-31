@@ -45,7 +45,7 @@ class PatientFormState extends Equatable {
     this.birthDate,
     this.gender,
     this.relationship,
-    this.files = const [],
+    this.savedId,
     this.errors = const {},
     this.status = PatientFormStatus.loading,
     this.failure,
@@ -65,7 +65,9 @@ class PatientFormState extends Equatable {
   final DateTime? birthDate;
   final Gender? gender;
   final Relationship? relationship;
-  final List<String> files;
+
+  /// Id of the dependant once [status] is [PatientFormStatus.saved].
+  final String? savedId;
 
   /// Problems found by the checks before the request, per field.
   final Map<PatientField, PatientIssue> errors;
@@ -75,7 +77,9 @@ class PatientFormState extends Equatable {
   /// [PatientFormStatus.loadFailed] because there is no internet.
   final bool offline;
 
-  bool get isSaving => status == PatientFormStatus.saving;
+  /// Also true after saving, while the screen finishes: no second save.
+  bool get isSaving =>
+      status == PatientFormStatus.saving || status == PatientFormStatus.saved;
 
   PatientFormState copyWith({
     Dependant? dependant,
@@ -88,7 +92,7 @@ class PatientFormState extends Equatable {
     DateTime? birthDate,
     Gender? gender,
     Relationship? relationship,
-    List<String>? files,
+    String? savedId,
     Map<PatientField, PatientIssue>? errors,
     PatientFormStatus? status,
     Failure? failure,
@@ -104,7 +108,7 @@ class PatientFormState extends Equatable {
     birthDate: birthDate ?? this.birthDate,
     gender: gender ?? this.gender,
     relationship: relationship ?? this.relationship,
-    files: files ?? this.files,
+    savedId: savedId ?? this.savedId,
     errors: errors ?? this.errors,
     status: status ?? this.status,
     failure: failure,
@@ -127,7 +131,7 @@ class PatientFormState extends Equatable {
     birthDate,
     gender,
     relationship,
-    files,
+    savedId,
     errors,
     status,
     failure,
@@ -160,6 +164,7 @@ class PatientFormCubit extends Cubit<PatientFormState> {
     emit(state.copyWith(status: PatientFormStatus.loading, offline: false));
     try {
       final d = await _repo.dependant(id);
+      final phone = await _ownPhone(d);
       if (isClosed) return;
       emit(
         PatientFormState(
@@ -169,11 +174,10 @@ class PatientFormCubit extends Cubit<PatientFormState> {
           lastName: d.lastName,
           civilId: d.civilId ?? '',
           civilCountry: d.civilCountry ?? CivilCountry.kw,
-          phone: kuwaitLocalPhone(d.phone ?? ''),
+          phone: phone,
           birthDate: d.birthDate,
           gender: d.gender,
           relationship: d.relationship,
-          files: d.files,
           status: PatientFormStatus.ready,
         ),
       );
@@ -187,6 +191,16 @@ class PatientFormCubit extends Cubit<PatientFormState> {
         ),
       );
     }
+  }
+
+  /// The number to show: empty when it is only the account holder's, which
+  /// must not be saved as the dependant's own.
+  Future<String> _ownPhone(Dependant d) async {
+    final phone = kuwaitLocalPhone(d.phone ?? '');
+    final own =
+        d.hasOwnPhone ??
+        phone != kuwaitLocalPhone((await _repo.profile()).phone);
+    return own ? phone : '';
   }
 
   void setFirstName(String v) =>
@@ -205,16 +219,6 @@ class PatientFormCubit extends Cubit<PatientFormState> {
       emit(state.copyWith(gender: g).without(PatientField.gender));
   void setRelationship(Relationship r) =>
       emit(state.copyWith(relationship: r).without(PatientField.relationship));
-
-  /// Any X2 source attaches the demo files (H5-Files).
-  void addFiles() => emit(
-    state.copyWith(
-      files: {...state.files, ..._repo.pickedPatientFiles()}.toList(),
-    ),
-  );
-
-  void removeFile(String name) =>
-      emit(state.copyWith(files: [...state.files]..remove(name)));
 
   /// What is wrong with the form, per field; empty when it can be sent.
   Map<PatientField, PatientIssue> _validate() {
@@ -270,12 +274,14 @@ class PatientFormCubit extends Cubit<PatientFormState> {
       relationship: s.relationship!,
     );
     try {
-      if (dependantId == null) {
-        await _repo.addDependant(input);
-      } else {
-        await _repo.updateDependant(dependantId!, input);
+      final saved = dependantId == null
+          ? await _repo.addDependant(input)
+          : await _repo.updateDependant(dependantId!, input);
+      if (!isClosed) {
+        emit(
+          state.copyWith(status: PatientFormStatus.saved, savedId: saved.id),
+        );
       }
-      if (!isClosed) emit(state.copyWith(status: PatientFormStatus.saved));
     } catch (e, st) {
       developer.log('Dependant save failed', error: e, stackTrace: st);
       if (isClosed) return;

@@ -546,6 +546,8 @@
   "errorsReportNotFound": "One of the attached reports is no longer there, go back and add it again",
   "errorsAlreadyStarted": "The appointment time has come, it cannot be cancelled",
   "appointmentsShowResults": "Show results",
+  "errorsSharedDependant": "This patient is linked to more than one account and cannot be edited in the app",
+  "profileFilesNotUploaded": "The patient was saved, but some files were not uploaded",
   "errorsSlotTaken": "This time was just booked, pick another time",
   "errorsEmergencyUnavailable": "Emergency is not available right now",
   "emergencyAlreadyRequested": "You already have an open emergency request",

@@ -1177,6 +1177,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appointmentsShowResults => 'عرض النتائج';
 
   @override
+  String get errorsSharedDependant =>
+      'هالمريض مرتبط بأكثر من حساب، ما يمكن تعديله من التطبيق';
+
+  @override
+  String get profileFilesNotUploaded =>
+      'تم حفظ المريض، بس بعض الملفات ما انرفعت';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

@@ -6,17 +6,17 @@ import '../../../core/l10n/relationship_label.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/phone_validation.dart';
-import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_civil_id_field.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_dob_field.dart';
 import '../../../core/widgets/app_field.dart';
-import '../../../core/widgets/app_pickers.dart';
 import '../../../data/models/patient.dart';
+import '../../profile/widgets/medical_questions.dart';
+import '../../reports/widgets/reports_section.dart';
 import '../cubit/patient_form_cubit.dart';
 
 /// H5 / H6 fields (`R.addpatient`): names, civil ID, birth date, gender,
-/// relation, optional phone and medical files.
+/// relation, optional phone, the medical files and (when editing) the medical questions.
 ///
 /// The star marks what the server requires: first name, birth date, gender
 /// and relation. Everything else is optional and only checked when filled.
@@ -78,15 +78,6 @@ class _PatientFormState extends State<PatientForm> {
       };
     }
     return serverKey == null ? null : _s.failure?.fieldErrors[serverKey];
-  }
-
-  Future<void> _pickFiles() async {
-    final cubit = context.read<PatientFormCubit>();
-    final source = await showPickSourceSheet(
-      context,
-      title: context.l10n.pickerAddFiles,
-    );
-    if (source != null) cubit.addFiles();
   }
 
   @override
@@ -189,16 +180,15 @@ class _PatientFormState extends State<PatientForm> {
                 errorText: _error(PatientField.phone, serverKey: 'phone'),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.s8,
-              children: [
-                Text(copy.profileMedicalFiles, style: AppText.label),
-                for (final f in _s.files)
-                  AppFileChip(name: f, onRemove: () => cubit.removeFile(f)),
-                AppAddButton(copy.pickerAddFiles, onPressed: _pickFiles),
-              ],
+            ReportsView(
+              title: copy.profileMedicalFiles,
+              addLabel: copy.pickerAddFiles,
             ),
+            // A new patient has no file to answer yet.
+            if (widget.editing) ...[
+              Text(copy.profileMedical, style: AppText.label),
+              const MedicalQuestions(),
+            ],
           ],
         ),
       ],

@@ -16,9 +16,12 @@ class ApiProfileRepository extends MockProfileRepository {
   /// GET /medical-questions and GET /medical-file: each question with the
   /// answer saved for it, if any.
   @override
-  Future<MedicalProfile> medical(String lang) async {
+  Future<MedicalProfile> medical(String lang, {String? dependantId}) async {
     final questions = await _dio.get<List<dynamic>>('/medical-questions');
-    final file = await _dio.get<Map<String, dynamic>>('/medical-file');
+    final file = await _dio.get<Map<String, dynamic>>(
+      '/medical-file',
+      queryParameters: {'dependantId': ?int.tryParse(dependantId ?? '')},
+    );
     final answers = {
       for (final a in (file.data?['answers'] as List? ?? const []).cast<Map>())
         a['questionId'] as int: a['answer'] as bool,
@@ -38,7 +41,10 @@ class ApiProfileRepository extends MockProfileRepository {
 
   /// PUT /medical-file: only the answered questions are sent.
   @override
-  Future<void> saveMedical(List<MedicalQuestion> questions) async {
+  Future<void> saveMedical(
+    List<MedicalQuestion> questions, {
+    String? dependantId,
+  }) async {
     await _dio.put<void>(
       '/medical-file',
       data: {
@@ -46,6 +52,7 @@ class ApiProfileRepository extends MockProfileRepository {
           for (final q in questions)
             if (q.answer != null) {'questionId': q.id, 'answer': q.answer},
         ],
+        'dependantId': ?int.tryParse(dependantId ?? ''),
       },
     );
   }
@@ -221,18 +228,21 @@ class ApiProfileRepository extends MockProfileRepository {
   Future<Dependant> updateDependant(String id, DependantInput input) async {
     final r = await _dio.put<Map<String, dynamic>>(
       '/dependants/$id',
-      data: _body(input),
+      data: _body(input, clearEmpty: true),
     );
     return _dependant(r.data!);
   }
 
-  /// Only what was filled: the optional fields are left out when empty, so
-  /// the server never gets an empty name, civil ID or phone.
-  static Map<String, dynamic> _body(DependantInput i) => {
+  /// The optional fields that are empty are left out when adding. When
+  /// editing ([clearEmpty]) they are sent as null, so the server clears them.
+  static Map<String, dynamic> _body(
+    DependantInput i, {
+    bool clearEmpty = false,
+  }) => {
     'name': {
       'first': i.firstName,
-      if (i.secondName != null) 'middle': i.secondName,
-      if (i.lastName != null) 'family': i.lastName,
+      if (clearEmpty || i.secondName != null) 'middle': i.secondName,
+      if (clearEmpty || i.lastName != null) 'family': i.lastName,
     },
     'gender': i.gender.name,
     'birthDate': i.birthDate.toIso8601String().substring(0, 10),
@@ -240,8 +250,9 @@ class ApiProfileRepository extends MockProfileRepository {
     if (i.civilId != null) ...{
       'civilId': i.civilId,
       'civilCountry': (i.civilCountry ?? CivilCountry.kw).code,
-    },
-    'phone': ?i.phone,
+    } else if (clearEmpty)
+      'civilId': null,
+    if (clearEmpty || i.phone != null) 'phone': i.phone,
   };
 
   static Dependant _dependant(Map<String, dynamic> d) {
@@ -255,6 +266,7 @@ class ApiProfileRepository extends MockProfileRepository {
       civilId: d['civilId'] as String?,
       civilCountry: CivilCountry.fromCode(d['civilCountry'] as String?),
       phone: d['phone'] as String?,
+      hasOwnPhone: d['hasOwnPhone'] as bool?,
       birthDate: _date(d['birthDate']),
       gender: _gender(d['gender']),
     );

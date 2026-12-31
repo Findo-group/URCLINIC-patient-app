@@ -81,12 +81,16 @@ class ReportsState extends Equatable {
 /// With [newOnly] (the booking form) the list holds only what was uploaded
 /// here, to be sent with the appointment: the file's older reports are not
 /// loaded, so they cannot be deleted by mistake.
+///
+/// With [deferred] (a patient being added) there is no one to upload to yet:
+/// the picked files wait for [uploadPending].
 class ReportsCubit extends Cubit<ReportsState> {
   ReportsCubit(
     this._repo,
     this._picker, {
     this.dependantId,
     this.newOnly = false,
+    this.deferred = false,
   }) : super(const ReportsState()) {
     load();
   }
@@ -97,7 +101,12 @@ class ReportsCubit extends Cubit<ReportsState> {
   final MedicalRepository _repo;
   final ReportPicker _picker;
   final bool newOnly;
+  final bool deferred;
   String? dependantId;
+
+  /// Picked files not uploaded yet, by the id of their row.
+  final _pending = <String, PickedReport>{};
+  var _nextPending = 0;
 
   /// Whether another file may be added.
   bool get canAdd =>
@@ -111,7 +120,7 @@ class ReportsCubit extends Cubit<ReportsState> {
   }
 
   Future<void> load() async {
-    if (newOnly) {
+    if (newOnly || deferred) {
       emit(const ReportsState(status: ReportsStatus.ready));
       return;
     }
@@ -158,7 +167,35 @@ class ReportsCubit extends Cubit<ReportsState> {
       );
       return;
     }
+    if (deferred) {
+      final id = 'pending-${_nextPending++}';
+      _pending[id] = file;
+      emit(
+        state.copyWith(
+          reports: [
+            ...state.reports,
+            MedicalReport(id: id, name: file.uploadName),
+          ],
+        ),
+      );
+      return;
+    }
     await _upload(file);
+  }
+
+  /// Uploads the waiting files to dependant [id]. False when any failed.
+  Future<bool> uploadPending(String id) async {
+    var all = true;
+    for (final file in _pending.values.toList()) {
+      try {
+        await _repo.uploadReport(file, dependantId: id);
+      } catch (e, s) {
+        developer.log('Report upload failed', error: e, stackTrace: s);
+        all = false;
+      }
+    }
+    _pending.clear();
+    return all;
   }
 
   Future<void> _upload(PickedReport file) async {
@@ -183,6 +220,17 @@ class ReportsCubit extends Cubit<ReportsState> {
 
   Future<void> delete(String id) async {
     if (state.deleting.contains(id)) return;
+    if (_pending.remove(id) != null) {
+      emit(
+        state.copyWith(
+          reports: [
+            for (final r in state.reports)
+              if (r.id != id) r,
+          ],
+        ),
+      );
+      return;
+    }
     emit(state.copyWith(deleting: {...state.deleting, id}));
     try {
       await _repo.deleteReport(id);

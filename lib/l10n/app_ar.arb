@@ -548,6 +548,8 @@
   "errorsReportNotFound": "أحد التقارير المرفقة ما عاد موجود، ارجع وأضفه من جديد",
   "errorsAlreadyStarted": "بدأ وقت الموعد، ما يمكن إلغاؤه",
   "appointmentsShowResults": "عرض النتائج",
+  "errorsSharedDependant": "هالمريض مرتبط بأكثر من حساب، ما يمكن تعديله من التطبيق",
+  "profileFilesNotUploaded": "تم حفظ المريض، بس بعض الملفات ما انرفعت",
   "errorsSlotTaken": "هالوقت انحجز، اختر وقت ثاني",
   "errorsEmergencyUnavailable": "الطوارئ غير متاحة الحين",
   "emergencyAlreadyRequested": "عندك طلب طوارئ قائم",

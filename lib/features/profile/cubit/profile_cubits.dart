@@ -241,11 +241,15 @@ class MedicalState extends Equatable {
 /// H3 medical file: yes / no answers, saved as they are given. The reports
 /// have their own cubit.
 class MedicalCubit extends Cubit<MedicalState> {
-  MedicalCubit(this._repo, {required this.lang}) : super(const MedicalState()) {
+  MedicalCubit(this._repo, {required this.lang, this.dependantId})
+    : super(const MedicalState()) {
     load();
   }
 
   final ProfileRepository _repo;
+
+  /// Null = the account holder's own file.
+  final String? dependantId;
 
   /// Language of the question texts.
   final String lang;
@@ -253,7 +257,7 @@ class MedicalCubit extends Cubit<MedicalState> {
   Future<void> load() async {
     emit(const MedicalState());
     try {
-      final m = await _repo.medical(lang);
+      final m = await _repo.medical(lang, dependantId: dependantId);
       if (isClosed) return;
       emit(MedicalState(status: MedicalStatus.ready, questions: m.questions));
     } catch (e, s) {
@@ -274,7 +278,7 @@ class MedicalCubit extends Cubit<MedicalState> {
     ];
     emit(state.copyWith(questions: after));
     try {
-      await _repo.saveMedical(after);
+      await _repo.saveMedical(after, dependantId: dependantId);
     } catch (e, s) {
       developer.log('Medical answer save failed', error: e, stackTrace: s);
       if (isClosed) return;

@@ -2288,6 +2288,18 @@ abstract class AppLocalizations {
   /// **'عرض النتائج'**
   String get appointmentsShowResults;
 
+  /// No description provided for @errorsSharedDependant.
+  ///
+  /// In ar, this message translates to:
+  /// **'هالمريض مرتبط بأكثر من حساب، ما يمكن تعديله من التطبيق'**
+  String get errorsSharedDependant;
+
+  /// No description provided for @profileFilesNotUploaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ المريض، بس بعض الملفات ما انرفعت'**
+  String get profileFilesNotUploaded;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:

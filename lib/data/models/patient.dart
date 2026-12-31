@@ -154,7 +154,7 @@ class Dependant extends Equatable {
     this.birthDate,
     this.gender,
     this.phone,
-    this.files = const [],
+    this.hasOwnPhone,
   });
 
   final String id;
@@ -169,8 +169,13 @@ class Dependant extends Equatable {
   final CivilCountry? civilCountry;
   final DateTime? birthDate;
   final Gender? gender;
+
+  /// The dependant's number, or the account holder's when they have none.
   final String? phone;
-  final List<String> files;
+
+  /// False when [phone] is the account holder's; null when the server does
+  /// not say.
+  final bool? hasOwnPhone;
 
   /// "مريض تابع تجريبي ١": the names that were filled, joined.
   String get displayName =>
@@ -188,7 +193,7 @@ class Dependant extends Equatable {
     birthDate,
     gender,
     phone,
-    files,
+    hasOwnPhone,
   ];
 }
 
@@ -209,13 +214,11 @@ class MedicalQuestion extends Equatable {
 }
 
 class MedicalProfile extends Equatable {
-  const MedicalProfile({required this.questions, this.files = const []});
+  const MedicalProfile({required this.questions});
 
   final List<MedicalQuestion> questions;
-  final List<String> files;
-
   @override
-  List<Object?> get props => [questions, files];
+  List<Object?> get props => [questions];
 }
 
 /// What the add / edit patient form sends (POST / PUT /dependants). Only the
