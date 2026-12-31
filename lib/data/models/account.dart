@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'social_auth.dart';
+
 class Account extends Equatable {
   const Account({
     required this.id,
@@ -22,6 +24,12 @@ class Account extends Equatable {
 
   /// Linked providers: 'google' and / or 'apple'.
   final List<String> signInProviders;
+
+  /// The provider to sign in with again when there is no password to ask for.
+  SocialProvider get confirmingProvider =>
+      signInProviders.contains('apple') && !signInProviders.contains('google')
+      ? SocialProvider.apple
+      : SocialProvider.google;
 
   Account withPassword() => Account(
     id: id,

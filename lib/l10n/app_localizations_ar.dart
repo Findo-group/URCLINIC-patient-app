@@ -807,6 +807,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationsReadAll => 'اقرأ الكل';
 
   @override
+  String get profileEmailPasswordTitle => 'كلمة المرور الحالية';
+
+  @override
+  String get profileEmailPasswordBody =>
+      'لتغيير بريدك الإلكتروني اكتب كلمة المرور الحالية';
+
+  @override
+  String get profileContinue => 'متابعة';
+
+  @override
   String get profileEditProfile => 'تعديل الملف الشخصي';
 
   @override

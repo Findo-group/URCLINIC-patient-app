@@ -1,4 +1,5 @@
 import '../mock/mock_data.dart';
+import '../models/social_auth.dart';
 import '../models/patient.dart';
 import '../models/verification_challenge.dart';
 
@@ -21,7 +22,13 @@ abstract interface class ProfileRepository {
   Future<void> verifyPhoneChange(String challenge, String code);
 
   /// New email: the code goes to the account phone (round 4, item 3).
-  Future<VerificationChallenge> requestEmailChange(String email);
+  /// The server asks for the current [password], or for [proof] from the
+  /// Google / Apple account when there is no password.
+  Future<VerificationChallenge> requestEmailChange(
+    String email, {
+    String? password,
+    SocialCredential? proof,
+  });
   Future<VerificationChallenge> resendEmailCode(String challenge);
   Future<void> verifyEmailChange(String email, String challenge, String code);
 
@@ -85,8 +92,11 @@ class MockProfileRepository implements ProfileRepository {
   Future<void> verifyPhoneChange(String challenge, String code) async {}
 
   @override
-  Future<VerificationChallenge> requestEmailChange(String email) async =>
-      _mockChallenge;
+  Future<VerificationChallenge> requestEmailChange(
+    String email, {
+    String? password,
+    SocialCredential? proof,
+  }) async => _mockChallenge;
 
   @override
   Future<VerificationChallenge> resendEmailCode(String challenge) async =>

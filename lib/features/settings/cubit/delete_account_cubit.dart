@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../data/models/account.dart';
-import '../../../data/models/social_auth.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 enum DeleteAccountStatus { idle, submitting, done, failure }
@@ -47,20 +46,13 @@ class DeleteAccountCubit extends Cubit<DeleteAccountState> {
   /// Whether the dialog must ask for the password.
   bool get needsPassword => _account?.hasPassword ?? true;
 
-  SocialProvider get _provider {
-    final providers = _account?.signInProviders ?? const <String>[];
-    return providers.contains('apple') && !providers.contains('google')
-        ? SocialProvider.apple
-        : SocialProvider.google;
-  }
-
   Future<void> submit(String password) async {
     if (state.isSubmitting) return;
     emit(const DeleteAccountState(status: DeleteAccountStatus.submitting));
     try {
       final restoreUntil = await _auth.deleteAccount(
         password: needsPassword ? password : null,
-        provider: needsPassword ? null : _provider,
+        provider: needsPassword ? null : _account!.confirmingProvider,
       );
       if (!isClosed) {
         emit(

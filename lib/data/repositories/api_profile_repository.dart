@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/social_auth.dart';
 import '../models/civil_country.dart';
 import '../models/patient.dart';
 import '../models/verification_challenge.dart';
@@ -126,12 +127,23 @@ class ApiProfileRepository extends MockProfileRepository {
     );
   }
 
-  /// Round 4, item 3: the route does not exist on the server yet.
   @override
-  Future<VerificationChallenge> requestEmailChange(String email) async {
+  Future<VerificationChallenge> requestEmailChange(
+    String email, {
+    String? password,
+    SocialCredential? proof,
+  }) async {
     final r = await _dio.post<Map<String, dynamic>>(
       '/me/email/challenge',
-      data: {'email': email},
+      data: {
+        'email': email,
+        'currentPassword': ?password,
+        if (proof != null) ...{
+          'provider': proof.provider.name,
+          'idToken': ?proof.idToken,
+          'nonce': ?proof.nonce,
+        },
+      },
     );
     return _challenge(r.data);
   }

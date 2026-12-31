@@ -18,30 +18,27 @@ import '../cubit/edit_profile_cubit.dart';
 
 /// Shows the 4-digit code dialog for [change]. Completes with true when the
 /// server confirmed the code, false when the patient cancelled.
-/// [accountPhone] is the phone on the account, for "the number ending in …".
 Future<bool> showContactOtpDialog(
   BuildContext context, {
   required ContactChange change,
-  required String accountPhone,
 }) async {
   final confirmed = await showAppDialog<bool>(
     context,
     barrierDismissible: false,
     builder: (_) => BlocProvider(
       create: (c) => ContactOtpCubit(c.read<ProfileRepository>(), change),
-      child: _ContactOtpView(accountPhone: accountPhone),
+      child: const _ContactOtpView(),
     ),
   );
   return confirmed ?? false;
 }
 
 class _ContactOtpView extends StatelessWidget {
-  const _ContactOtpView({required this.accountPhone});
+  const _ContactOtpView();
 
-  final String accountPhone;
-
-  String _lastTwo(BuildContext context) {
-    final digits = accountPhone.replaceAll(RegExp(r'\D'), '');
+  /// The end of the new number the SMS went to.
+  String _lastTwo(BuildContext context, String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
     final two = digits.length < 2
         ? digits
         : digits.substring(digits.length - 2);
@@ -77,7 +74,7 @@ class _ContactOtpView extends StatelessWidget {
             ),
             Text(
               state.challenge.channel == 'sms'
-                  ? copy.authCodeSentSms(_lastTwo(context))
+                  ? copy.authCodeSentSms(_lastTwo(context, cubit.change.value))
                   : copy.authCodeSentEmail,
               textAlign: TextAlign.center,
               style: AppText.body.copyWith(color: AppColors.muted),

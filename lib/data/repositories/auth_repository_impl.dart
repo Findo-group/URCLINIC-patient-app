@@ -146,6 +146,10 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> changePassword(String current, String next) =>
       _guard(() => _remote.changePassword(current, next));
 
+  @override
+  Future<SocialCredential> confirmWith(SocialProvider provider) =>
+      _guard(() => _fresh(provider));
+
   Future<SocialCredential> _fresh(SocialProvider provider) =>
       switch (provider) {
         SocialProvider.google => _social.google(),

@@ -9,6 +9,8 @@ import '../../../core/utils/phone_validation.dart';
 import '../../../data/models/civil_country.dart';
 import '../../../data/models/patient.dart';
 import '../../../data/models/verification_challenge.dart';
+import '../../../data/models/account.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../auth/cubit/signup_validator.dart';
 import 'profile_cubits.dart';
@@ -77,6 +79,26 @@ class ContactChange extends Equatable {
   List<Object?> get props => [kind, value, challenge.challenge];
 }
 
+/// The new [email] waiting for the current password (the password dialog).
+class PasswordRequest extends Equatable {
+  const PasswordRequest({
+    required this.email,
+    required this.attempt,
+    this.wrong = false,
+  });
+
+  final String email;
+
+  /// Grows with each request, so the dialog opens again.
+  final int attempt;
+
+  /// The password given last was rejected.
+  final bool wrong;
+
+  @override
+  List<Object?> get props => [email, attempt, wrong];
+}
+
 class EditProfileState extends Equatable {
   const EditProfileState({
     this.errors = const {},
@@ -85,7 +107,11 @@ class EditProfileState extends Equatable {
     this.pending,
     this.done = false,
     this.failure,
+    this.passwordRequest,
   });
+
+  /// Set while the password dialog must be on screen.
+  final PasswordRequest? passwordRequest;
 
   /// Field → why it is invalid (local checks and server answers).
   final Map<SignupField, SignupIssue> errors;
@@ -113,6 +139,8 @@ class EditProfileState extends Equatable {
     bool? done,
     Failure? failure,
     bool clearFailure = false,
+    PasswordRequest? passwordRequest,
+    bool clearPasswordRequest = false,
   }) => EditProfileState(
     errors: errors ?? this.errors,
     attempt: attempt ?? this.attempt,
@@ -120,20 +148,36 @@ class EditProfileState extends Equatable {
     pending: clearPending ? null : pending ?? this.pending,
     done: done ?? this.done,
     failure: clearFailure ? null : failure ?? this.failure,
+    passwordRequest: clearPasswordRequest
+        ? null
+        : passwordRequest ?? this.passwordRequest,
   );
 
   @override
-  List<Object?> get props => [errors, attempt, saving, pending, done, failure];
+  List<Object?> get props => [
+    errors,
+    attempt,
+    saving,
+    pending,
+    done,
+    failure,
+    passwordRequest,
+  ];
 }
 
 /// Edit profile (page 17). Name, gender, birth date, civil ID and address are
 /// saved with PUT /me. A new phone or email is never saved by that call: each
-/// one asks for a code first (the phone's code goes to the email, the email's
-/// to the phone), one dialog after the other.
+/// one asks for a code first (sent to the new value), one dialog after the
+/// other. A new email also needs the current password, or a fresh Google /
+/// Apple sign-in for an account without one.
 class EditProfileCubit extends Cubit<EditProfileState> {
-  EditProfileCubit(this._repo, this._profile) : super(const EditProfileState());
+  EditProfileCubit(this._repo, this._profile, {this._account, this._auth})
+    : super(const EditProfileState());
 
   final ProfileRepository _repo;
+  final Account? _account;
+  final AuthRepository? _auth;
+  int _passwordAttempt = 0;
   final ProfileCubit _profile;
 
   final _queue = <(ContactKind, String)>[];
@@ -179,6 +223,7 @@ class EditProfileCubit extends Cubit<EditProfileState> {
         saving: true,
         clearFailure: true,
         clearPending: true,
+        clearPasswordRequest: true,
       ),
     );
     _queue.clear();
@@ -238,10 +283,47 @@ class EditProfileCubit extends Cubit<EditProfileState> {
       return;
     }
     final (kind, value) = _queue.removeAt(0);
+    if (kind == ContactKind.email && (_account?.hasPassword ?? true)) {
+      _askPassword(value);
+      return;
+    }
+    await _requestCode(kind, value);
+  }
+
+  void _askPassword(String email, {bool wrong = false}) => emit(
+    state.copyWith(
+      passwordRequest: PasswordRequest(
+        email: email,
+        attempt: ++_passwordAttempt,
+        wrong: wrong,
+      ),
+    ),
+  );
+
+  /// The password dialog closed; null when the user dismissed it.
+  Future<void> emailPassword(String? password) async {
+    final request = state.passwordRequest;
+    if (request == null) return;
+    emit(state.copyWith(clearPasswordRequest: true));
+    if (password == null) return _cancel();
+    await _requestCode(ContactKind.email, request.email, password: password);
+  }
+
+  Future<void> _requestCode(
+    ContactKind kind,
+    String value, {
+    String? password,
+  }) async {
     try {
       final challenge = switch (kind) {
         ContactKind.phone => await _repo.requestPhoneChange(value),
-        ContactKind.email => await _repo.requestEmailChange(value),
+        ContactKind.email => await _repo.requestEmailChange(
+          value,
+          password: password,
+          proof: password == null
+              ? await _auth?.confirmWith(_account!.confirmingProvider)
+              : null,
+        ),
       };
       if (isClosed) return;
       emit(
@@ -255,24 +337,34 @@ class EditProfileCubit extends Cubit<EditProfileState> {
       );
     } catch (e, s) {
       developer.log('Contact change failed', error: e, stackTrace: s);
-      if (!isClosed) _fail(_failure(e), field: kind);
+      if (isClosed) return;
+      final failure = e is Failure ? e : _failure(e);
+      // Closing the Google / Apple sheet is not an error.
+      if (failure.code == 'social_cancelled') return _cancel();
+      if (password != null &&
+          (failure.code == 'invalid_credentials' ||
+              failure.fieldErrors.containsKey('currentPassword'))) {
+        return _askPassword(value, wrong: true);
+      }
+      _fail(failure, field: kind);
     }
   }
 
   /// The code dialog closed: [verified] is true when the server confirmed it.
   Future<void> otpResult(bool verified) async {
     emit(state.copyWith(clearPending: true));
-    if (!verified) {
-      // What was confirmed stays; the unconfirmed change is dropped.
-      _queue.clear();
-      emit(state.copyWith(saving: false));
-      if (_confirmedAny) await _profile.refresh();
-      return;
-    }
+    if (!verified) return _cancel();
     _confirmedAny = true;
     await _profile.refresh();
     if (isClosed) return;
     await _next();
+  }
+
+  /// What was confirmed stays; the unconfirmed change is dropped.
+  Future<void> _cancel() async {
+    _queue.clear();
+    emit(state.copyWith(saving: false));
+    if (_confirmedAny) await _profile.refresh();
   }
 
   /// "غير موثّق · وثّق الآن": sends the verification link. Returns true when sent.

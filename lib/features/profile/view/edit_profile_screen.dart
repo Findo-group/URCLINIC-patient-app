@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../auth/cubit/auth_session_cubit.dart';
 import '../cubit/edit_profile_cubit.dart';
 import '../cubit/profile_cubits.dart';
 import '../widgets/edit_profile_form.dart';
@@ -17,8 +19,12 @@ class EditProfileScreen extends StatelessWidget {
     // Only if opened before the profile arrived (not reachable from H1).
     if (profile == null) return const Scaffold();
     return BlocProvider(
-      create: (c) =>
-          EditProfileCubit(c.read<ProfileRepository>(), c.read<ProfileCubit>()),
+      create: (c) => EditProfileCubit(
+        c.read<ProfileRepository>(),
+        c.read<ProfileCubit>(),
+        account: c.read<AuthSessionCubit>().state.account,
+        auth: c.read<AuthRepository>(),
+      ),
       child: EditProfileForm(profile: profile),
     );
   }

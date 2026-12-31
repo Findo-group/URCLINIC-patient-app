@@ -1646,6 +1646,24 @@ abstract class AppLocalizations {
   /// **'اقرأ الكل'**
   String get notificationsReadAll;
 
+  /// No description provided for @profileEmailPasswordTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة المرور الحالية'**
+  String get profileEmailPasswordTitle;
+
+  /// No description provided for @profileEmailPasswordBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لتغيير بريدك الإلكتروني اكتب كلمة المرور الحالية'**
+  String get profileEmailPasswordBody;
+
+  /// No description provided for @profileContinue.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة'**
+  String get profileContinue;
+
   /// No description provided for @profileEditProfile.
   ///
   /// In ar, this message translates to:

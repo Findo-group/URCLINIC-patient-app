@@ -20,8 +20,8 @@ import '../../../data/models/patient.dart';
 import '../../auth/cubit/signup_validator.dart';
 import '../../auth/widgets/signup_issue_text.dart';
 import '../cubit/edit_profile_cubit.dart';
-import '../cubit/profile_cubits.dart';
 import 'contact_otp_dialog.dart';
+import 'email_password_dialog.dart';
 
 /// Edit profile (page 17): prefilled from the app-level profile. The checks
 /// are the register page's. "تحديث" saves the fields, then asks for a code
@@ -104,15 +104,19 @@ class _EditProfileFormState extends State<EditProfileForm> {
 
   Future<void> _showOtp(ContactChange change) async {
     final cubit = context.read<EditProfileCubit>();
-    final accountPhone =
-        context.read<ProfileCubit>().state.profile?.phone ?? '';
-    final ok = await showContactOtpDialog(
-      context,
-      change: change,
-      accountPhone: accountPhone,
-    );
+    final ok = await showContactOtpDialog(context, change: change);
     if (!mounted) return;
     await cubit.otpResult(ok);
+  }
+
+  Future<void> _askPassword(PasswordRequest request) async {
+    final cubit = context.read<EditProfileCubit>();
+    final password = await showEmailPasswordDialog(
+      context,
+      wrong: request.wrong,
+    );
+    if (!mounted) return;
+    await cubit.emailPassword(password);
   }
 
   Future<void> _verifyEmail() async {
@@ -131,12 +135,18 @@ class _EditProfileFormState extends State<EditProfileForm> {
       listenWhen: (a, b) =>
           a.attempt != b.attempt ||
           (b.pending != null && a.pending != b.pending) ||
+          (b.passwordRequest != null &&
+              a.passwordRequest != b.passwordRequest) ||
           (b.failure != null && a.failure != b.failure) ||
           (!a.done && b.done),
       listener: (context, state) {
         if (state.done) {
           showAppToast(context, copy.profileSaved);
           context.pop();
+          return;
+        }
+        if (state.passwordRequest != null) {
+          _askPassword(state.passwordRequest!);
           return;
         }
         if (state.pending != null) {

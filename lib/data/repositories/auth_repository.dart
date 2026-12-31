@@ -27,6 +27,10 @@ abstract class AuthRepository {
   Future<void> resetPassword(String email, String token, String password);
   Future<void> changePassword(String current, String next);
 
+  /// A fresh token from [provider], proving who holds an account that has no
+  /// password.
+  Future<SocialCredential> confirmWith(SocialProvider provider);
+
   /// First password of a Google / Apple account: asks the provider again.
   Future<void> setFirstPassword(String next, SocialProvider provider);
 

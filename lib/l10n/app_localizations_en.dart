@@ -819,6 +819,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsReadAll => 'Mark all as read';
 
   @override
+  String get profileEmailPasswordTitle => 'Current password';
+
+  @override
+  String get profileEmailPasswordBody =>
+      'Enter your current password to change your email';
+
+  @override
+  String get profileContinue => 'Continue';
+
+  @override
   String get profileEditProfile => 'Edit profile';
 
   @override
