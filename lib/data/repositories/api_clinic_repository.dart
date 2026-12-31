@@ -275,10 +275,16 @@ class ApiClinicRepository extends MockClinicRepository {
   }
 
   @override
-  Future<List<Offer>> clinicOffers(String clinicId) async =>
-      _isServerId(clinicId)
-      ? (await branchOffers(clinicId)).$1
-      : super.clinicOffers(clinicId);
+  Future<List<Offer>> clinicOffers(String clinicId) async {
+    if (!_isServerId(clinicId)) return super.clinicOffers(clinicId);
+    // [clinicId] is a branch id here: its clinic is what its branches share.
+    final clinic = (await _branch(clinicId))['clinicId'];
+    if (!_branchesLoaded) await _loadAllBranches();
+    return [
+      for (final b in _allBranches)
+        if (b['clinicId'] == clinic) ...BranchMapper.offers(b, _allLang),
+    ];
+  }
 
   @override
   Future<List<Doctor>> doctors({

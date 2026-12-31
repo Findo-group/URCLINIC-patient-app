@@ -21,7 +21,8 @@ abstract interface class ClinicRepository {
   /// nothing was loaded (always null for the mock).
   List<InsuranceCompany>? localizedInsuranceCompanies(String lang);
 
-  /// Offers of one clinic (B4 opened from the clinic page).
+  /// Offers of every branch of the clinic that branch [clinicId] belongs to
+  /// (B4 opened from the clinic page).
   Future<List<Offer>> clinicOffers(String clinicId);
 
   /// Offers shown on the clinic page (D1) and the total count.
