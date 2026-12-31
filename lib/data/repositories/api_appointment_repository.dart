@@ -179,7 +179,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
   }
 
   /// POST /branches/{id}/emergency: 201 = created, 200 = a request was
-  /// already open. The server sends no time, so it is the phone's clock.
+  /// already open, with the time of the first request.
   @override
   Future<EmergencyReceipt> bookEmergency({
     required String clinicId,
@@ -191,7 +191,9 @@ class ApiAppointmentRepository implements AppointmentRepository {
     );
     return EmergencyReceipt(
       number: r.data!['id'] as int,
-      createdAt: DateTime.now(),
+      createdAt:
+          DateTime.tryParse('${r.data!['createdAt']}')?.toLocal() ??
+          DateTime.now(),
       alreadyRequested: r.statusCode == 200,
     );
   }
@@ -218,8 +220,16 @@ class ApiAppointmentRepository implements AppointmentRepository {
     String lang,
   ) {
     final profile = branch?['profile'] as Map?;
-    final clinic = serverText(branch?['clinicName'], lang);
-    final branchName = serverText(profile?['name'], lang);
+    // The appointment carries its own branch, also when that branch is no
+    // longer published ([branch] is then null).
+    final own = a['branch'] as Map?;
+    final clinic = serverText(
+      own?['clinicName'] ?? branch?['clinicName'],
+      lang,
+    );
+    final branchName = serverText(own?['name'] ?? profile?['name'], lang);
+    final phone = own?['phone'] ?? profile?['phone'];
+    final mapsUrl = own?['mapsUrl'] ?? profile?['mapsUrl'];
 
     final doctor = (branch?['doctors'] as List? ?? const [])
         .cast<Map>()
@@ -254,7 +264,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
       clinicLabel: branchName.isEmpty ? clinic : '$clinic – $branchName',
       doctorName: _doctorName(serverText(doctor?['name'], lang), lang),
       specialty: _nullIfEmpty(serverText(dept?['name'], lang)),
-      clinicPhone: _nullIfEmpty(profile?['phone'] as String? ?? ''),
+      clinicPhone: _nullIfEmpty(phone as String? ?? ''),
       patientName: serverText(a['patient']?['name'], lang),
       holderName: holder,
       dependantName: holder == null
@@ -280,7 +290,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
         _ => null,
       },
       cancelReason: cancellation?['reason'] as String?,
-      mapsUrl: _nullIfEmpty(profile?['mapsUrl'] as String? ?? ''),
+      mapsUrl: _nullIfEmpty(mapsUrl as String? ?? ''),
       history: _nullIfEmpty(a['note'] as String? ?? ''),
       reports: [
         for (final r in (a['reports'] as List? ?? const []).cast<Map>())
