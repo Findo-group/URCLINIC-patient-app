@@ -52,9 +52,6 @@ class _EmergencySheetBody extends StatelessWidget {
     );
     final receipt = result?.receipt;
     if (receipt == null || !context.mounted) return;
-    if (receipt.alreadyRequested) {
-      showAppToast(context, context.l10n.emergencyAlreadyRequested);
-    }
     navigator.pop();
     router.go(AppRoutes.emergencySuccess, extra: (draft, receipt));
   }

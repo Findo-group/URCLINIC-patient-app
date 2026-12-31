@@ -70,7 +70,7 @@ void main() {
       });
     });
 
-    test('200: the already open request is a success, flagged', () async {
+    test('200: a request is already open, shown as an error', () async {
       final api = FakeApi({
         'POST /branches/7/emergency': const FakeReply({
           'id': 3000,
@@ -79,9 +79,9 @@ void main() {
       });
       final c = _cubit(api);
       await c.confirm();
-      expect(c.state.status, EmergencySummaryStatus.success);
-      expect(c.state.receipt!.alreadyRequested, isTrue);
-      expect(c.state.receipt!.number, 3000);
+      expect(c.state.status, EmergencySummaryStatus.failure);
+      expect(c.state.failure!.code, 'emergency_pending');
+      expect(c.state.receipt, isNull);
     });
 
     test('409: emergency is off, nothing is created', () async {

@@ -33,7 +33,7 @@ class EmergencySummaryState extends Equatable {
 
 /// F2 summary: "تأكيد الحجز" creates the emergency request. The server hands
 /// back the request that is already open instead of creating a second one,
-/// so pressing again after a failure is safe.
+/// so pressing again after a failure is safe. That reply is shown as an error.
 class EmergencySummaryCubit extends Cubit<EmergencySummaryState> {
   EmergencySummaryCubit(this._repo, this._draft)
     : super(const EmergencySummaryState());
@@ -54,6 +54,16 @@ class EmergencySummaryCubit extends Cubit<EmergencySummaryState> {
         dependantId: _draft.dependant?.id,
       );
       if (isClosed) return;
+      // A request is already open, so nothing new was booked.
+      if (receipt.alreadyRequested) {
+        emit(
+          const EmergencySummaryState(
+            status: EmergencySummaryStatus.failure,
+            failure: Failure(code: 'emergency_pending'),
+          ),
+        );
+        return;
+      }
       emit(
         EmergencySummaryState(
           status: EmergencySummaryStatus.success,
