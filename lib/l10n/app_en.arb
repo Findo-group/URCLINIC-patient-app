@@ -544,6 +544,8 @@
     }
   },
   "errorsReportNotFound": "One of the attached reports is no longer there, go back and add it again",
+  "errorsAlreadyStarted": "The appointment time has come, it cannot be cancelled",
+  "appointmentsShowResults": "Show results",
   "errorsSlotTaken": "This time was just booked, pick another time",
   "errorsEmergencyUnavailable": "Emergency is not available right now",
   "emergencyAlreadyRequested": "You already have an open emergency request",

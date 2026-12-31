@@ -31,8 +31,6 @@ class AppointmentsToolbar extends StatelessWidget {
             final f = await showAppointmentsFilterSheet(
               context,
               initial: state.filter,
-              options: state.filterOptions,
-              countFor: cubit.countFor,
             );
             if (f != null) cubit.applyFilter(f);
           },

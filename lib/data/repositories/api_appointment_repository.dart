@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/appointment.dart';
+import '../models/appointment_filter.dart';
 import '../models/booking.dart';
 import '../utils/server_text.dart';
 import 'appointment_repository.dart';
@@ -17,7 +18,8 @@ class ApiAppointmentRepository implements AppointmentRepository {
   // Loaded data kept in both languages so a language switch re-maps it
   // without a new request.
   final _resolved = <int, Map<String, dynamic>?>{};
-  final _rawByTab = <AppointmentsTab, List<Map<String, dynamic>>>{};
+  final _rawByList =
+      <(AppointmentsTab, AppointmentFilter), List<Map<String, dynamic>>>{};
 
   String _lang(Response<dynamic> r) =>
       r.requestOptions.headers['X-Locale'] == 'en' ? 'en' : 'ar';
@@ -34,8 +36,17 @@ class ApiAppointmentRepository implements AppointmentRepository {
         }
       });
 
+  static Map<String, dynamic> _query(AppointmentFilter f) => {
+    'patient': ?f.patient,
+    'doctorId': ?f.doctorId,
+    'branchId': ?f.branchId,
+  };
+
   @override
-  Future<List<Appointment>> list(AppointmentsTab tab) async {
+  Future<List<Appointment>> list(
+    AppointmentsTab tab, {
+    AppointmentFilter filter = const AppointmentFilter(),
+  }) async {
     _branches.clear();
     final raw = <Map<String, dynamic>>[];
     var lang = 'ar';
@@ -45,7 +56,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
     do {
       final r = await _dio.get<Map<String, dynamic>>(
         '/appointments',
-        queryParameters: {'group': tab.name, 'page': page},
+        queryParameters: {'group': tab.name, 'page': page, ..._query(filter)},
       );
       final d = r.data ?? const {};
       lang = _lang(r);
@@ -55,17 +66,58 @@ class ApiAppointmentRepository implements AppointmentRepository {
     } while (page <= last && page <= 10);
 
     final items = await Future.wait(raw.map((a) => _map(a, lang)));
-    _rawByTab[tab] = raw;
+    _rawByList[(tab, filter)] = raw;
     return _sorted(items, tab);
   }
 
   @override
-  List<Appointment>? localized(AppointmentsTab tab, String lang) {
-    final raw = _rawByTab[tab];
+  List<Appointment>? localized(
+    AppointmentsTab tab,
+    String lang, {
+    AppointmentFilter filter = const AppointmentFilter(),
+  }) {
+    final raw = _rawByList[(tab, filter)];
     if (raw == null) return null;
     return _sorted([
       for (final a in raw) _build(a, _resolved[a['branchId'] as int], lang),
     ], tab);
+  }
+
+  @override
+  Future<int> count(AppointmentFilter filter) async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/appointments',
+      queryParameters: {'page': 1, ..._query(filter)},
+    );
+    return r.data?['total'] as int? ?? 0;
+  }
+
+  @override
+  Future<AppointmentChoices> filterChoices() async {
+    final r = await _dio.get<Map<String, dynamic>>('/appointments/filters');
+    final lang = _lang(r);
+    String label(Map<dynamic, dynamic> b) {
+      final clinic = serverText(b['clinicName'], lang);
+      final branch = serverText(b['name'], lang);
+      return branch.isEmpty ? clinic : '$clinic – $branch';
+    }
+
+    final branches = [
+      for (final b in (r.data?['branches'] as List? ?? const []).cast<Map>())
+        (id: b['id'] as int, label: label(b)),
+    ];
+    final labels = {for (final b in branches) b.id: b.label};
+    return AppointmentChoices(
+      branches: branches,
+      doctors: [
+        for (final d in (r.data?['doctors'] as List? ?? const []).cast<Map>())
+          (
+            id: d['id'] as int,
+            name: _doctorName(serverText(d['name'], lang), lang) ?? '',
+            branch: labels[d['branchId']] ?? '',
+          ),
+      ],
+    );
   }
 
   /// Orders a tab's list. The server only says "confirmed" for a past

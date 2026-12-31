@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:developer' as developer;
+
+import 'package:dio/dio.dart';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../data/models/appointment.dart';
+import '../../../data/models/appointment_filter.dart';
 import '../../../data/repositories/appointment_repository.dart';
-import 'appointment_filter.dart';
 
 enum AppointmentsStatus { loading, ready, failure }
 
@@ -21,19 +24,13 @@ class AppointmentsState extends Equatable {
 
   final AppointmentsTab tab;
 
-  /// The tab's list as loaded, before the filter.
+  /// The tab's list, as the server filtered it.
   final List<Appointment> items;
   final AppointmentFilter filter;
   final AppointmentsStatus status;
 
   /// Failure caused by no internet connection (vs. an unknown error).
   final bool offline;
-
-  /// [items] after the filter.
-  List<Appointment> get visible => [...items.where(filter.matches)];
-
-  AppointmentFilterOptions get filterOptions =>
-      AppointmentFilterOptions.of(items);
 
   AppointmentsState copyWith({
     AppointmentsTab? tab,
@@ -64,7 +61,11 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
 
   final AppointmentRepository _repo;
 
+  // Only the newest load may answer.
+  var _request = 0;
+
   Future<void> selectTab(AppointmentsTab tab) async {
+    final request = ++_request;
     emit(
       state.copyWith(
         tab: tab,
@@ -74,13 +75,13 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       ),
     );
     try {
-      final items = await _repo.list(tab);
-      // Ignore a late answer if the tab changed meanwhile.
-      if (isClosed || state.tab != tab) return;
+      final items = await _repo.list(tab, filter: state.filter);
+      // Ignore a late answer if the tab or filter changed meanwhile.
+      if (isClosed || request != _request) return;
       emit(state.copyWith(items: items, status: AppointmentsStatus.ready));
     } catch (e, s) {
       developer.log('Appointments load failed', error: e, stackTrace: s);
-      if (!isClosed && state.tab == tab) {
+      if (!isClosed && request == _request) {
         emit(
           state.copyWith(
             items: const [],
@@ -92,33 +93,37 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     }
   }
 
-  void applyFilter(AppointmentFilter filter) =>
-      emit(state.copyWith(filter: filter));
-
-  void clearFilter() => emit(state.copyWith(filter: const AppointmentFilter()));
-
-  /// How many appointments [filter] would leave: "عرض النتائج (n)".
-  int countFor(AppointmentFilter filter) =>
-      state.items.where(filter.matches).length;
-
-  /// Language switch: shows the list already loaded in [lang], with no
-  /// request. The filter holds the old language's texts, so it is cleared.
-  /// Nothing happens while the list is still loading.
-  void relocalize(String lang) {
-    if (state.status != AppointmentsStatus.ready) return;
-    final items = _repo.localized(state.tab, lang);
-    if (items == null) return;
-    emit(state.copyWith(items: items, filter: const AppointmentFilter()));
+  Future<void> applyFilter(AppointmentFilter filter) {
+    if (filter == state.filter) return Future.value();
+    emit(state.copyWith(filter: filter, items: const []));
+    return selectTab(state.tab);
   }
 
-  /// Returns true when the appointment was cancelled.
-  Future<bool> cancel(int number) async {
+  Future<void> clearFilter() => applyFilter(const AppointmentFilter());
+
+  /// Language switch: shows the list already loaded in [lang], with no
+  /// request. Nothing happens while the list is still loading.
+  void relocalize(String lang) {
+    if (state.status != AppointmentsStatus.ready) return;
+    final items = _repo.localized(state.tab, lang, filter: state.filter);
+    if (items == null) return;
+    emit(state.copyWith(items: items));
+  }
+
+  /// Cancels appointment [number]; returns why it could not, or null.
+  Future<Failure?> cancel(int number) async {
     try {
       await _repo.cancel(number);
     } catch (e, s) {
-      // e.g. 409: it can no longer be cancelled.
       developer.log('Cancel failed', error: e, stackTrace: s);
-      return false;
+      final failure = e is DioException
+          ? Failure.fromDio(e)
+          : const Failure(code: 'unknown');
+      // Its time has come: the list on screen is out of date.
+      if (failure.code == 'already_started' && !isClosed) {
+        unawaited(selectTab(state.tab));
+      }
+      return failure;
     }
     // Drop it from the list already on screen: no reload, no shimmer.
     if (!isClosed) {
@@ -131,6 +136,6 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
         ),
       );
     }
-    return true;
+    return null;
   }
 }

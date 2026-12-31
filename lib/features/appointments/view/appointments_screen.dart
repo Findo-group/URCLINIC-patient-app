@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/error/failure.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/utils/external_launcher.dart';
@@ -31,18 +32,41 @@ class AppointmentsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One cubit for every tab, so the filter stays when the tab changes.
     return BlocProvider(
-      key: ValueKey(tab),
       create: (c) =>
           AppointmentsCubit(c.read<AppointmentRepository>(), tab: tab),
       child: BlocListener<AppLocaleCubit, Locale>(
         listenWhen: (a, b) => a.languageCode != b.languageCode,
         listener: (context, locale) =>
             context.read<AppointmentsCubit>().relocalize(locale.languageCode),
-        child: const _AppointmentsView(),
+        child: _TabSync(tab: tab),
       ),
     );
   }
+}
+
+/// Loads the tab of the URL when it changes.
+class _TabSync extends StatefulWidget {
+  const _TabSync({required this.tab});
+
+  final AppointmentsTab tab;
+
+  @override
+  State<_TabSync> createState() => _TabSyncState();
+}
+
+class _TabSyncState extends State<_TabSync> {
+  @override
+  void didUpdateWidget(_TabSync old) {
+    super.didUpdateWidget(old);
+    if (old.tab != widget.tab) {
+      context.read<AppointmentsCubit>().selectTab(widget.tab);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const _AppointmentsView();
 }
 
 class _AppointmentsView extends StatelessWidget {
@@ -65,16 +89,20 @@ class _AppointmentsView extends StatelessWidget {
 
   Future<void> _confirmCancel(BuildContext context, Appointment a) async {
     final cubit = context.read<AppointmentsCubit>();
+    Failure? failure;
     final ok = await showAppDialog<bool>(
       context,
       builder: (ctx) => CancelConfirmBody(
         number: a.number,
-        onConfirm: () => cubit.cancel(a.number),
+        onConfirm: () async => (failure = await cubit.cancel(a.number)) == null,
       ),
     );
     if (!context.mounted) return;
     if (ok == false) {
-      showAppToast(context, context.l10n.errorsUnknown);
+      showAppToast(
+        context,
+        failure?.message(context.l10n) ?? context.l10n.errorsUnknown,
+      );
       return;
     }
     if (ok != true) return;
@@ -148,7 +176,7 @@ class _AppointmentsView extends StatelessWidget {
           ),
         ];
       case AppointmentsStatus.ready:
-        final items = s.visible;
+        final items = s.items;
         if (items.isEmpty) return const [AppointmentsEmpty()];
         return [
           for (final a in items)

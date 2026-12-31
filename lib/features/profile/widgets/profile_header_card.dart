@@ -4,7 +4,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/arabic_digits.dart';
-import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_surfaces.dart';
 import '../../../data/models/patient.dart';
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
@@ -7,60 +8,70 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_overlays.dart';
-import '../cubit/appointment_filter.dart';
+import '../../../core/widgets/app_error_view.dart';
+import '../../../core/widgets/app_shimmer.dart';
+import '../../../data/models/appointment_filter.dart';
+import '../../../data/repositories/appointment_repository.dart';
+import '../../../data/repositories/profile_repository.dart';
+import '../cubit/appointments_filter_cubit.dart';
 
 /// Opens the G1 filter sheet (`O.apfilter`). Returns the filter to apply, or
 /// null when it was dismissed.
 Future<AppointmentFilter?> showAppointmentsFilterSheet(
   BuildContext context, {
   required AppointmentFilter initial,
-  required AppointmentFilterOptions options,
-  required int Function(AppointmentFilter) countFor,
-}) {
-  final key = GlobalKey<_FilterBodyState>();
-  return showAppSheet<AppointmentFilter>(
+}) async {
+  final cubit = AppointmentsFilterCubit(
+    context.read<AppointmentRepository>(),
+    context.read<ProfileRepository>(),
+    initial: initial,
+  );
+  final result = await showAppSheet<AppointmentFilter>(
     context,
     title: context.l10n.commonFilter,
     trailing: (_) => AppLink(
       context.l10n.homeClear,
       bold: true,
       fontSize: 15,
-      onTap: () => key.currentState?.clear(),
+      onTap: cubit.clear,
     ),
-    builder: (_) => _FilterBody(
-      key: key,
-      initial: initial,
-      options: options,
-      countFor: countFor,
-    ),
+    builder: (_) =>
+        BlocProvider.value(value: cubit, child: const _FilterBody()),
   );
+  await cubit.close();
+  return result;
 }
 
-class _FilterBody extends StatefulWidget {
-  const _FilterBody({
-    super.key,
-    required this.initial,
-    required this.options,
-    required this.countFor,
-  });
-
-  final AppointmentFilter initial;
-  final AppointmentFilterOptions options;
-  final int Function(AppointmentFilter) countFor;
+class _FilterBody extends StatelessWidget {
+  const _FilterBody();
 
   @override
-  State<_FilterBody> createState() => _FilterBodyState();
+  Widget build(BuildContext context) {
+    final cubit = context.read<AppointmentsFilterCubit>();
+    return BlocBuilder<AppointmentsFilterCubit, AppointmentsFilterState>(
+      builder: (context, s) => switch (s.status) {
+        FilterSheetStatus.loading => const _FilterSkeleton(),
+        FilterSheetStatus.failure => AppErrorView(
+          offline: s.offline,
+          onRetry: cubit.load,
+        ),
+        FilterSheetStatus.ready => _Choices(state: s),
+      },
+    );
+  }
 }
 
-class _FilterBodyState extends State<_FilterBody> {
-  late AppointmentFilter _draft = widget.initial;
+class _Choices extends StatelessWidget {
+  const _Choices({required this.state});
 
-  void clear() => setState(() => _draft = const AppointmentFilter());
+  final AppointmentsFilterState state;
 
   @override
   Widget build(BuildContext context) {
     final copy = context.l10n;
-    final o = widget.options;
+    final cubit = context.read<AppointmentsFilterCubit>();
+    final draft = state.draft;
+    final count = state.count;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,44 +83,75 @@ class _FilterBodyState extends State<_FilterBody> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.s12,
               children: [
-                _Section(
+                _Section<String>(
                   title: copy.commonPatient,
-                  selected: _draft.patient,
-                  onPick: (v) => setState(() => _draft = _draft.withPatient(v)),
+                  selected: draft.patient,
+                  onPick: (v) => cubit.pick(draft.withPatient(v)),
                   choices: [
-                    if (o.hasMe) (AppointmentFilter.me, copy.bookingMe, null),
-                    for (final name in o.dependants) (name, name, null),
+                    (AppointmentFilter.me, copy.bookingMe, null),
+                    for (final p in state.patients) (p.id, p.name, null),
                   ],
                 ),
-                _Section(
+                _Section<int>(
                   title: copy.commonDoctor,
-                  selected: _draft.doctor,
-                  onPick: (v) => setState(() => _draft = _draft.withDoctor(v)),
+                  selected: draft.doctorId,
+                  onPick: (v) => cubit.pick(draft.withDoctor(v)),
                   choices: [
-                    for (final d in o.doctors) (d.name, d.name, d.clinic),
+                    for (final d in state.choices.doctors)
+                      (d.id, d.name, d.branch),
                   ],
                 ),
-                _Section(
+                _Section<int>(
                   title: copy.commonClinic,
-                  selected: _draft.clinic,
-                  onPick: (v) => setState(() => _draft = _draft.withClinic(v)),
-                  choices: [for (final c in o.clinics) (c, c, null)],
+                  selected: draft.branchId,
+                  onPick: (v) => cubit.pick(draft.withBranch(v)),
+                  choices: [
+                    for (final b in state.choices.branches)
+                      (b.id, b.label, null),
+                  ],
                 ),
               ],
             ),
           ),
         ),
         AppButton(
-          copy.homeShowResults(context.digits(widget.countFor(_draft))),
-          onPressed: () => Navigator.pop(context, _draft),
+          count == null
+              ? copy.appointmentsShowResults
+              : copy.homeShowResults(context.digits(count)),
+          loading: state.counting,
+          onPressed: () => Navigator.pop(context, draft),
         ),
       ],
     );
   }
 }
 
+/// Placeholder of the choice rows while they load.
+class _FilterSkeleton extends StatelessWidget {
+  const _FilterSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppShimmer(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s10,
+        children: [
+          ShimmerBox(width: 90),
+          ShimmerBox(height: 46, radius: AppRadius.sm),
+          ShimmerBox(height: 46, radius: AppRadius.sm),
+          ShimmerBox(width: 90),
+          ShimmerBox(height: 46, radius: AppRadius.sm),
+          ShimmerBox(height: 46, radius: AppRadius.sm),
+        ],
+      ),
+    );
+  }
+}
+
 /// A titled group of radio choices; "الكل" (null) always comes first.
-class _Section extends StatelessWidget {
+class _Section<T> extends StatelessWidget {
   const _Section({
     required this.title,
     required this.selected,
@@ -118,11 +160,11 @@ class _Section extends StatelessWidget {
   });
 
   final String title;
-  final String? selected;
-  final ValueChanged<String?> onPick;
+  final T? selected;
+  final ValueChanged<T?> onPick;
 
   /// (value, title, subtitle)
-  final List<(String, String, String?)> choices;
+  final List<(T, String, String?)> choices;
 
   @override
   Widget build(BuildContext context) {

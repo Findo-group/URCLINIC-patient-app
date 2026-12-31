@@ -1184,6 +1184,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'One of the attached reports is no longer there, go back and add it again';
 
   @override
+  String get errorsAlreadyStarted =>
+      'The appointment time has come, it cannot be cancelled';
+
+  @override
+  String get appointmentsShowResults => 'Show results';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

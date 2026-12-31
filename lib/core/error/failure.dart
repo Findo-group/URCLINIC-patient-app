@@ -30,6 +30,7 @@ class Failure implements Exception {
         'too_many_requests' => l10n.errorsTooManyRequests,
         'slot_taken' => l10n.errorsSlotTaken,
         'report_not_found' => l10n.errorsReportNotFound,
+        'already_started' => l10n.errorsAlreadyStarted,
         'invalid_code' => l10n.errorsInvalidCode,
         'account_exists' => l10n.errorsAccountExists,
         'sms_cooldown' => l10n.errorsSmsCooldown,

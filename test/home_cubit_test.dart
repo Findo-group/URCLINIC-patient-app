@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:urclinic_patient_app/data/models/appointment_filter.dart';
 import 'package:urclinic_patient_app/data/mock/mock_data.dart';
 import 'package:urclinic_patient_app/data/models/advert.dart';
 import 'package:urclinic_patient_app/data/models/appointment.dart';
@@ -26,8 +27,10 @@ class _Home extends HomeRepository {
 
 class _FailingAppointments extends MockAppointmentRepository {
   @override
-  Future<List<Appointment>> list(AppointmentsTab tab) async =>
-      throw Exception('boom');
+  Future<List<Appointment>> list(
+    AppointmentsTab tab, {
+    AppointmentFilter filter = const AppointmentFilter(),
+  }) async => throw Exception('boom');
 }
 
 Future<HomeCubit> _load(HomeCubit cubit) async {

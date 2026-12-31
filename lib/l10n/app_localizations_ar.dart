@@ -1171,6 +1171,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'أحد التقارير المرفقة ما عاد موجود، ارجع وأضفه من جديد';
 
   @override
+  String get errorsAlreadyStarted => 'بدأ وقت الموعد، ما يمكن إلغاؤه';
+
+  @override
+  String get appointmentsShowResults => 'عرض النتائج';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

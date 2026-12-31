@@ -2276,6 +2276,18 @@ abstract class AppLocalizations {
   /// **'أحد التقارير المرفقة ما عاد موجود، ارجع وأضفه من جديد'**
   String get errorsReportNotFound;
 
+  /// No description provided for @errorsAlreadyStarted.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأ وقت الموعد، ما يمكن إلغاؤه'**
+  String get errorsAlreadyStarted;
+
+  /// No description provided for @appointmentsShowResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض النتائج'**
+  String get appointmentsShowResults;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:
