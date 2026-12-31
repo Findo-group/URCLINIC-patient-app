@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_patient_app/features/auth/view/login_screen.dart';
 
@@ -23,6 +24,7 @@ import '../../features/clinic/view/clinic_screen.dart';
 import '../../features/emergency/view/emergency_success_screen.dart';
 import '../../features/home/view/home_screen.dart';
 import '../../features/map/view/map_screen.dart';
+import '../../features/notifications/cubit/push_cubit.dart';
 import '../../features/notifications/view/notifications_screen.dart';
 import '../../features/offers/view/offers_screen.dart';
 import '../../features/patients/view/patient_form_screen.dart';
@@ -253,20 +255,50 @@ final appRouter = GoRouter(
   ],
 );
 
-class _TabShell extends StatelessWidget {
+class _TabShell extends StatefulWidget {
   const _TabShell({required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
+  State<_TabShell> createState() => _TabShellState();
+}
+
+/// The shell exists only once signed in and past the splash: here the push
+/// permission is asked and a tapped push is opened.
+class _TabShellState extends State<_TabShell> {
+  StatefulNavigationShell get shell => widget.shell;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final push = context.read<PushCubit>();
+      push.askPermission();
+      _openPush(push.state.link);
+    });
+  }
+
+  void _openPush(String? link) {
+    if (link == null) return;
+    context.read<PushCubit>().linkOpened();
+    link == AppRoutes.home ? appRouter.go(link) : appRouter.push(link);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      body: shell,
-      bottomNavigationBar: AppTabBar(
-        index: shell.currentIndex,
-        // Demo tab links always open the tab's first screen.
-        onTap: (i) => shell.goBranch(i, initialLocation: true),
+    return BlocListener<PushCubit, PushState>(
+      listenWhen: (previous, current) => previous.link != current.link,
+      listener: (context, state) => _openPush(state.link),
+      child: Scaffold(
+        extendBody: true,
+        body: shell,
+        bottomNavigationBar: AppTabBar(
+          index: shell.currentIndex,
+          // Demo tab links always open the tab's first screen.
+          onTap: (i) => shell.goBranch(i, initialLocation: true),
+        ),
       ),
     );
   }

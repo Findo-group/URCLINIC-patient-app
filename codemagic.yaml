@@ -3,7 +3,9 @@
 #   1. Teams > Integrations > App Store Connect: add the API key (.p8, Key ID,
 #      Issuer ID) and name it exactly as `integrations.app_store_connect` below.
 #   2. Apple Developer: App ID com.urclinic.patient with "Sign in with Apple"
-#      enabled, and the app created in App Store Connect.
+#      and "Push Notifications" enabled, and the app created in App Store
+#      Connect.
+#   3. Firebase console (urclinic-518404): upload the APNs key (.p8).
 workflows:
   ios-testflight:
     name: iOS TestFlight

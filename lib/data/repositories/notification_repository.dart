@@ -9,6 +9,9 @@ abstract interface class NotificationRepository {
   /// first load.
   List<AppNotification>? localized(String lang);
 
+  /// GET /notifications/{id}, for a tapped push.
+  Future<AppNotification> byId(int id);
+
   /// GET /notifications/unread-count.
   Future<int> unreadCount();
 
@@ -28,6 +31,10 @@ class MockNotificationRepository implements NotificationRepository {
 
   @override
   List<AppNotification>? localized(String lang) => _items;
+
+  @override
+  Future<AppNotification> byId(int id) async =>
+      _items.firstWhere((n) => n.id == id);
 
   @override
   Future<int> unreadCount() async => _items.where((n) => !n.read).length;

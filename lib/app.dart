@@ -29,6 +29,9 @@ import 'data/repositories/profile_repository.dart';
 
 import 'data/datasources/auth_remote_datasource.dart';
 import 'data/datasources/social_auth_datasource.dart';
+import 'data/datasources/push_messaging.dart';
+import 'data/repositories/push_repository.dart';
+import 'features/notifications/cubit/push_cubit.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'features/auth/cubit/auth_session_cubit.dart';
 import 'features/home/cubit/home_cubit.dart';
@@ -36,9 +39,14 @@ import 'features/profile/cubit/profile_cubits.dart';
 import 'data/repositories/auth_repository.dart';
 
 class UrclinicPatientApp extends StatelessWidget {
-  const UrclinicPatientApp({super.key, required this.localeCubit});
+  const UrclinicPatientApp({
+    super.key,
+    required this.localeCubit,
+    this.push = const NoPushMessaging(),
+  });
 
   final AppLocaleCubit localeCubit;
+  final PushMessaging push;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +93,10 @@ class UrclinicPatientApp extends StatelessWidget {
           create: (context) =>
               ApiNotificationRepository(context.read<ApiClient>().dio),
         ),
+        RepositoryProvider<PushRepository>(
+          create: (context) =>
+              PushRepository(context.read<ApiClient>().dio, push),
+        ),
         RepositoryProvider<MedicalRepository>(
           create: (context) =>
               ApiMedicalRepository(context.read<ApiClient>().dio),
@@ -104,11 +116,20 @@ class UrclinicPatientApp extends StatelessWidget {
           BlocProvider<AppLocaleCubit>.value(value: localeCubit),
           BlocProvider<AuthSessionCubit>(
             create: (context) {
-              final session = AuthSessionCubit(context.read<AuthRepository>());
+              final session = AuthSessionCubit(
+                context.read<AuthRepository>(),
+                beforeLogout: context.read<PushRepository>().unregister,
+              );
               context.read<ApiClient>().onSessionExpired = session.expire;
               unawaited(session.restoreSession());
               return session;
             },
+          ),
+          BlocProvider<PushCubit>(
+            create: (context) => PushCubit(
+              context.read<PushRepository>(),
+              context.read<NotificationRepository>(),
+            ),
           ),
           // App level: the splash loads both once after sign-in.
           BlocProvider<ProfileCubit>(
@@ -168,7 +189,15 @@ class _LocalizedApp extends StatelessWidget {
               listener: (context, state) {
                 unawaited(context.read<ProfileCubit>().load());
                 unawaited(context.read<HomeCubit>().load());
+                unawaited(context.read<PushCubit>().start());
               },
+            ),
+            // A push arrived or was opened: the home dot may be out of date.
+            BlocListener<PushCubit, PushState>(
+              listenWhen: (previous, current) =>
+                  previous.changes != current.changes,
+              listener: (context, state) =>
+                  unawaited(context.read<HomeCubit>().refreshUnread()),
             ),
             // The account language (login, or saved from the settings).
             BlocListener<ProfileCubit, ProfileState>(
@@ -187,6 +216,7 @@ class _LocalizedApp extends StatelessWidget {
               listener: (context, state) {
                 context.read<ProfileCubit>().reset();
                 context.read<HomeCubit>().reset();
+                unawaited(context.read<PushCubit>().stop());
               },
             ),
           ],

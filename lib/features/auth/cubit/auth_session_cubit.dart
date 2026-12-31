@@ -41,9 +41,13 @@ class AuthSessionState extends Equatable {
 }
 
 class AuthSessionCubit extends Cubit<AuthSessionState> {
-  AuthSessionCubit(this._auth) : super(const AuthSessionState.checking());
+  AuthSessionCubit(this._auth, {this.beforeLogout})
+    : super(const AuthSessionState.checking());
 
   final AuthRepository _auth;
+
+  /// Work that still needs the session (removing the push token).
+  final Future<void> Function()? beforeLogout;
 
   Future<void> restoreSession() async {
     emit(const AuthSessionState.checking());
@@ -82,6 +86,7 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
     if (state.loggingOut) return;
     emit(state.copyWith(loggingOut: true));
     try {
+      await beforeLogout?.call();
       await _auth.logout();
     } catch (_) {
       // The repository clears local credentials even if the server is offline.
