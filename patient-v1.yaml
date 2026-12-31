@@ -611,8 +611,19 @@ paths:
     delete:
       summary: Request account deletion
       responses:
-        '204':
-          description: No content
+        '200':
+          description: The account is deleted and can be restored until restoreUntil (60 days)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  restoreUntil:
+                    type: string
+                    format: date-time
+                    description: The same deadline that 409 deletion_pending gives at log in.
+                required:
+                - restoreUntil
         '401':
           description: Authentication required or invalid_credentials
           content:
@@ -1457,9 +1468,14 @@ paths:
                   status:
                     type: string
                     example: new
+                  createdAt:
+                    type: string
+                    format: date-time
+                    description: When the request was sent (UTC). A repeated call gives the first request's time.
                 required:
                 - id
                 - status
+                - createdAt
         '401':
           description: Authentication required or invalid_credentials
           content:
@@ -1502,9 +1518,14 @@ paths:
                   status:
                     type: string
                     example: new
+                  createdAt:
+                    type: string
+                    format: date-time
+                    description: When the request was sent (UTC). A repeated call gives the first request's time.
                 required:
                 - id
                 - status
+                - createdAt
       requestBody:
         required: false
         content:
@@ -1661,7 +1682,10 @@ paths:
       description: Send the same key and payload when retrying. A filled or unavailable
         time returns 409 slot_taken. A reportIds entry that is not a report of the same
         person (the holder, or the dependant in dependantId) returns 404 report_not_found. A reused key with a different payload returns
-        409 idempotency_conflict.
+        409 idempotency_conflict. With offerId, 404 offer_not_found means there is no such offer; 409
+        offer_unavailable means it was paused, has ended or has not started, so offer to book without
+        it; 422 errors.offerId means it belongs to another branch, is for another speciality, or day
+        is outside its from and to. slot_taken is checked before all of these.
       parameters:
       - name: Idempotency-Key
         in: header
@@ -2173,7 +2197,7 @@ paths:
         the deletion stay cancelled.
   /password/forgot:
     post:
-      summary: Request an email password reset
+      summary: Email a password reset code
       responses:
         '204':
           description: No content
@@ -2202,11 +2226,13 @@ paths:
                   format: email
               required:
               - email
-      description: Returns 204 for unknown email addresses as well. The email carries
-        an expiring reset token.
-  /password/reset:
+      description: The email carries a 6-digit code (not 4, because anyone can ask for it),
+        valid for 10 minutes and 5 wrong tries. A new one after 30 seconds (429 sms_cooldown
+        before that) and at most 5 an hour (429 with Retry-After). Unknown addresses get the
+        same answers. A Google or Apple account without a password can set one this way.
+  /password/verify:
     post:
-      summary: Set a new password with the emailed token
+      summary: Check the emailed code before asking for the new password (optional)
       responses:
         '204':
           description: No content
@@ -2235,6 +2261,46 @@ paths:
                   format: email
                 token:
                   type: string
+                  pattern: ^\d{6}$
+              required:
+              - email
+              - token
+      description: 204 when the code is right; send the same code to POST /password/reset. 422
+        invalid_token otherwise, and it counts as a wrong try.
+  /password/reset:
+    post:
+      summary: Set a new password with the emailed code
+      responses:
+        '204':
+          description: No content
+        '422':
+          description: Validation failed. Read message and optional errors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Retry after the rate limit resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                token:
+                  type: string
+                  pattern: ^\d{6}$
+                  description: The 6-digit code from the email.
+                  example: '042713'
                 password:
                   type: string
                   format: password
@@ -2244,8 +2310,9 @@ paths:
               - email
               - token
               - password
-      description: The reset token expires after one hour and can be used once. All
-        previous API access tokens are revoked.
+      description: 422 invalid_token when the code is wrong, expired or was tried 5 times.
+        The code works once. Every device is signed out and no token is returned, so open
+        the log in screen.
   /me/password:
     put:
       summary: Change the current account password
@@ -2357,12 +2424,12 @@ paths:
               - challenge
               - code
       description: The challenge and code of POST /me/email/challenge, with the same email.
-        The new email starts unverified and gets the verification link. A wrong or expired
+        The new email is verified at once and the old address is told about the change. A wrong or expired
         code, or another email, answers 422 invalid_code; 409 stale when the phone, email
         or password changed after the code was sent.
   /me/email/challenge:
     post:
-      summary: Ask to change the email; the code goes by SMS to the registered phone
+      summary: Ask to change the email; the code goes to the new address
       responses:
         '202':
           description: Verification requested
@@ -2413,12 +2480,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '503':
-          description: sms_unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
@@ -2429,11 +2490,30 @@ paths:
                 email:
                   type: string
                   format: email
+                  maxLength: 254
+                currentPassword:
+                  type: string
+                  format: password
+                provider:
+                  type: string
+                  enum:
+                  - google
+                  - apple
+                  description: With idToken, instead of the password, for an account
+                    linked to Google or Apple (Profile.signInProviders).
+                idToken:
+                  type: string
+                  description: A fresh ID token from that provider, for the signed-in
+                    patient's own Google/Apple account.
+                nonce:
+                  type: string
+                  description: Optional. The raw nonce the app put in the sign-in request.
               required:
               - email
-      description: No password is needed, for Google and Apple accounts too. 409 email_taken
-        when an account already has it. 503 sms_unavailable while the server has no SMS
-        provider, because this code is never emailed. Confirm with PUT /me/email.
+      description: Send currentPassword, or provider + idToken for a Google or Apple account; a
+        wrong one answers 422 invalid_credentials. Checked before any code is sent. 422 errors.email when it is not an email address, is longer than 254
+        characters or is the account's own; 409 email_taken when another account has it.
+        channel is always email. Confirm with PUT /me/email.
   /me/email/resend:
     post:
       summary: Resend the email change code
@@ -2477,12 +2557,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           description: Retry after the rate limit resets.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: sms_unavailable
           content:
             application/json:
               schema:
@@ -2577,7 +2651,7 @@ paths:
           type: string
   /me/phone/challenge:
     post:
-      summary: Ask to change the phone; the code goes to the registered email
+      summary: Ask to change the phone; the code goes by SMS to the new number
       responses:
         '202':
           description: Verification requested
@@ -2643,12 +2717,15 @@ paths:
               properties:
                 phone:
                   type: string
+                  pattern: ^(41|[569]\d)\d{6}$
                   example: '55555012'
               required:
               - phone
-      description: No password is needed, for Google and Apple accounts too. The new number
-        itself is not checked. 409 phone_taken when an account already has it. Confirm
-        with POST /me/phone/verify.
+      description: No password is needed, for Google and Apple accounts too. Checked before any
+        code is sent. 422 errors.phone when it is not a Kuwait mobile number (8 digits from 5,
+        6, 9 or 41) or is the account's own; 409 phone_taken when another account has it. While
+        the server has no SMS provider the code goes to the registered email and channel is
+        email. Confirm with POST /me/phone/verify.
   /me/phone/resend:
     post:
       summary: Resend the phone change code
@@ -3113,6 +3190,9 @@ components:
           type: string
           description: The dependant's own number, or the account holder's when they have
             none. Never null. Read from the account, so it follows the holder's number.
+        hasOwnPhone:
+          type: boolean
+          description: false when phone is the account holder's. Show the field empty then.
       required:
       - id
       - name
@@ -3121,6 +3201,7 @@ components:
       - civilCountry
       - civilId
       - phone
+      - hasOwnPhone
       - relationship
     DependantInput:
       type: object
@@ -3345,6 +3426,13 @@ components:
           description: Reports already uploaded with POST /medical-reports for the same
             person, shown to the clinic with this appointment. Part of the idempotency
             payload (the order does not matter; empty is the same as not sent).
+        offerId:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: The offer the patient is booking from. null or not sent is a usual
+            booking. Works with dependantId. Part of the idempotency payload. See the errors
+            under POST /appointments.
       required:
       - branchId
       - doctorId
@@ -3396,6 +3484,46 @@ components:
             from the app.
         branchId:
           type: integer
+        branch:
+          type: object
+          description: The branch as last published. Present even when GET /branches/{id} answers 404
+            because the branch closed.
+          properties:
+            id:
+              type: integer
+            clinicName:
+              $ref: '#/components/schemas/Bilingual'
+            name:
+              $ref: '#/components/schemas/Bilingual'
+            logo:
+              type: string
+              nullable: true
+            area:
+              $ref: '#/components/schemas/Area'
+            address:
+              $ref: '#/components/schemas/Bilingual'
+            phone:
+              type: string
+            mapsUrl:
+              type: string
+            coordinates:
+              type: object
+              nullable: true
+              properties:
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+          required:
+          - id
+          - clinicName
+          - name
+          - logo
+          - area
+          - address
+          - phone
+          - mapsUrl
+          - coordinates
         doctorId:
           type: integer
           nullable: true
@@ -3443,6 +3571,12 @@ components:
             required:
             - id
             - name
+        offer:
+          $ref: '#/components/schemas/BookedOffer'
+        createdAt:
+          type: string
+          format: date-time
+          description: When it was booked or sent (UTC).
         updatedAt:
           type: string
         patient:
@@ -3450,6 +3584,40 @@ components:
           properties:
             id:
               type: integer
+            isSelf:
+              type: boolean
+              description: true for the account holder. Holders and dependants are numbered apart, so
+                an id alone does not say which one it is.
+            relationship:
+              type: string
+              nullable: true
+              description: The dependant's relationship to the account holder (see Dependant); null
+                for the holder. Old records may have other.
+            holder:
+              type: object
+              description: Only for a dependant, the account holder who booked.
+              properties:
+                name:
+                  $ref: '#/components/schemas/Bilingual'
+                phone:
+                  type: string
+                relationship:
+                  type: string
+                  enum:
+                  - husband
+                  - wife
+                  - mother
+                  - father
+                  - children
+                  - grandchildren
+                  - siblings
+                  - grandparents
+                  - helper
+                  - other
+              required:
+              - name
+              - phone
+              - relationship
             name:
               $ref: '#/components/schemas/Bilingual'
             civilCountry:
@@ -3503,6 +3671,8 @@ components:
                 - name
           required:
           - id
+          - isSelf
+          - relationship
           - name
           - civilCountry
           - civilId
@@ -3532,16 +3702,31 @@ components:
           - 'on'
           - reason
       required:
+      - offer
       - id
       - branchId
+      - branch
       - doctorId
       - specialityId
       - day
       - time
       - status
       - reports
+      - createdAt
       - updatedAt
       - patient
+    Area:
+      type: object
+      nullable: true
+      description: The name behind areaId; null when the branch has none.
+      properties:
+        id:
+          type: integer
+        name:
+          $ref: '#/components/schemas/Bilingual'
+      required:
+      - id
+      - name
     Branch:
       type: object
       properties:
@@ -3550,11 +3735,14 @@ components:
         clinicId:
           type: integer
           description: The clinic this branch belongs to, for the clinicId filter.
+        area:
+          $ref: '#/components/schemas/Area'
         distance:
           type: number
           nullable: true
           description: Kilometres in a straight line. Only in GET /branches?sort=nearest;
-            null when the branch's Maps link has no pin.
+            null when the branch's Maps link has no pin. The pin of a short link is found
+            within a few minutes of saving it.
         clinicName:
           $ref: '#/components/schemas/Bilingual'
         profile:
@@ -3747,6 +3935,73 @@ components:
       - certificates
       - weekly
       - exceptions
+    BookedOffer:
+      type: object
+      nullable: true
+      description: >-
+        The offer this appointment was booked with, copied at booking time. It stays the same when
+        the clinic later edits, pauses or deletes the offer, or when the offer ends. null when booked
+        without an offer, for emergency requests and for appointments made before this field existed.
+        Returned for every appointment, cancelled and completed included.
+      properties:
+        id:
+          type: integer
+          description: The offer's id. The offer itself may no longer exist.
+        discountType:
+          type: string
+          enum:
+          - percent
+          - amount
+        discount:
+          type: number
+          example: 20
+        text:
+          type: string
+          nullable: true
+          description: The clinic's own words, up to 60 characters. Always set when speciality is
+            null; null when the offer is on a speciality.
+        from:
+          type: string
+          format: date
+          example: '2026-12-26'
+        to:
+          type: string
+          format: date
+          example: '2027-01-25'
+        speciality:
+          type: object
+          nullable: true
+          description: null for an offer the clinic typed itself. Show text as the title then.
+          properties:
+            id:
+              type: integer
+            name:
+              $ref: '#/components/schemas/Bilingual'
+          required:
+          - id
+          - name
+        services:
+          type: array
+          description: The services the discount covers. Empty for an offer the clinic typed itself.
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                $ref: '#/components/schemas/Bilingual'
+            required:
+            - id
+            - name
+      required:
+      - id
+      - discountType
+      - discount
+      - text
+      - from
+      - to
+      - speciality
+      - services
     Offer:
       type: object
       properties:
@@ -3757,9 +4012,13 @@ components:
         specialityId:
           type: integer
           nullable: true
+          description: null for an offer the clinic typed itself («أخرى»). It then has text, no
+            serviceIds, and can be booked with any speciality of the branch.
         text:
           type: string
           nullable: true
+          description: The clinic's own words, up to 60 characters. Always set when specialityId is
+            null; null otherwise.
         discountType:
           type: string
           enum:
@@ -3775,6 +4034,7 @@ components:
             type: integer
         booked:
           type: integer
+          description: How many appointments were booked with this offer and not cancelled. Counted live.
         paused:
           type: string
           nullable: true
