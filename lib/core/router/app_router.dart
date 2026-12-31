@@ -151,7 +151,9 @@ final _screens = <String, GoRouterWidgetBuilder>{
   AppRoutes.settings: (_, s) =>
       SettingsScreen(notificationsOn: s.uri.queryParameters['v'] != 'off'),
   AppRoutes.changePassword: (_, _) => const ChangePasswordScreen(),
-  AppRoutes.pendingDeletion: (_, _) => const PendingDeletionScreen(),
+  AppRoutes.pendingDeletion: (_, s) => PendingDeletionScreen(
+    restoreUntil: s.extra is DateTime ? s.extra! as DateTime : null,
+  ),
   AppRoutes.about: (_, _) => const AboutScreen(),
 };
 

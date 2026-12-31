@@ -118,19 +118,22 @@ class AuthRemoteDataSource {
         },
       );
 
-  /// DELETE /me: [password], or a fresh provider token [c].
-  Future<void> deleteAccount({String? password, SocialCredential? c}) =>
-      _dio.delete<dynamic>(
-        '/me',
-        data: {
-          'password': ?password,
-          if (c != null) ...{
-            'provider': c.provider.name,
-            'idToken': ?c.idToken,
-            'nonce': ?c.nonce,
-          },
+  /// DELETE /me: [password], or a fresh provider token [c]. The body is empty
+  /// on servers that answer 204.
+  Future<Json> deleteAccount({String? password, SocialCredential? c}) async {
+    final res = await _dio.delete<dynamic>(
+      '/me',
+      data: {
+        'password': ?password,
+        if (c != null) ...{
+          'provider': c.provider.name,
+          'idToken': ?c.idToken,
+          'nonce': ?c.nonce,
         },
-      );
+      },
+    );
+    return res.data is Map ? res.data as Json : <String, dynamic>{};
+  }
 
   Future<Json> me() async => (await _dio.get<Json>('/me')).data!;
 

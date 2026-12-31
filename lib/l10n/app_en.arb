@@ -39,6 +39,14 @@
   "authHaveAccount": "Already have an account?",
   "authRestoreTitle": "Restore account",
   "authRestoreBody": "This account is pending deletion. Would you like to restore it?",
+  "authRestoreBodyDays": "This account will be deleted in {days} days. Would you like to restore it?",
+  "@authRestoreBodyDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "authLater": "Later",
   "authAppleLogin": "Continue with Apple",
   "authGoogleLogin": "Continue with Google",
@@ -336,6 +344,7 @@
   "settingsConfirmDelete": "Confirm deletion request",
   "settingsDeletingBody": "You requested to delete your account. Within 60 days of the request you can restore it, but cancelled appointments will not be restored. After that the deletion is permanent and nothing can be recovered.",
   "settingsRestore": "Restore account",
+  "settingsDeletionPending": "Your account is waiting for deletion",
   "settingsLogout": "Log out",
   "settingsHelp": "Help and support",
   "settingsCancellation": "Cancellation policy",

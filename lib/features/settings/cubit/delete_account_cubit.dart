@@ -14,26 +14,35 @@ class DeleteAccountState extends Equatable {
   const DeleteAccountState({
     this.status = DeleteAccountStatus.idle,
     this.failure,
+    this.restoreUntil,
   });
 
   final DeleteAccountStatus status;
   final Failure? failure;
 
+  /// Set when [status] is [DeleteAccountStatus.done].
+  final DateTime? restoreUntil;
+
   bool get isSubmitting => status == DeleteAccountStatus.submitting;
 
   @override
-  List<Object?> get props => [status, failure];
+  List<Object?> get props => [status, failure, restoreUntil];
 }
 
 /// "تأكيد طلب الحذف": asks the server to delete the account. An account with
 /// a password confirms with it; one that only signs in with Google / Apple
 /// confirms with that provider again.
 class DeleteAccountCubit extends Cubit<DeleteAccountState> {
-  DeleteAccountCubit(this._auth, this._account)
-    : super(const DeleteAccountState());
+  DeleteAccountCubit(this._auth, this._account, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(const DeleteAccountState());
+
+  /// How long a deleted account can be restored.
+  static const gracePeriod = Duration(days: 60);
 
   final AuthRepository _auth;
   final Account? _account;
+  final DateTime Function() _now;
 
   /// Whether the dialog must ask for the password.
   bool get needsPassword => _account?.hasPassword ?? true;
@@ -49,12 +58,17 @@ class DeleteAccountCubit extends Cubit<DeleteAccountState> {
     if (state.isSubmitting) return;
     emit(const DeleteAccountState(status: DeleteAccountStatus.submitting));
     try {
-      await _auth.deleteAccount(
+      final restoreUntil = await _auth.deleteAccount(
         password: needsPassword ? password : null,
         provider: needsPassword ? null : _provider,
       );
       if (!isClosed) {
-        emit(const DeleteAccountState(status: DeleteAccountStatus.done));
+        emit(
+          DeleteAccountState(
+            status: DeleteAccountStatus.done,
+            restoreUntil: restoreUntil ?? _now().add(gracePeriod),
+          ),
+        );
       }
     } on Failure catch (failure) {
       // Closing the Google / Apple sheet is not an error.

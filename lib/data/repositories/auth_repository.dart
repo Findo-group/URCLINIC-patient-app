@@ -28,7 +28,9 @@ abstract class AuthRepository {
   Future<void> setFirstPassword(String next, SocialProvider provider);
 
   /// Deletes the account with [password], or by asking [provider] again.
-  Future<void> deleteAccount({String? password, SocialProvider? provider});
+  /// Returns the last moment it can be restored, or null when the server does
+  /// not say.
+  Future<DateTime?> deleteAccount({String? password, SocialProvider? provider});
   Future<Account?> currentAccount();
   Future<void> logout();
 }

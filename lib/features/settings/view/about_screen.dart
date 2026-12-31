@@ -51,8 +51,9 @@ class _AboutView extends StatelessWidget {
   }
 
   Future<void> _deleteData(BuildContext context) async {
-    if (await showDeleteAccountDialog(context) && context.mounted) {
-      context.go(AppRoutes.pendingDeletion);
+    final restoreUntil = await showDeleteAccountDialog(context);
+    if (restoreUntil != null && context.mounted) {
+      context.go(AppRoutes.pendingDeletion, extra: restoreUntil);
     }
   }
 

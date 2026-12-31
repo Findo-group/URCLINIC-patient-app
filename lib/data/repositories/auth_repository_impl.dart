@@ -156,13 +156,16 @@ class AuthRepositoryImpl implements AuthRepository {
       });
 
   @override
-  Future<void> deleteAccount({String? password, SocialProvider? provider}) =>
-      _guard(() async {
-        final credential = provider == null ? null : await _fresh(provider);
-        await _remote.deleteAccount(password: password, c: credential);
-        _pending = null;
-        await _tokens.clear();
-      });
+  Future<DateTime?> deleteAccount({
+    String? password,
+    SocialProvider? provider,
+  }) => _guard(() async {
+    final credential = provider == null ? null : await _fresh(provider);
+    final body = await _remote.deleteAccount(password: password, c: credential);
+    _pending = null;
+    await _tokens.clear();
+    return DateTime.tryParse('${body['restoreUntil'] ?? ''}');
+  });
 
   @override
   Future<Account?> currentAccount() async {

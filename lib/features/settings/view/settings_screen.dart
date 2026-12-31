@@ -56,8 +56,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _delete(BuildContext context) async {
-    final requested = await showDeleteAccountDialog(context);
-    if (requested && context.mounted) context.go(AppRoutes.pendingDeletion);
+    final restoreUntil = await showDeleteAccountDialog(context);
+    if (restoreUntil != null && context.mounted) {
+      context.go(AppRoutes.pendingDeletion, extra: restoreUntil);
+    }
   }
 
   @override

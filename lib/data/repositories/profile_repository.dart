@@ -51,10 +51,6 @@ abstract interface class ProfileRepository {
 
   /// Mock files a picker returns (X2) for the patient form (H5).
   List<String> pickedPatientFiles();
-  Future<int> deletionDaysLeft();
-
-  Future<void> requestDeletion();
-  Future<void> restoreAccount();
 }
 
 class MockProfileRepository implements ProfileRepository {
@@ -159,13 +155,4 @@ class MockProfileRepository implements ProfileRepository {
 
   @override
   List<String> pickedPatientFiles() => MockData.patientFiles;
-
-  @override
-  Future<int> deletionDaysLeft() async => MockData.deletionDaysLeft;
-
-  @override
-  Future<void> requestDeletion() async {}
-
-  @override
-  Future<void> restoreAccount() async {}
 }

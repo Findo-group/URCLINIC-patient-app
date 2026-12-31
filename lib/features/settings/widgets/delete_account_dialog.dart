@@ -13,11 +13,12 @@ import '../../auth/cubit/auth_session_cubit.dart';
 import '../cubit/delete_account_cubit.dart';
 
 /// "حذف الحساب" (`O.delete`), from the settings and from "طلب حذف البيانات".
-/// Returns true once the server accepted the request.
-Future<bool> showDeleteAccountDialog(BuildContext context) async {
+/// Returns the last day the account can be restored once the server accepted
+/// the request, or null when the dialog was dismissed.
+Future<DateTime?> showDeleteAccountDialog(BuildContext context) async {
   final auth = context.read<AuthRepository>();
   final account = context.read<AuthSessionCubit>().state.account;
-  final done = await showDialog<bool>(
+  return showDialog<DateTime>(
     context: context,
     useRootNavigator: true,
     builder: (ctx) => Dialog(
@@ -36,7 +37,6 @@ Future<bool> showDeleteAccountDialog(BuildContext context) async {
       ),
     ),
   );
-  return done ?? false;
 }
 
 class _DeleteBody extends StatefulWidget {
@@ -62,7 +62,9 @@ class _DeleteBodyState extends State<_DeleteBody> {
     return BlocConsumer<DeleteAccountCubit, DeleteAccountState>(
       listenWhen: (a, b) => a.status != b.status,
       listener: (context, s) {
-        if (s.status == DeleteAccountStatus.done) Navigator.pop(context, true);
+        if (s.status == DeleteAccountStatus.done) {
+          Navigator.pop(context, s.restoreUntil);
+        }
       },
       builder: (context, s) => Column(
         mainAxisSize: MainAxisSize.min,

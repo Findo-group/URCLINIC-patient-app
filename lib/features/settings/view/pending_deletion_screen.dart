@@ -7,20 +7,30 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/utils/days_left.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_surfaces.dart';
-import '../../../data/repositories/profile_repository.dart';
+import '../../auth/cubit/auth_session_cubit.dart';
 
-/// I4 "حسابك بينحذف بعد X يوم" (`R.restore`): full screen, no tabs. The days
-/// left are still the mock's until the server reports them (round 3, item 11).
+/// I4 "حسابك بينحذف بعد X يوم" (`R.restore`): full screen, no tabs. The token
+/// is already revoked, so restoring goes through log in (POST /account/restore
+/// needs the credentials).
 class PendingDeletionScreen extends StatelessWidget {
-  const PendingDeletionScreen({super.key});
+  const PendingDeletionScreen({super.key, this.restoreUntil});
+
+  /// Null when opened from a notification: no day count is shown.
+  final DateTime? restoreUntil;
+
+  void _leave(BuildContext context) {
+    context.read<AuthSessionCubit>().expire();
+    context.go(AppRoutes.login);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final repo = context.read<ProfileRepository>();
     final copy = context.l10n;
+    final until = restoreUntil;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -53,17 +63,16 @@ class PendingDeletionScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  FutureBuilder<int>(
-                    future: repo.deletionDaysLeft(),
-                    builder: (context, snap) => Text(
-                      snap.hasData
-                          ? copy.settingsDeletingIn(context.digits(snap.data!))
-                          : '',
-                      textAlign: TextAlign.center,
-                      style: AppText.title.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  Text(
+                    until == null
+                        ? copy.settingsDeletionPending
+                        : copy.settingsDeletingIn(
+                            context.digits(daysLeft(until)),
+                          ),
+                    textAlign: TextAlign.center,
+                    style: AppText.title.copyWith(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
@@ -76,17 +85,14 @@ class PendingDeletionScreen extends StatelessWidget {
                   ),
                   AppButton(
                     copy.settingsRestore,
-                    onPressed: () async {
-                      await repo.restoreAccount();
-                      if (context.mounted) context.go(AppRoutes.home);
-                    },
+                    onPressed: () => _leave(context),
                   ),
                   Align(
                     child: AppLink(
                       copy.settingsLogout,
                       fontSize: 14,
                       muted: true,
-                      onTap: () => context.go(AppRoutes.login),
+                      onTap: () => _leave(context),
                     ),
                   ),
                 ],

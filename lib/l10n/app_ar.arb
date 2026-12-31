@@ -40,6 +40,14 @@
   "authHaveAccount": "لديك حساب؟",
   "authRestoreTitle": "استعادة الحساب",
   "authRestoreBody": "هذا الحساب بانتظار الحذف. هل تريد استعادته؟",
+  "authRestoreBodyDays": "هذا الحساب بانتظار الحذف، وباقي {days} يوم. هل تريد استعادته؟",
+  "@authRestoreBodyDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "authLater": "لاحقًا",
   "authAppleLogin": "الدخول عبر Apple",
   "authGoogleLogin": "الدخول عبر Google",
@@ -338,6 +346,7 @@
   "settingsConfirmDelete": "تأكيد طلب الحذف",
   "settingsDeletingBody": "طلبت حذف حسابك. خلال ٦٠ يوم من الطلب تقدر ترجعه، بس المواعيد الملغية ما ترجع. بعدها الحذف نهائي، وما تقدر تسترجع أي شي.",
   "settingsRestore": "استرجاع الحساب",
+  "settingsDeletionPending": "حسابك بانتظار الحذف",
   "settingsLogout": "تسجيل الخروج",
   "settingsHelp": "المساعدة والدعم",
   "settingsCancellation": "سياسة الإلغاء",

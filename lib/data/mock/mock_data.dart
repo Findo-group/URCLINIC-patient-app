@@ -59,9 +59,6 @@ abstract final class MockData {
   /// H5-Files: files attached from X2-FilesPicker.
   static const patientFiles = ['blood-test.pdf', 'xray-2026.jpg'];
 
-  /// I4: "حسابك بينحذف بعد ٢٤ يوم"
-  static const deletionDaysLeft = 24;
-
   // ------------------------------------------------------------- clinics
   static const _fullHours = '٩:٠٠ صباحاً – ١:٠٠ مساءً';
   static const _eveningHours = '٤:٠٠ مساءً – ٩:٠٠ مساءً';

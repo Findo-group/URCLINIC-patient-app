@@ -130,6 +130,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This account is pending deletion. Would you like to restore it?';
 
   @override
+  String authRestoreBodyDays(String days) {
+    return 'This account will be deleted in $days days. Would you like to restore it?';
+  }
+
+  @override
   String get authLater => 'Later';
 
   @override
@@ -948,6 +953,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRestore => 'Restore account';
+
+  @override
+  String get settingsDeletionPending => 'Your account is waiting for deletion';
 
   @override
   String get settingsLogout => 'Log out';

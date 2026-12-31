@@ -332,6 +332,12 @@ abstract class AppLocalizations {
   /// **'هذا الحساب بانتظار الحذف. هل تريد استعادته؟'**
   String get authRestoreBody;
 
+  /// No description provided for @authRestoreBodyDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الحساب بانتظار الحذف، وباقي {days} يوم. هل تريد استعادته؟'**
+  String authRestoreBodyDays(String days);
+
   /// No description provided for @authLater.
   ///
   /// In ar, this message translates to:
@@ -1903,6 +1909,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'استرجاع الحساب'**
   String get settingsRestore;
+
+  /// No description provided for @settingsDeletionPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك بانتظار الحذف'**
+  String get settingsDeletionPending;
 
   /// No description provided for @settingsLogout.
   ///

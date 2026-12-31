@@ -15,6 +15,7 @@ import 'package:urclinic_patient_app/features/auth/widgets/auth_switch_line.dart
 import 'package:urclinic_patient_app/features/auth/widgets/auth_widgets.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/utils/days_left.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 
@@ -57,7 +58,10 @@ class _LoginFormState extends State<LoginForm> {
       case LoginStatus.failure:
         final failure = state.failure!;
         if (failure.code == 'deletion_pending') {
-          _confirmRestore(social: state.social);
+          _confirmRestore(
+            social: state.social,
+            restoreUntil: failure.restoreUntil,
+          );
         }
       case LoginStatus.idle:
       case LoginStatus.submitting:
@@ -77,14 +81,23 @@ class _LoginFormState extends State<LoginForm> {
     return failure;
   }
 
-  Future<void> _confirmRestore({bool social = false}) async {
+  Future<void> _confirmRestore({
+    bool social = false,
+    DateTime? restoreUntil,
+  }) async {
     final cubit = context.read<LoginCubit>();
     final copy = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(copy.authRestoreTitle),
-        content: Text(copy.authRestoreBody),
+        content: Text(
+          restoreUntil == null
+              ? copy.authRestoreBody
+              : copy.authRestoreBodyDays(
+                  context.digits(daysLeft(restoreUntil)),
+                ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),

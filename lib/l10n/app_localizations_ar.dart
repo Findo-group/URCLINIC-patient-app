@@ -129,6 +129,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authRestoreBody => 'هذا الحساب بانتظار الحذف. هل تريد استعادته؟';
 
   @override
+  String authRestoreBodyDays(String days) {
+    return 'هذا الحساب بانتظار الحذف، وباقي $days يوم. هل تريد استعادته؟';
+  }
+
+  @override
   String get authLater => 'لاحقًا';
 
   @override
@@ -935,6 +940,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsRestore => 'استرجاع الحساب';
+
+  @override
+  String get settingsDeletionPending => 'حسابك بانتظار الحذف';
 
   @override
   String get settingsLogout => 'تسجيل الخروج';

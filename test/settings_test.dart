@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_patient_app/core/l10n/l10n.dart';
 import 'package:urclinic_patient_app/core/locale/app_locale_cubit.dart';
 import 'package:urclinic_patient_app/core/storage/locale_storage.dart';
+import 'package:urclinic_patient_app/core/utils/days_left.dart';
+import 'package:urclinic_patient_app/data/models/social_auth.dart';
+import 'package:urclinic_patient_app/features/settings/cubit/delete_account_cubit.dart';
 import 'package:urclinic_patient_app/core/widgets/app_controls.dart';
 import 'package:urclinic_patient_app/data/models/app_settings.dart';
 import 'package:urclinic_patient_app/data/repositories/app_settings_repository.dart';
@@ -29,6 +32,12 @@ class _FakeSettings implements AppSettingsRepository {
 class _FakeAuth implements AuthRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  Future<DateTime?> deleteAccount({
+    String? password,
+    SocialProvider? provider,
+  }) async => null;
 }
 
 Widget _app(Widget child) => MultiRepositoryProvider(
@@ -90,8 +99,19 @@ void main() {
     }
   });
 
-  test('I4 days left', () async {
-    expect(await MockProfileRepository().deletionDaysLeft(), 24);
+  test('I4 days left, rounded up and never negative', () {
+    final now = DateTime(2027, 1, 1, 12);
+    expect(daysLeft(now.add(const Duration(days: 60)), now: now), 60);
+    expect(daysLeft(now.add(const Duration(hours: 1)), now: now), 1);
+    expect(daysLeft(now.subtract(const Duration(days: 2)), now: now), 0);
+  });
+
+  test('a deletion without a restore date counts 60 days', () async {
+    final now = DateTime(2027, 1, 1);
+    final cubit = DeleteAccountCubit(_FakeAuth(), null, now: () => now);
+    await cubit.submit('secret');
+    expect(cubit.state.status, DeleteAccountStatus.done);
+    expect(cubit.state.restoreUntil, DateTime(2027, 3, 2));
   });
 
   test('a page without a link is left out of the list', () {
