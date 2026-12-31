@@ -25,6 +25,8 @@
   "authEmailInvalid": "يرجى إدخال بريد إلكتروني صحيح",
   "authPasswordRequired": "يرجى إدخال كلمة المرور",
   "authFieldRequired": "هذا الحقل مطلوب",
+  "authPhoneMobile": "رقم الجوال ٨ أرقام ويبدأ بـ ٥ أو ٦ أو ٩ أو ٤١",
+  "profileOneContact": "غيّر البريد أو الهاتف في كل مرة، وليس الاثنين معاً",
   "authPhoneInvalid": "يرجى إدخال رقم هاتف صحيح",
   "authPhoneLength": "رقم الهاتف لازم يكون {digits} أرقام",
   "@authPhoneLength": {"placeholders": {"digits": {"type": "String"}}},

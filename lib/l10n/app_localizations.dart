@@ -248,6 +248,18 @@ abstract class AppLocalizations {
   /// **'هذا الحقل مطلوب'**
   String get authFieldRequired;
 
+  /// No description provided for @authPhoneMobile.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الجوال ٨ أرقام ويبدأ بـ ٥ أو ٦ أو ٩ أو ٤١'**
+  String get authPhoneMobile;
+
+  /// No description provided for @profileOneContact.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّر البريد أو الهاتف في كل مرة، وليس الاثنين معاً'**
+  String get profileOneContact;
+
   /// No description provided for @authPhoneInvalid.
   ///
   /// In ar, this message translates to:

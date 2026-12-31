@@ -16,6 +16,10 @@ PhoneIssue? validateKuwaitPhone(String input) {
   return null;
 }
 
+/// A Kuwait mobile number, the only kind a phone can be changed to.
+bool isKuwaitMobile(String input) =>
+    RegExp(r'^(41|[569]\d)\d{6}$').hasMatch(input.trim().westernDigits);
+
 /// The 8 local digits of a stored number: drops spaces, "+" and the 965 code.
 String kuwaitLocalPhone(String stored) {
   final digits = stored.westernDigits.replaceAll(RegExp(r'\D'), '');

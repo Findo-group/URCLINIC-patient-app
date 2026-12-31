@@ -27,6 +27,8 @@ String signupIssueText(
     SignupIssue.phoneLength => copy.authPhoneLength(
       context.digits(kuwaitPhoneDigits),
     ),
+    SignupIssue.phoneMobile => copy.authPhoneMobile,
+    SignupIssue.oneContact => copy.profileOneContact,
     SignupIssue.passwordTooShort => copy.authPasswordTooShort,
     SignupIssue.terms => copy.authTermsRequired,
     SignupIssue.taken => switch (field) {

@@ -85,6 +85,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authFieldRequired => 'This field is required';
 
   @override
+  String get authPhoneMobile =>
+      'A mobile number has 8 digits and starts with 5, 6, 9 or 41';
+
+  @override
+  String get profileOneContact =>
+      'Change the email or the phone one at a time, not both';
+
+  @override
   String get authPhoneInvalid => 'Enter a valid phone number';
 
   @override

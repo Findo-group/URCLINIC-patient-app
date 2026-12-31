@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:urclinic_patient_app/core/utils/phone_validation.dart';
+import 'package:urclinic_patient_app/data/mock/mock_data.dart';
+import 'package:urclinic_patient_app/features/auth/cubit/signup_validator.dart';
 import 'package:urclinic_patient_app/data/models/account.dart';
 import 'package:urclinic_patient_app/data/models/social_auth.dart';
 import 'package:urclinic_patient_app/data/models/verification_challenge.dart';
@@ -32,7 +35,74 @@ class _Repo extends MockProfileRepository {
   }
 }
 
+Future<EditProfileCubit> _cubit(MockProfileRepository repo) async {
+  final profile = ProfileCubit(repo);
+  await profile.load();
+  return EditProfileCubit(repo, profile);
+}
+
+EditProfileInput _input({String? email, String? phone}) {
+  final p = MockData.user;
+  return EditProfileInput(
+    firstName: p.firstName,
+    secondName: p.secondName,
+    lastName: p.lastName,
+    civilId: '294012200000',
+    civilCountry: p.civilCountry,
+    email: email ?? p.email,
+    phone: phone ?? kuwaitLocalPhone(p.phone),
+    address: p.address,
+    gender: p.gender,
+    birthDate: p.birthDate,
+  );
+}
+
+class _RefusingRepo extends MockProfileRepository {
+  @override
+  Future<VerificationChallenge> requestPhoneChange(String phone) async {
+    final options = RequestOptions(path: '/me/phone/challenge');
+    throw DioException(
+      requestOptions: options,
+      response: Response(
+        requestOptions: options,
+        statusCode: 422,
+        data: {
+          'errors': {
+            'phone': ['هذا هو رقم هاتفك الحالي.'],
+          },
+        },
+      ),
+    );
+  }
+}
+
 void main() {
+  test('a new phone alone asks for its code', () async {
+    final cubit = await _cubit(MockProfileRepository());
+    await cubit.save(_input(phone: '55555012'));
+    expect(cubit.state.pending?.kind, ContactKind.phone);
+    expect(cubit.state.passwordRequest, isNull);
+  });
+
+  test('email and phone cannot change together', () async {
+    final cubit = await _cubit(MockProfileRepository());
+    await cubit.save(_input(email: 'new@example.com', phone: '55555012'));
+    expect(cubit.state.errors.values, contains(SignupIssue.oneContact));
+    expect(cubit.state.pending, isNull);
+  });
+
+  test('a new phone must be a mobile number', () async {
+    final cubit = await _cubit(MockProfileRepository());
+    await cubit.save(_input(phone: '22223333'));
+    expect(cubit.state.errors.values, contains(SignupIssue.phoneMobile));
+  });
+
+  test("the server's reason is shown under the phone", () async {
+    final cubit = await _cubit(_RefusingRepo());
+    await cubit.save(_input(phone: '55555012'));
+    expect(cubit.state.serverErrors.values, ['هذا هو رقم هاتفك الحالي.']);
+  });
+
   test('a new email asks for the password, again when it is wrong', () async {
     final repo = _Repo();
     final profile = ProfileCubit(repo);

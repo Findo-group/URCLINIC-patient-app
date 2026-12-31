@@ -61,6 +61,37 @@ class EditProfileInput extends Equatable {
   ];
 }
 
+/// What differs from the saved profile.
+class ProfileChanges {
+  const ProfileChanges({
+    required this.details,
+    required this.email,
+    required this.phone,
+  });
+
+  factory ProfileChanges.of(EditProfileInput i, UserProfile p) =>
+      ProfileChanges(
+        details:
+            i.firstName.trim() != p.firstName.trim() ||
+            i.secondName.trim() != p.secondName.trim() ||
+            i.lastName.trim() != p.lastName.trim() ||
+            i.gender != p.gender ||
+            i.birthDate != p.birthDate ||
+            i.civilId.trim() != p.civilId ||
+            i.civilCountry != p.civilCountry ||
+            i.address.trim() != p.address.trim(),
+        email: i.email.trim().toLowerCase() != p.email.toLowerCase(),
+        phone: i.phone != kuwaitLocalPhone(p.phone),
+      );
+
+  /// Anything saved with PUT /me.
+  final bool details;
+  final bool email;
+  final bool phone;
+
+  bool get any => details || email || phone;
+}
+
 enum ContactKind { phone, email }
 
 /// A new phone or email waiting for its code (the code dialog).
@@ -102,6 +133,7 @@ class PasswordRequest extends Equatable {
 class EditProfileState extends Equatable {
   const EditProfileState({
     this.errors = const {},
+    this.serverErrors = const {},
     this.attempt = 0,
     this.saving = false,
     this.pending,
@@ -115,6 +147,9 @@ class EditProfileState extends Equatable {
 
   /// Field → why it is invalid (local checks and server answers).
   final Map<SignupField, SignupIssue> errors;
+
+  /// The server's own words for a field, shown instead of the app's.
+  final Map<SignupField, String> serverErrors;
 
   /// Grows on every press of "تحديث" that fails, so the view scrolls to the
   /// first error even when the errors are the same as before.
@@ -132,6 +167,7 @@ class EditProfileState extends Equatable {
 
   EditProfileState copyWith({
     Map<SignupField, SignupIssue>? errors,
+    Map<SignupField, String>? serverErrors,
     int? attempt,
     bool? saving,
     ContactChange? pending,
@@ -143,6 +179,7 @@ class EditProfileState extends Equatable {
     bool clearPasswordRequest = false,
   }) => EditProfileState(
     errors: errors ?? this.errors,
+    serverErrors: serverErrors ?? this.serverErrors,
     attempt: attempt ?? this.attempt,
     saving: saving ?? this.saving,
     pending: clearPending ? null : pending ?? this.pending,
@@ -156,6 +193,7 @@ class EditProfileState extends Equatable {
   @override
   List<Object?> get props => [
     errors,
+    serverErrors,
     attempt,
     saving,
     pending,
@@ -166,9 +204,9 @@ class EditProfileState extends Equatable {
 }
 
 /// Edit profile (page 17). Name, gender, birth date, civil ID and address are
-/// saved with PUT /me. A new phone or email is never saved by that call: each
-/// one asks for a code first (sent to the new value), one dialog after the
-/// other. A new email also needs the current password, or a fresh Google /
+/// saved with PUT /me. A new phone or email is never saved by that call: it
+/// asks for a code first (sent to the new value), and only one of the two can
+/// change in a save. A new email also needs the current password, or a fresh Google /
 /// Apple sign-in for an account without one.
 class EditProfileCubit extends Cubit<EditProfileState> {
   EditProfileCubit(this._repo, this._profile, {this._account, this._auth})
@@ -179,10 +217,6 @@ class EditProfileCubit extends Cubit<EditProfileState> {
   final AuthRepository? _auth;
   int _passwordAttempt = 0;
   final ProfileCubit _profile;
-
-  final _queue = <(ContactKind, String)>[];
-  bool _confirmedAny = false;
-  bool _savedFields = false;
 
   /// Local checks, the same as the register page.
   Map<SignupField, SignupIssue> _validate(EditProfileInput i) =>
@@ -206,11 +240,21 @@ class EditProfileCubit extends Cubit<EditProfileState> {
     final current = _profile.state.profile;
     if (current == null) return;
 
-    final errors = _validate(input);
+    final changes = ProfileChanges.of(input, current);
+    if (!changes.any) return;
+
+    final errors = {
+      ..._validate(input),
+      if (changes.phone && !isKuwaitMobile(input.phone))
+        SignupField.phone: SignupIssue.phoneMobile,
+      if (changes.phone && changes.email)
+        SignupField.email: SignupIssue.oneContact,
+    };
     if (errors.isNotEmpty) {
       emit(
         state.copyWith(
           errors: errors,
+          serverErrors: const {},
           attempt: state.attempt + 1,
           clearFailure: true,
         ),
@@ -220,31 +264,15 @@ class EditProfileCubit extends Cubit<EditProfileState> {
     emit(
       state.copyWith(
         errors: const {},
+        serverErrors: const {},
         saving: true,
         clearFailure: true,
         clearPending: true,
         clearPasswordRequest: true,
       ),
     );
-    _queue.clear();
-    _confirmedAny = false;
-    _savedFields = false;
 
-    final email = input.email.trim();
-    final civilChanged =
-        input.civilId.trim() != current.civilId ||
-        input.civilCountry != current.civilCountry;
-    final addressChanged = input.address.trim() != current.address;
-    final fieldsChanged =
-        input.firstName.trim() != current.firstName ||
-        input.secondName.trim() != current.secondName ||
-        input.lastName.trim() != current.lastName ||
-        input.gender != current.gender ||
-        input.birthDate != current.birthDate ||
-        civilChanged ||
-        addressChanged;
-
-    if (fieldsChanged) {
+    if (changes.details) {
       final failure = await _profile.update(
         current.copyWith(
           firstName: input.firstName.trim(),
@@ -256,38 +284,28 @@ class EditProfileCubit extends Cubit<EditProfileState> {
           civilCountry: input.civilCountry,
           address: input.address.trim(),
         ),
-        sendCivil: civilChanged,
-        sendAddress: addressChanged,
+        sendCivil:
+            input.civilId.trim() != current.civilId ||
+            input.civilCountry != current.civilCountry,
+        sendAddress: input.address.trim() != current.address,
       );
       if (isClosed) return;
       if (failure != null) {
         _fail(failure);
         return;
       }
-      _savedFields = true;
     }
 
-    if (input.phone != kuwaitLocalPhone(current.phone)) {
-      _queue.add((ContactKind.phone, input.phone));
+    final email = input.email.trim();
+    if (changes.phone) {
+      await _requestCode(ContactKind.phone, input.phone);
+    } else if (!changes.email) {
+      emit(state.copyWith(saving: false, done: true));
+    } else if (_account?.hasPassword ?? true) {
+      _askPassword(email);
+    } else {
+      await _requestCode(ContactKind.email, email);
     }
-    if (email.toLowerCase() != current.email.toLowerCase()) {
-      _queue.add((ContactKind.email, email));
-    }
-    await _next();
-  }
-
-  /// Asks the server for the code of the next change, or finishes.
-  Future<void> _next() async {
-    if (_queue.isEmpty) {
-      emit(state.copyWith(saving: false, done: _savedFields || _confirmedAny));
-      return;
-    }
-    final (kind, value) = _queue.removeAt(0);
-    if (kind == ContactKind.email && (_account?.hasPassword ?? true)) {
-      _askPassword(value);
-      return;
-    }
-    await _requestCode(kind, value);
   }
 
   void _askPassword(String email, {bool wrong = false}) => emit(
@@ -354,18 +372,13 @@ class EditProfileCubit extends Cubit<EditProfileState> {
   Future<void> otpResult(bool verified) async {
     emit(state.copyWith(clearPending: true));
     if (!verified) return _cancel();
-    _confirmedAny = true;
     await _profile.refresh();
     if (isClosed) return;
-    await _next();
+    emit(state.copyWith(saving: false, done: true));
   }
 
-  /// What was confirmed stays; the unconfirmed change is dropped.
-  Future<void> _cancel() async {
-    _queue.clear();
-    emit(state.copyWith(saving: false));
-    if (_confirmedAny) await _profile.refresh();
-  }
+  /// The unconfirmed change is dropped; saved fields stay.
+  void _cancel() => emit(state.copyWith(saving: false));
 
   /// "غير موثّق · وثّق الآن": sends the verification link. Returns true when sent.
   Future<bool> sendVerification() async {
@@ -408,11 +421,15 @@ class EditProfileCubit extends Cubit<EditProfileState> {
           errors[SignupField.familyName] = SignupIssue.required;
       }
     }
-    _queue.clear();
+    final serverErrors = <SignupField, String>{
+      SignupField.email: ?failure.fieldErrors['email'],
+      SignupField.phone: ?failure.fieldErrors['phone'],
+    };
     emit(
       state.copyWith(
         saving: false,
         errors: errors,
+        serverErrors: serverErrors,
         attempt: state.attempt + 1,
         failure: errors.isEmpty ? failure : null,
         clearFailure: errors.isNotEmpty,

@@ -25,6 +25,8 @@
   "authEmailInvalid": "Enter a valid email address",
   "authPasswordRequired": "Enter your password",
   "authFieldRequired": "This field is required",
+  "authPhoneMobile": "A mobile number has 8 digits and starts with 5, 6, 9 or 41",
+  "profileOneContact": "Change the email or the phone one at a time, not both",
   "authPhoneInvalid": "Enter a valid phone number",
   "authPhoneLength": "The phone number must be {digits} digits",
   "authPasswordTooShort": "Password must be at least 8 characters",

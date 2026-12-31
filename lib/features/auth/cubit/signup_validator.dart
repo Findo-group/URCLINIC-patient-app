@@ -24,6 +24,12 @@ enum SignupIssue {
 
   /// Digits only, but not the 8 digits of a Kuwait number.
   phoneLength,
+
+  /// Not a number that starts like a Kuwait mobile.
+  phoneMobile,
+
+  /// A new email and a new phone in one save.
+  oneContact,
   passwordTooShort,
   terms,
 

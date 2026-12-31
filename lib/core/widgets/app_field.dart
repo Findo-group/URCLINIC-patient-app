@@ -158,10 +158,14 @@ class AppPhoneField extends StatelessWidget {
     this.errorText,
     this.hint,
     this.maxLength,
+    this.readOnly = false,
   });
 
   final TextEditingController? controller;
   final String? initialValue;
+
+  /// Shown as locked.
+  final bool readOnly;
 
   /// When set, the number box shows it with a phone icon.
   final String? hint;
@@ -202,6 +206,7 @@ class AppPhoneField extends StatelessWidget {
             Expanded(
               child: TextFormField(
                 controller: controller,
+                readOnly: readOnly,
                 initialValue: controller == null ? initialValue : null,
                 keyboardType: TextInputType.phone,
                 maxLength: maxLength,

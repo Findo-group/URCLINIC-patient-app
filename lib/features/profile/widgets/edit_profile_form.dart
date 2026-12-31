@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_dimens.dart';
+import '../../../core/theme/app_text.dart';
 import '../../../core/utils/arabic_digits.dart';
 import '../../../core/utils/phone_validation.dart';
 import '../../../core/widgets/app_button.dart';
@@ -51,38 +52,49 @@ class _EditProfileFormState extends State<EditProfileForm> {
   late DateTime _birth = widget.profile.birthDate;
   late Gender _gender = widget.profile.gender;
 
+  late final _controllers = [
+    _first,
+    _second,
+    _last,
+    _civil,
+    _email,
+    _phone,
+    _address,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // "تحديث" and the locked contact field follow what is typed.
+    for (final c in _controllers) {
+      c.addListener(() => setState(() {}));
+    }
+  }
+
   @override
   void dispose() {
-    for (final c in [
-      _first,
-      _second,
-      _last,
-      _civil,
-      _email,
-      _phone,
-      _address,
-    ]) {
+    for (final c in _controllers) {
       c.dispose();
     }
     super.dispose();
   }
 
+  EditProfileInput get _input => EditProfileInput(
+    firstName: _first.text,
+    secondName: _second.text,
+    lastName: _last.text,
+    civilId: _civil.text.trim().westernDigits,
+    civilCountry: _country,
+    email: _email.text,
+    phone: _phone.text.trim().westernDigits,
+    address: _address.text,
+    gender: _gender,
+    birthDate: _birth,
+  );
+
   void _save() {
     FocusScope.of(context).unfocus();
-    context.read<EditProfileCubit>().save(
-      EditProfileInput(
-        firstName: _first.text,
-        secondName: _second.text,
-        lastName: _last.text,
-        civilId: _civil.text.trim().westernDigits,
-        civilCountry: _country,
-        email: _email.text,
-        phone: _phone.text.trim().westernDigits,
-        address: _address.text,
-        gender: _gender,
-        birthDate: _birth,
-      ),
-    );
+    context.read<EditProfileCubit>().save(_input);
   }
 
   /// Brings the first field (in form order) that has an error into view.
@@ -162,7 +174,8 @@ class _EditProfileFormState extends State<EditProfileForm> {
         String? error(SignupField field) {
           final issue = state.errors[field];
           if (issue == null) return null;
-          return signupIssueText(context, field, issue, _country);
+          return state.serverErrors[field] ??
+              signupIssueText(context, field, issue, _country);
         }
 
         // `.inp`: blue icon, the label is the placeholder (no label above).
@@ -174,6 +187,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
           bool ltr = false,
           TextInputType? keyboardType,
           Widget? suffix,
+          bool readOnly = false,
         }) => KeyedSubtree(
           key: _keys[field],
           child: AppTextField(
@@ -183,19 +197,21 @@ class _EditProfileFormState extends State<EditProfileForm> {
             ltr: ltr,
             keyboardType: keyboardType,
             suffix: suffix,
+            readOnly: readOnly,
             errorText: error(field),
           ),
         );
 
-        final emailUnchanged =
-            _email.text.trim().toLowerCase() ==
-            widget.profile.email.toLowerCase();
+        final changes = ProfileChanges.of(_input, widget.profile);
+        // Under the contact field locked while the other one is changed.
+        final lockedNote = Text(copy.profileOneContact, style: AppText.caption);
 
         return Scaffold(
           bottomNavigationBar: AppBottomBar(
             child: AppButton(
               copy.profileUpdate,
               loading: state.saving,
+              disabled: !changes.any,
               onPressed: _save,
             ),
           ),
@@ -253,8 +269,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
                         AppIcons.mail,
                         ltr: true,
                         keyboardType: TextInputType.emailAddress,
+                        readOnly: changes.phone,
                         // `.unv`: inside the field, at its end.
-                        suffix: !widget.profile.emailVerified && emailUnchanged
+                        suffix: !widget.profile.emailVerified && !changes.email
                             ? Padding(
                                 padding: const EdgeInsetsDirectional.only(
                                   end: AppSpacing.s8,
@@ -269,15 +286,18 @@ class _EditProfileFormState extends State<EditProfileForm> {
                               )
                             : null,
                       ),
+                      if (changes.phone) lockedNote,
                       KeyedSubtree(
                         key: _keys[SignupField.phone],
                         child: AppPhoneField(
                           controller: _phone,
                           maxLength: kuwaitPhoneDigits,
                           hint: copy.authPhoneHint,
+                          readOnly: changes.email,
                           errorText: error(SignupField.phone),
                         ),
                       ),
+                      if (changes.email) lockedNote,
                       AppTextField(
                         controller: _address,
                         hint: copy.commonAddress,

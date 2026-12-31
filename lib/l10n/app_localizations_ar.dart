@@ -85,6 +85,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authFieldRequired => 'هذا الحقل مطلوب';
 
   @override
+  String get authPhoneMobile => 'رقم الجوال ٨ أرقام ويبدأ بـ ٥ أو ٦ أو ٩ أو ٤١';
+
+  @override
+  String get profileOneContact =>
+      'غيّر البريد أو الهاتف في كل مرة، وليس الاثنين معاً';
+
+  @override
   String get authPhoneInvalid => 'يرجى إدخال رقم هاتف صحيح';
 
   @override
