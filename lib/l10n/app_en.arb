@@ -548,6 +548,7 @@
   "appointmentsShowResults": "Show results",
   "errorsSharedDependant": "This patient is linked to more than one account and cannot be edited in the app",
   "profileFilesNotUploaded": "The patient was saved, but some files were not uploaded",
+  "errorsStaleCode": "Your account details changed after the code was sent. Ask for a new code",
   "errorsSlotTaken": "This time was just booked, pick another time",
   "errorsEmergencyUnavailable": "Emergency is not available right now",
   "emergencyAlreadyRequested": "You already have an open emergency request",

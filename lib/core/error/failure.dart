@@ -33,6 +33,7 @@ class Failure implements Exception {
         'already_started' => l10n.errorsAlreadyStarted,
         'shared_dependant' => l10n.errorsSharedDependant,
         'invalid_code' => l10n.errorsInvalidCode,
+        'stale' => l10n.errorsStaleCode,
         'account_exists' => l10n.errorsAccountExists,
         'sms_cooldown' => l10n.errorsSmsCooldown,
         'emergency_unavailable' => l10n.errorsEmergencyUnavailable,

@@ -271,6 +271,7 @@ class _EditProfileFormState extends State<EditProfileForm> {
                       AppTextField(
                         controller: _address,
                         hint: copy.commonAddress,
+                        maxLength: maxAddressLength,
                       ),
                       AppField(
                         key: _keys[SignupField.gender],

@@ -1199,6 +1199,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The patient was saved, but some files were not uploaded';
 
   @override
+  String get errorsStaleCode =>
+      'Your account details changed after the code was sent. Ask for a new code';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

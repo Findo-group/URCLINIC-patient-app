@@ -550,6 +550,7 @@
   "appointmentsShowResults": "عرض النتائج",
   "errorsSharedDependant": "هالمريض مرتبط بأكثر من حساب، ما يمكن تعديله من التطبيق",
   "profileFilesNotUploaded": "تم حفظ المريض، بس بعض الملفات ما انرفعت",
+  "errorsStaleCode": "تغيّرت بيانات حسابك بعد إرسال الرمز، اطلب رمزاً جديداً",
   "errorsSlotTaken": "هالوقت انحجز، اختر وقت ثاني",
   "errorsEmergencyUnavailable": "الطوارئ غير متاحة الحين",
   "emergencyAlreadyRequested": "عندك طلب طوارئ قائم",

@@ -13,6 +13,9 @@ import '../../../data/repositories/profile_repository.dart';
 import '../../auth/cubit/signup_validator.dart';
 import 'profile_cubits.dart';
 
+/// The longest address the server takes (`PUT /me`).
+const maxAddressLength = 500;
+
 /// What the edit form holds when "تحديث" is pressed.
 class EditProfileInput extends Equatable {
   const EditProfileInput({

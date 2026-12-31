@@ -1185,6 +1185,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم حفظ المريض، بس بعض الملفات ما انرفعت';
 
   @override
+  String get errorsStaleCode =>
+      'تغيّرت بيانات حسابك بعد إرسال الرمز، اطلب رمزاً جديداً';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

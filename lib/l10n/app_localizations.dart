@@ -2300,6 +2300,12 @@ abstract class AppLocalizations {
   /// **'تم حفظ المريض، بس بعض الملفات ما انرفعت'**
   String get profileFilesNotUploaded;
 
+  /// No description provided for @errorsStaleCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّرت بيانات حسابك بعد إرسال الرمز، اطلب رمزاً جديداً'**
+  String get errorsStaleCode;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:
