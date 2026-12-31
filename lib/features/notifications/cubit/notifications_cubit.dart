@@ -137,17 +137,13 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  /// "اقرأ الكل": updates the list at once, then reloads if the server
-  /// could not mark all of them.
+  /// "اقرأ الكل": updates the list at once, then reloads if the request
+  /// failed.
   Future<void> markAllRead() async {
-    final unread = [
-      for (final n in state.items)
-        if (!n.read) n.id,
-    ];
-    if (unread.isEmpty) return;
+    if (!state.hasUnread) return;
     emit(state.copyWith(items: _withRead((_) => true)));
     try {
-      await _repo.markAllSeen(unread);
+      await _repo.markAllSeen();
     } catch (e, s) {
       developer.log('Mark all failed', error: e, stackTrace: s);
       await _fetchFirstPage();

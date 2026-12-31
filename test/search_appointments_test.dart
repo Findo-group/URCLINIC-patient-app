@@ -94,7 +94,7 @@ void main() {
       expect(items[5].deepLink, '/appointment?number=1215');
       await repo.markSeen(items.first.id);
       expect((await repo.list()).items.where((n) => !n.read).length, 1);
-      await repo.markAllSeen([items[1].id]);
+      await repo.markAllSeen();
       expect((await repo.list()).items.every((n) => n.read), isTrue);
     });
 

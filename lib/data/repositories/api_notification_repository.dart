@@ -48,18 +48,11 @@ class ApiNotificationRepository implements NotificationRepository {
     }
   }
 
-  /// TEMPORARY: the API has no "mark all" endpoint (requested in
-  /// BACKEND_REQUESTS.md), so one request per unread item. Replace this body
-  /// with the single call once it exists.
   @override
-  Future<void> markAllSeen(Iterable<int> ids) async {
-    Object? failure;
-    await Future.wait([
-      for (final id in ids)
-        markSeen(id).catchError((Object e) {
-          failure = e;
-        }),
-    ]);
-    if (failure != null) throw failure!;
+  Future<void> markAllSeen() async {
+    await _dio.post<void>('/notifications/seen-all');
+    for (final n in _raw) {
+      n['seen'] = true;
+    }
   }
 }

@@ -12,8 +12,8 @@ abstract interface class NotificationRepository {
   /// POST /notifications/{id}/seen.
   Future<void> markSeen(int id);
 
-  /// Marks every id in [ids] as seen. Throws if any of them failed.
-  Future<void> markAllSeen(Iterable<int> ids);
+  /// POST /notifications/seen-all: every notification, loaded or not.
+  Future<void> markAllSeen();
 }
 
 class MockNotificationRepository implements NotificationRepository {
@@ -32,7 +32,7 @@ class MockNotificationRepository implements NotificationRepository {
   }
 
   @override
-  Future<void> markAllSeen(Iterable<int> ids) async {
+  Future<void> markAllSeen() async {
     _items = [for (final n in _items) n.copyWith(read: true)];
   }
 }
