@@ -10,40 +10,33 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_field.dart';
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_inputs.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../cubit/forgot_password_cubit.dart';
 import '../widgets/auth_widgets.dart';
 import '../../../core/l10n/l10n.dart';
 
-/// A7-Email (enter email) and A7-Sent ([sentTo] set: confirmation).
+/// A7-Email: the email the reset code is sent to.
 class ForgotPasswordScreen extends StatelessWidget {
-  const ForgotPasswordScreen({super.key, this.sentTo});
-
-  final String? sentTo;
+  const ForgotPasswordScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (c) => ForgotPasswordCubit(c.read<AuthRepository>()),
-      child: _ForgotView(sentTo: sentTo),
+      child: const _ForgotView(),
     );
   }
 }
 
 class _ForgotView extends StatefulWidget {
-  const _ForgotView({this.sentTo});
-
-  final String? sentTo;
+  const _ForgotView();
 
   @override
   State<_ForgotView> createState() => _ForgotViewState();
 }
 
 class _ForgotViewState extends State<_ForgotView> {
-  late final _email = TextEditingController(text: widget.sentTo);
-
-  bool get _sent => widget.sentTo != null;
+  final _email = TextEditingController();
 
   @override
   void dispose() {
@@ -119,33 +112,25 @@ class _ForgotViewState extends State<_ForgotView> {
                         hint: 'name@email.com',
                         icon: AppIcons.mail,
                         keyboardType: TextInputType.emailAddress,
-                        readOnly: _sent,
                         ltr: true,
                       ),
                     ),
-                    if (_sent)
-                      AppAlert(
-                        info: true,
-                        icon: AppIcons.mail,
-                        text: copy.authResetSent,
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.s8),
-                        child:
-                            BlocConsumer<
-                              ForgotPasswordCubit,
-                              ForgotPasswordState
-                            >(
-                              listener: _onStateChanged,
-                              builder: (context, state) => AppButton(
-                                copy.authSend,
-                                variant: AppButtonVariant.navy,
-                                onPressed: _send,
-                                disabled: state.isSubmitting,
-                              ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s8),
+                      child:
+                          BlocConsumer<
+                            ForgotPasswordCubit,
+                            ForgotPasswordState
+                          >(
+                            listener: _onStateChanged,
+                            builder: (context, state) => AppButton(
+                              copy.authSend,
+                              variant: AppButtonVariant.navy,
+                              onPressed: _send,
+                              disabled: state.isSubmitting,
                             ),
-                      ),
+                          ),
+                    ),
                     AuthSwitchLine(
                       action: copy.authLogin,
                       onTap: () => context.go(AppRoutes.login),

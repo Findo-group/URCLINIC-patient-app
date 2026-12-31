@@ -173,10 +173,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authSend => 'إرسال';
 
   @override
-  String get authForgotTitle => 'نسيت كلمة المرور';
+  String authResetCodeSent(String email) {
+    return 'إذا كان البريد $email مسجّلاً سيصلك رمز من ٦ أرقام';
+  }
 
   @override
-  String get authResetSent => 'تم إرسال رسالة إعادة تعيين كلمة المرور.';
+  String get authNewPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get authConfirmPassword => 'تأكيد كلمة المرور';
+
+  @override
+  String get authPasswordMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get authSavePassword => 'حفظ كلمة المرور';
+
+  @override
+  String get authPasswordChanged => 'تم تغيير كلمة المرور، سجّل دخولك';
+
+  @override
+  String get authForgotTitle => 'نسيت كلمة المرور';
 
   @override
   String get authEnableNotifTitle => 'فعّل الإشعارات';

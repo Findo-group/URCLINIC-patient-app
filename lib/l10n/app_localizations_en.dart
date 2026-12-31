@@ -174,10 +174,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSend => 'Send';
 
   @override
-  String get authForgotTitle => 'Forgot password';
+  String authResetCodeSent(String email) {
+    return 'If $email is registered, a 6-digit code is on its way';
+  }
 
   @override
-  String get authResetSent => 'We sent you a password reset email.';
+  String get authNewPassword => 'New password';
+
+  @override
+  String get authConfirmPassword => 'Confirm password';
+
+  @override
+  String get authPasswordMismatch => 'The passwords do not match';
+
+  @override
+  String get authSavePassword => 'Save password';
+
+  @override
+  String get authPasswordChanged => 'Password changed. Log in';
+
+  @override
+  String get authForgotTitle => 'Forgot password';
 
   @override
   String get authEnableNotifTitle => 'Enable notifications';

@@ -21,6 +21,9 @@ abstract class AuthRepository {
   Future<Account> verifyRegistration(String challenge, String code);
   Future<VerificationChallenge> resendCode(String challenge);
   Future<void> forgotPassword(String email);
+
+  /// Checks the emailed [code] without using it.
+  Future<void> verifyResetCode(String email, String code);
   Future<void> resetPassword(String email, String token, String password);
   Future<void> changePassword(String current, String next);
 

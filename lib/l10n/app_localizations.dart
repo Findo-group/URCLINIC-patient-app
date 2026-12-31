@@ -416,17 +416,47 @@ abstract class AppLocalizations {
   /// **'إرسال'**
   String get authSend;
 
+  /// No description provided for @authResetCodeSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا كان البريد {email} مسجّلاً سيصلك رمز من ٦ أرقام'**
+  String authResetCodeSent(String email);
+
+  /// No description provided for @authNewPassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة المرور الجديدة'**
+  String get authNewPassword;
+
+  /// No description provided for @authConfirmPassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد كلمة المرور'**
+  String get authConfirmPassword;
+
+  /// No description provided for @authPasswordMismatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمتا المرور غير متطابقتين'**
+  String get authPasswordMismatch;
+
+  /// No description provided for @authSavePassword.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ كلمة المرور'**
+  String get authSavePassword;
+
+  /// No description provided for @authPasswordChanged.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تغيير كلمة المرور، سجّل دخولك'**
+  String get authPasswordChanged;
+
   /// No description provided for @authForgotTitle.
   ///
   /// In ar, this message translates to:
   /// **'نسيت كلمة المرور'**
   String get authForgotTitle;
-
-  /// No description provided for @authResetSent.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم إرسال رسالة إعادة تعيين كلمة المرور.'**
-  String get authResetSent;
 
   /// No description provided for @authEnableNotifTitle.
   ///

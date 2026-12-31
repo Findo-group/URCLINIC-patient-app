@@ -11,6 +11,7 @@ import '../../features/appointments/view/appointment_details_screen.dart';
 import '../../features/appointments/view/appointments_screen.dart';
 import '../../features/auth/view/enable_notifications_screen.dart';
 import '../../features/auth/view/forgot_password_screen.dart';
+import '../../features/auth/view/reset_password_screen.dart';
 import '../../features/auth/view/splash_screen.dart';
 import '../../features/auth/view/otp_screen.dart';
 import '../../features/auth/view/otp_route_args.dart';
@@ -58,8 +59,8 @@ final _screens = <String, GoRouterWidgetBuilder>{
   },
   AppRoutes.enableNotifications: (_, _) => const EnableNotificationsScreen(),
   AppRoutes.forgotPassword: (_, _) => const ForgotPasswordScreen(),
-  AppRoutes.forgotPasswordSent: (_, s) => ForgotPasswordScreen(
-    sentTo: (s.extra as String?)?.trim().isNotEmpty == true
+  AppRoutes.forgotPasswordSent: (_, s) => ResetPasswordScreen(
+    email: (s.extra as String?)?.trim().isNotEmpty == true
         ? s.extra! as String
         : MockData.user.email,
   ),

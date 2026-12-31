@@ -93,6 +93,9 @@ class AuthRemoteDataSource {
   Future<void> forgotPassword(String email) =>
       _post('/password/forgot', {'email': email});
 
+  Future<void> verifyResetCode(String email, String token) =>
+      _post('/password/verify', {'email': email, 'token': token});
+
   Future<void> resetPassword(String email, String token, String password) =>
       _post('/password/reset', {
         'email': email,

@@ -32,7 +32,7 @@ class Failure implements Exception {
         'report_not_found' => l10n.errorsReportNotFound,
         'already_started' => l10n.errorsAlreadyStarted,
         'shared_dependant' => l10n.errorsSharedDependant,
-        'invalid_code' => l10n.errorsInvalidCode,
+        'invalid_code' || 'invalid_token' => l10n.errorsInvalidCode,
         'stale' => l10n.errorsStaleCode,
         'account_exists' => l10n.errorsAccountExists,
         'sms_cooldown' => l10n.errorsSmsCooldown,
