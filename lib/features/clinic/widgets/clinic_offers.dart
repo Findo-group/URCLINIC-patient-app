@@ -8,6 +8,7 @@ import '../../../core/widgets/cards/offer_coupon.dart';
 import '../../../core/widgets/snap_physics.dart';
 import '../../../data/models/offer.dart';
 import '../../home/widgets/home_widgets.dart';
+import '../../offers/widgets/offer_sheet.dart';
 
 /// "العروض" of the open branch: the title with "عرض الكل (n)", then the
 /// offers. One offer fills the width; several are 82% wide, so the next one
@@ -60,7 +61,7 @@ class _ClinicOffersState extends State<ClinicOffers> {
     width: null,
     flat: true,
     dateStyle: OfferDateStyle.range,
-    onTap: widget.onSeeAll,
+    onTap: () => openOffer(context, o),
   );
 
   @override

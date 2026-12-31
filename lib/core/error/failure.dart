@@ -31,6 +31,7 @@ class Failure implements Exception {
         'slot_taken' => l10n.errorsSlotTaken,
         'report_not_found' => l10n.errorsReportNotFound,
         'already_started' => l10n.errorsAlreadyStarted,
+        'offer_unavailable' || 'offer_not_found' => l10n.errorsOfferUnavailable,
         'shared_dependant' => l10n.errorsSharedDependant,
         'invalid_code' || 'invalid_token' => l10n.errorsInvalidCode,
         'stale' => l10n.errorsStaleCode,

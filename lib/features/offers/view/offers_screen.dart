@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
@@ -19,6 +17,7 @@ import '../cubit/offers_cubit.dart';
 import '../widgets/offers_filter_sheet.dart';
 import '../widgets/offers_skeleton.dart';
 import '../widgets/offers_sort_label.dart';
+import '../widgets/offer_sheet.dart';
 
 /// B4-Offers, or B4-Offers-FromClinic when [clinicId] / [clinicName] set
 /// (+ B4-Offers-Filtered, B5 filter sheet, B6 sort sheet).
@@ -161,7 +160,7 @@ class _OffersBody extends StatelessWidget {
               width: null,
               flat: true,
               dateStyle: OfferDateStyle.clinicAndUntil,
-              onTap: () => context.push('${AppRoutes.clinic}?id=${o.clinicId}'),
+              onTap: () => openOffer(context, o),
             ),
       ],
     );

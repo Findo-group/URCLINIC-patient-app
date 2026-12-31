@@ -171,6 +171,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
         'specialityId': ?int.tryParse(request.departmentId ?? ''),
         'dependantId': ?int.tryParse(request.dependantId ?? ''),
         'note': ?request.note,
+        'offerId': ?int.tryParse(request.offerId ?? ''),
         if (request.reportIds.isNotEmpty)
           'reportIds': [for (final id in request.reportIds) int.parse(id)],
       },

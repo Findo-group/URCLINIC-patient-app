@@ -48,6 +48,8 @@ class BookingCalendar {
     required DateTime now,
     required this.schedule,
     this.windowDays = 90,
+    this.from,
+    this.until,
   }) : today = DateTime(now.year, now.month, now.day) {
     final start = DateTime(
       today.year,
@@ -65,6 +67,10 @@ class BookingCalendar {
   final DateTime today;
   final int windowDays;
 
+  /// The first and last day of the offer being booked; null without one.
+  final DateTime? from;
+  final DateTime? until;
+
   /// Null when unknown (the mock): every day is open.
   final DoctorSchedule? schedule;
 
@@ -77,7 +83,10 @@ class BookingCalendar {
       schedule?.leaves.any((r) => r.contains(d)) ?? false;
 
   BookingDay _day(DateTime d) {
-    if (d.isBefore(today) || d.isAfter(last)) {
+    if (d.isBefore(today) ||
+        d.isAfter(last) ||
+        (from != null && d.isBefore(from!)) ||
+        (until != null && d.isAfter(until!))) {
       return BookingDay(d, BookingDayStatus.unavailable);
     }
     if (_onLeave(d)) {

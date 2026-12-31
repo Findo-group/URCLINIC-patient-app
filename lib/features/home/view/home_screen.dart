@@ -20,6 +20,7 @@ import '../widgets/home_skeleton.dart';
 import '../widgets/home_widgets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/locale/app_locale_cubit.dart';
+import '../../offers/widgets/offer_sheet.dart';
 
 /// B1-Home (+ B1-Filtered, B2 sort menu, B3 filter sheet).
 class HomeScreen extends StatelessWidget {
@@ -170,7 +171,7 @@ class _HomeBody extends StatelessWidget {
                         offer: o,
                         compact: true,
                         width: 178,
-                        onTap: () => _openClinic(context, o.clinicId),
+                        onTap: () => openOffer(context, o),
                       ),
                   ],
                 ),

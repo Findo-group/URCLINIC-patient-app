@@ -7,6 +7,7 @@ import '../../data/mock/mock_data.dart';
 import '../../data/models/appointment.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/home_feed.dart';
+import '../../data/models/offer.dart';
 import '../../features/appointments/view/appointment_details_screen.dart';
 import '../../features/appointments/view/appointments_screen.dart';
 import '../../features/auth/view/enable_notifications_screen.dart';
@@ -94,18 +95,21 @@ final _screens = <String, GoRouterWidgetBuilder>{
     clinicId: s.uri.queryParameters['clinic'] ?? MockData.clinic1.id,
     departmentId: _deptId(s),
     department: s.uri.queryParameters['dept'] ?? MockData.doctor1.specialty,
+    offer: _offer(s),
   ),
   AppRoutes.doctor: (_, s) => DoctorScreen(
     clinicId: s.uri.queryParameters['clinic'] ?? MockData.clinic1.id,
     departmentId: _deptId(s),
     doctorId: s.uri.queryParameters['id'] ?? MockData.doctor1.id,
     department: s.uri.queryParameters['dept'],
+    offer: _offer(s),
   ),
   AppRoutes.booking: (_, s) => BookingScreen(
     clinicId: s.uri.queryParameters['clinic'] ?? MockData.clinic1.id,
     departmentId: _deptId(s),
     doctorId: s.uri.queryParameters['doctor'] ?? MockData.doctor1.id,
     department: s.uri.queryParameters['dept'] ?? MockData.doctor1.specialty,
+    offer: _offer(s),
   ),
   AppRoutes.bookingSuccess: (_, s) {
     final (draft, number) =
@@ -159,6 +163,9 @@ final _screens = <String, GoRouterWidgetBuilder>{
   ),
   AppRoutes.about: (_, _) => const AboutScreen(),
 };
+
+/// The offer being booked from, handed on from its sheet.
+Offer? _offer(GoRouterState s) => s.extra is Offer ? s.extra! as Offer : null;
 
 /// `deptId` of the doctors / doctor / booking routes; null when absent.
 String? _deptId(GoRouterState s) {

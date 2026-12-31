@@ -58,6 +58,7 @@ class Doctor extends Equatable {
     required this.title,
     required this.specialty,
     this.services = const [],
+    this.serviceIds = const [],
     this.about,
     this.qualifications = const [],
     this.hasInstagram = false,
@@ -78,6 +79,7 @@ class Doctor extends Equatable {
   /// "تقويم الأسنان"
   final String specialty;
   final List<String> services;
+  final List<String> serviceIds;
   final String? about;
   final List<String> qualifications;
   final bool hasInstagram;

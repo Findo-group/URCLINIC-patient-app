@@ -36,7 +36,7 @@ class OffersFilter extends Equatable {
       isEmpty ||
       clinics.any(o.clinicLabel.startsWith) ||
       specialties.contains(o.specialty) ||
-      services.contains(o.title);
+      o.filterServices.any(services.contains);
 
   OffersFilter without(String v) => OffersFilter(
     clinics: {...clinics}..remove(v),
@@ -175,7 +175,7 @@ class OffersCubit extends Cubit<OffersState> {
               : OffersFilter(clinics: {clinicName!}),
           clinicOptions: names,
           specialtyOptions: specialties,
-          serviceOptions: {for (final o in all) o.title}.toList(),
+          serviceOptions: {for (final o in all) ...o.filterServices}.toList(),
         ),
       );
     } catch (e, s) {

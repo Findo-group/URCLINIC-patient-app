@@ -2378,6 +2378,60 @@ abstract class AppLocalizations {
   /// **'موقعي'**
   String get mapMyLocation;
 
+  /// No description provided for @offerDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل العرض'**
+  String get offerDetailsTitle;
+
+  /// No description provided for @offerBook.
+  ///
+  /// In ar, this message translates to:
+  /// **'احجز بهذا العرض'**
+  String get offerBook;
+
+  /// No description provided for @offerLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض'**
+  String get offerLabel;
+
+  /// No description provided for @offerDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخصم'**
+  String get offerDiscount;
+
+  /// No description provided for @offerServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمات'**
+  String get offerServices;
+
+  /// No description provided for @offerFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من'**
+  String get offerFrom;
+
+  /// No description provided for @offerTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى'**
+  String get offerTo;
+
+  /// No description provided for @offerBookWithout.
+  ///
+  /// In ar, this message translates to:
+  /// **'احجز بدون عرض'**
+  String get offerBookWithout;
+
+  /// No description provided for @errorsOfferUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض لم يعد متاحاً'**
+  String get errorsOfferUnavailable;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:

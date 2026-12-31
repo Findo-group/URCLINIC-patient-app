@@ -9,6 +9,7 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_pickers.dart';
+import '../../../data/models/offer.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../cubit/doctor_cubit.dart';
 import '../widgets/doctor_details.dart';
@@ -22,8 +23,10 @@ class DoctorScreen extends StatelessWidget {
     required this.doctorId,
     required this.departmentId,
     this.department,
+    this.offer,
   });
 
+  final Offer? offer;
   final String clinicId;
   final String doctorId;
   final String? departmentId;
@@ -49,6 +52,7 @@ class DoctorScreen extends StatelessWidget {
             doctorId: doctorId,
             departmentId: departmentId,
             department: department,
+            offer: offer,
           ),
         ),
       ),
@@ -62,7 +66,10 @@ class _DoctorView extends StatelessWidget {
     required this.doctorId,
     required this.departmentId,
     required this.department,
+    required this.offer,
   });
+
+  final Offer? offer;
 
   final String clinicId;
   final String doctorId;
@@ -85,6 +92,7 @@ class _DoctorView extends StatelessWidget {
                       '&deptId=${departmentId ?? ''}'
                       '&doctor=$doctorId'
                       '&dept=${Uri.encodeComponent(department ?? doctor.specialty)}',
+                      extra: offer,
                     ),
                   ),
                 ),

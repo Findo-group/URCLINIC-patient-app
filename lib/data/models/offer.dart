@@ -10,6 +10,9 @@ class Offer extends Equatable {
     required this.endDate,
     this.startDate,
     this.specialty,
+    this.specialityId,
+    this.services = const [],
+    this.serviceIds = const [],
     this.isAmount = false,
   });
 
@@ -39,6 +42,17 @@ class Offer extends Equatable {
   /// Department used by the offers filter, e.g. "تقويم الأسنان".
   final String? specialty;
 
+  /// Server id of [specialty]; null for an offer the clinic typed itself.
+  final String? specialityId;
+
+  /// The services the discount is on.
+  final List<String> services;
+  final List<String> serviceIds;
+
+  /// The services of the offers filter; a typed offer is its own.
+  List<String> get filterServices =>
+      services.isEmpty && specialityId == null ? [title] : services;
+
   /// Every shown field: a language switch changes the texts, not the id.
   @override
   List<Object?> get props => [
@@ -51,5 +65,8 @@ class Offer extends Equatable {
     startDate,
     endDate,
     specialty,
+    specialityId,
+    services,
+    serviceIds,
   ];
 }

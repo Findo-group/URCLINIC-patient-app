@@ -34,12 +34,20 @@ abstract final class BranchMapper {
       // A non-null `paused` is treated as a paused offer.
       if (o['paused'] != null || end.isBefore(today)) continue;
 
+      final serviceIds = [
+        for (final id in o['serviceIds'] as List? ?? const []) id as int,
+      ];
       final services = [
-        for (final id in o['serviceIds'] as List? ?? const [])
+        for (final id in serviceIds)
           if (serviceNames[id]?.isNotEmpty ?? false) serviceNames[id]!,
-      ].join(lang == 'ar' ? '، ' : ', ');
-      final text = o['text'] as String? ?? '';
-      final title = text.isNotEmpty ? text : services;
+      ];
+      // The department's name, else the clinic's own words.
+      final specialty = departmentNames[o['specialityId']];
+      final title = [
+        specialty,
+        o['text'] as String?,
+        services.join(lang == 'ar' ? '، ' : ', '),
+      ].firstWhere((t) => t?.isNotEmpty ?? false, orElse: () => null);
 
       result.add(
         Offer(
@@ -47,14 +55,15 @@ abstract final class BranchMapper {
           discount: (o['discount'] as num).toDouble(),
           // Missing on branches published before 2026-12-19: a percent.
           isAmount: o['discountType'] == 'amount',
-          title: title.isNotEmpty
-              ? title
-              : (lang == 'ar' ? 'عرض خاص' : 'Special offer'),
+          title: title ?? (lang == 'ar' ? 'عرض خاص' : 'Special offer'),
           clinicId: '${branch['id']}',
           clinicLabel: name.isEmpty ? clinic : '$clinic – $name',
           startDate: DateTime.tryParse(o['from'] as String? ?? ''),
           endDate: end,
-          specialty: departmentNames[o['specialityId']],
+          specialty: specialty,
+          specialityId: o['specialityId']?.toString(),
+          services: services,
+          serviceIds: [for (final id in serviceIds) '$id'],
         ),
       );
     }
@@ -171,6 +180,7 @@ abstract final class BranchMapper {
         for (final id in d['services'] as List? ?? const [])
           if (serviceNames[id]?.isNotEmpty ?? false) serviceNames[id]!,
       ],
+      serviceIds: [for (final id in d['services'] as List? ?? const []) '$id'],
       about: about.isEmpty ? null : about,
       qualifications: [
         for (final c in d['certificates'] as List? ?? const [])

@@ -1229,6 +1229,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mapMyLocation => 'موقعي';
 
   @override
+  String get offerDetailsTitle => 'تفاصيل العرض';
+
+  @override
+  String get offerBook => 'احجز بهذا العرض';
+
+  @override
+  String get offerLabel => 'العرض';
+
+  @override
+  String get offerDiscount => 'الخصم';
+
+  @override
+  String get offerServices => 'الخدمات';
+
+  @override
+  String get offerFrom => 'من';
+
+  @override
+  String get offerTo => 'إلى';
+
+  @override
+  String get offerBookWithout => 'احجز بدون عرض';
+
+  @override
+  String get errorsOfferUnavailable => 'العرض لم يعد متاحاً';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

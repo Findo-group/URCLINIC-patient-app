@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/l10n/discount_text.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
@@ -76,6 +77,12 @@ class _Body extends StatelessWidget {
               copy.bookingSumTime,
               ArDate.time(draft.dateTime, lang: lang),
             ),
+            if (state.withOffer)
+              SummaryRow(
+                copy.offerLabel,
+                '${draft.offer!.title} · '
+                '${discountText(context, value: draft.offer!.discountLabel, isAmount: draft.offer!.isAmount)}',
+              ),
             SummaryRow(copy.bookingSumDepartment, draft.department),
             SummaryRow(copy.bookingSumDoctor, draft.doctor.name),
             SummaryRow(copy.bookingSumClinic, draft.clinic.label),
@@ -90,16 +97,24 @@ class _Body extends StatelessWidget {
         ),
         if (state.status == BookingSummaryStatus.failure)
           Text(
-            state.failure!.message(copy),
+            state.failure!.fieldErrors['offerId'] ??
+                state.failure!.message(copy),
             textAlign: TextAlign.center,
             style: AppText.caption.copyWith(color: AppColors.red),
           ),
-        AppButton(
-          copy.bookingConfirm,
-          variant: AppButtonVariant.navy,
-          loading: state.isSubmitting,
-          onPressed: context.read<BookingSummaryCubit>().confirm,
-        ),
+        if (state.offerRejected)
+          AppButton(
+            copy.offerBookWithout,
+            variant: AppButtonVariant.navy,
+            onPressed: context.read<BookingSummaryCubit>().confirmWithoutOffer,
+          )
+        else
+          AppButton(
+            copy.bookingConfirm,
+            variant: AppButtonVariant.navy,
+            loading: state.isSubmitting,
+            onPressed: context.read<BookingSummaryCubit>().confirm,
+          ),
       ],
     );
   }

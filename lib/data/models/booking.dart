@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'clinic.dart';
 import 'doctor.dart';
+import 'offer.dart';
 import 'patient.dart';
 
 /// Choices made in the booking form (E3), carried to the summary (E4)
@@ -18,7 +19,11 @@ class BookingDraft extends Equatable {
     this.medicalHistory = '',
     this.area,
     this.reportIds = const [],
+    this.offer,
   });
+
+  /// Set when booking from an offer.
+  final Offer? offer;
 
   final Doctor doctor;
   final Clinic clinic;
@@ -51,6 +56,7 @@ class BookingDraft extends Equatable {
     dependant,
     medicalHistory,
     reportIds,
+    offer,
   ];
 }
 
@@ -66,7 +72,10 @@ class BookingRequest extends Equatable {
     this.dependantId,
     this.note,
     this.reportIds = const [],
+    this.offerId,
   });
+
+  final String? offerId;
 
   final String clinicId;
   final String doctorId;
@@ -93,6 +102,7 @@ class BookingRequest extends Equatable {
     dependantId,
     note,
     reportIds,
+    offerId,
   ];
 }
 

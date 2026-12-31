@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../../data/models/offer.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../cubit/doctors_cubit.dart';
 import '../widgets/doctor_card.dart';
@@ -19,8 +20,10 @@ class DoctorsScreen extends StatelessWidget {
     required this.clinicId,
     required this.departmentId,
     required this.department,
+    this.offer,
   });
 
+  final Offer? offer;
   final String clinicId;
 
   /// Server id of the department; null shows every doctor (mock flows).
@@ -36,6 +39,7 @@ class DoctorsScreen extends StatelessWidget {
         c.read<ClinicRepository>(),
         clinicId: clinicId,
         departmentId: departmentId,
+        offer: offer,
       ),
       // The server sends both languages: switch the shown texts without a
       // new request when the app language changes.
@@ -48,6 +52,7 @@ class DoctorsScreen extends StatelessWidget {
             clinicId: clinicId,
             departmentId: departmentId,
             department: department,
+            offer: offer,
           ),
         ),
       ),
@@ -60,8 +65,10 @@ class _DoctorsView extends StatelessWidget {
     required this.clinicId,
     required this.departmentId,
     required this.department,
+    required this.offer,
   });
 
+  final Offer? offer;
   final String clinicId;
   final String? departmentId;
   final String department;
@@ -96,9 +103,11 @@ class _DoctorsView extends StatelessWidget {
                         doctor: d,
                         onBook: () => context.push(
                           '${AppRoutes.booking}?$_query&doctor=${d.id}',
+                          extra: offer,
                         ),
                         onAbout: () => context.push(
                           '${AppRoutes.doctor}?$_query&id=${d.id}',
+                          extra: offer,
                         ),
                       ),
                   ],

@@ -1244,6 +1244,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapMyLocation => 'My location';
 
   @override
+  String get offerDetailsTitle => 'Offer details';
+
+  @override
+  String get offerBook => 'Book with this offer';
+
+  @override
+  String get offerLabel => 'Offer';
+
+  @override
+  String get offerDiscount => 'Discount';
+
+  @override
+  String get offerServices => 'Services';
+
+  @override
+  String get offerFrom => 'From';
+
+  @override
+  String get offerTo => 'To';
+
+  @override
+  String get offerBookWithout => 'Book without the offer';
+
+  @override
+  String get errorsOfferUnavailable => 'The offer is no longer available';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

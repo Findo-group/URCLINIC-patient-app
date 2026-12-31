@@ -9,6 +9,7 @@ import '../../../core/widgets/app_blue_header.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_overlays.dart';
 import '../../../data/datasources/report_picker.dart';
+import '../../../data/models/offer.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../../../data/repositories/medical_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
@@ -29,7 +30,10 @@ class BookingScreen extends StatelessWidget {
     required this.departmentId,
     required this.doctorId,
     required this.department,
+    this.offer,
   });
+
+  final Offer? offer;
 
   final String clinicId;
 
@@ -49,6 +53,7 @@ class BookingScreen extends StatelessWidget {
             clinicId: clinicId,
             departmentId: departmentId,
             doctorId: doctorId,
+            offer: offer,
             lang: context.languageCode,
           ),
         ),

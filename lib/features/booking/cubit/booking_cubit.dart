@@ -7,6 +7,7 @@ import '../../../core/error/failure.dart';
 import '../../../data/models/booking.dart';
 import '../../../data/models/clinic.dart';
 import '../../../data/models/doctor.dart';
+import '../../../data/models/offer.dart';
 import '../../../data/models/patient.dart';
 import '../../../data/repositories/clinic_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
@@ -161,6 +162,7 @@ class BookingCubit extends Cubit<BookingState> {
     required this.clinicId,
     required this.doctorId,
     this.departmentId,
+    this.offer,
     this.lang = 'ar',
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
@@ -176,6 +178,9 @@ class BookingCubit extends Cubit<BookingState> {
   /// Server id of the department the doctor was chosen from.
   final String? departmentId;
 
+  /// Set when booking from an offer.
+  final Offer? offer;
+
   /// Language of the area name shown in the summary.
   final String lang;
   final DateTime Function() _now;
@@ -190,7 +195,12 @@ class BookingCubit extends Cubit<BookingState> {
       final area = await _areaName();
       if (isClosed) return;
 
-      final calendar = BookingCalendar(now: _now(), schedule: doctor.schedule);
+      final calendar = BookingCalendar(
+        now: _now(),
+        schedule: doctor.schedule,
+        from: offer?.startDate,
+        until: offer?.endDate,
+      );
       emit(
         BookingState(
           status: BookingStatus.ready,
@@ -339,8 +349,12 @@ class BookingCubit extends Cubit<BookingState> {
     return BookingDraft(
       doctor: s.doctor!,
       clinic: s.clinic!,
-      department: department,
+      // An offer of no department is booked under the doctor's own.
+      department: departmentId == null && offer != null
+          ? s.doctor!.specialty
+          : department,
       departmentId: departmentId,
+      offer: offer,
       dateTime: s.chosenDateTime!,
       patientName: s.patientName,
       dependant: s.forDependant ? s.selectedDependant : null,
