@@ -71,7 +71,6 @@ final _screens = <String, GoRouterWidgetBuilder>{
   AppRoutes.offers: (_, _) => const OffersScreen(),
   AppRoutes.clinicOffers: (_, s) => OffersScreen(
     clinicId: s.uri.queryParameters['id'] ?? MockData.clinic1.id,
-    clinicName: s.uri.queryParameters['name'] ?? MockData.clinic1.name,
   ),
 
   // C · Search & map

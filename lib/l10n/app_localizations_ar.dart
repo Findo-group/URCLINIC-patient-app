@@ -369,9 +369,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeClear => 'مسح';
 
   @override
-  String get mapSearchHint => 'ابحث عن أطباء أو عيادات أو خدمات';
-
-  @override
   String get mapEmptyNote =>
       'الخريطة فاضية لأن ما في عيادات مسجلة. بعد التسجيل تطلع العيادات عليها.';
 

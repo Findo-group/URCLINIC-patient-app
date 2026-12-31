@@ -2,12 +2,15 @@ import 'package:dio/dio.dart';
 
 import '../models/clinic.dart';
 import '../models/doctor.dart';
+import '../models/filter_options.dart';
 import '../models/insurance_company.dart';
 import '../models/map_branch.dart';
 import '../models/home_feed.dart';
 import '../models/offer.dart';
+import '../models/offers_filter.dart';
 import '../models/search_branch.dart';
 import '../utils/branch_mapper.dart';
+import '../utils/filters_mapper.dart';
 import '../utils/local_search.dart';
 import '../utils/server_text.dart';
 import 'clinic_repository.dart';
@@ -177,12 +180,74 @@ class ApiClinicRepository extends MockClinicRepository {
     _index = null;
   }
 
-  /// Active offers of every branch (B4). Loaded again on each call so they
-  /// always come in the current language.
+  // -------------------------------------------------------------- offers
+  // GET /offers sends ids only; the names come with GET /offers/filters.
+  Map<String, dynamic>? _offerFilters;
+  String _offerLang = 'ar';
+
+  Future<Map<String, dynamic>> _loadOfferFilters() async {
+    final r = await _dio.get<Map<String, dynamic>>('/offers/filters');
+    _offerLang = r.requestOptions.headers['X-Locale'] == 'en' ? 'en' : 'ar';
+    return _offerFilters = r.data ?? const {};
+  }
+
   @override
-  Future<List<Offer>> allOffers() async {
-    await _loadAllBranches();
-    return [for (final b in _allBranches) ...BranchMapper.offers(b, _allLang)];
+  Future<FilterOptions> offerFilterOptions() async {
+    final json = await _loadOfferFilters();
+    return FiltersMapper.options(json, _offerLang);
+  }
+
+  @override
+  Future<OffersPage> offers({
+    OffersFilter filter = const OffersFilter(),
+    OffersSort sort = OffersSort.soonest,
+    int page = 1,
+  }) async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/offers',
+      queryParameters: {
+        'clinicId': ?choiceIds(filter.clinics),
+        'specialityId': ?choiceIds(filter.specialties),
+        'serviceId': ?choiceIds(filter.services),
+        'sort': sort.name,
+        'page': page,
+      },
+    );
+    final data = r.data ?? const <String, dynamic>{};
+    final raw = (data['offers'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    var names = _offerFilters ?? await _loadOfferFilters();
+    var labels = FiltersMapper.branchLabels(names, _offerLang);
+    // A branch published its first offer after the names were read.
+    if (raw.any((o) => !labels.containsKey(o['branchId']))) {
+      names = await _loadOfferFilters();
+      labels = FiltersMapper.branchLabels(names, _offerLang);
+    }
+    final specialities = FiltersMapper.names(names, 'specialities', _offerLang);
+    final services = FiltersMapper.names(names, 'services', _offerLang);
+    return (
+      items: [
+        for (final o in raw)
+          BranchMapper.offer(
+            o,
+            branchId: '${o['branchId']}',
+            clinicLabel: labels[o['branchId']] ?? '',
+            serviceNames: services,
+            specialty: specialities[o['specialityId']],
+            lang: _offerLang,
+          ),
+      ],
+      total: data['total'] as int? ?? raw.length,
+    );
+  }
+
+  @override
+  Future<FilterChoice> clinicChoice(String branchId) async {
+    if (!_isServerId(branchId)) return super.clinicChoice(branchId);
+    final branch = await _branch(branchId);
+    return FilterChoice(serverText(branch['clinicName'], _lang[branchId]!), [
+      branch['clinicId'] as int,
+    ]);
   }
 
   // -------------------------------------------------------------- search
@@ -235,16 +300,6 @@ class ApiClinicRepository extends MockClinicRepository {
     return LocalSearch.options(_searchBranches, _companies);
   }
 
-  /// Departments that have an active offer: the B5 "التخصص" options.
-  /// Read from the branches [allOffers] already loaded.
-  @override
-  Future<List<String>> offerSpecialties() async => {
-    for (final o in [
-      for (final b in _allBranches) ...BranchMapper.offers(b, _allLang),
-    ])
-      ?o.specialty,
-  }.toList()..sort();
-
   @override
   Future<Clinic> clinic(String id, {bool refresh = true}) async {
     if (!_isServerId(id)) return super.clinic(id);
@@ -260,18 +315,6 @@ class ApiClinicRepository extends MockClinicRepository {
       _lang[clinicId]!,
     );
     return (offers, offers.length);
-  }
-
-  @override
-  Future<List<Offer>> clinicOffers(String clinicId) async {
-    if (!_isServerId(clinicId)) return super.clinicOffers(clinicId);
-    // [clinicId] is a branch id here: its clinic is what its branches share.
-    final clinic = (await _branch(clinicId))['clinicId'];
-    if (!_branchesLoaded) await _loadAllBranches();
-    return [
-      for (final b in _allBranches)
-        if (b['clinicId'] == clinic) ...BranchMapper.offers(b, _allLang),
-    ];
   }
 
   @override

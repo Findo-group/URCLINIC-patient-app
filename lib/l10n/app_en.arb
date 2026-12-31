@@ -149,7 +149,6 @@
   "commonFilter": "Filter",
   "homeAd": "Ad",
   "homeClear": "Clear",
-  "mapSearchHint": "Search for doctors, clinics or services",
   "mapEmptyNote": "The map is empty because no clinics are registered yet. Clinics appear once registered.",
   "commonMap": "Map",
   "offersTitle": "All offers",

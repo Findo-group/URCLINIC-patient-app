@@ -782,12 +782,6 @@ abstract class AppLocalizations {
   /// **'مسح'**
   String get homeClear;
 
-  /// No description provided for @mapSearchHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'ابحث عن أطباء أو عيادات أو خدمات'**
-  String get mapSearchHint;
-
   /// No description provided for @mapEmptyNote.
   ///
   /// In ar, this message translates to:

@@ -34,40 +34,58 @@ abstract final class BranchMapper {
       // A non-null `paused` is treated as a paused offer.
       if (o['paused'] != null || end.isBefore(today)) continue;
 
-      final serviceIds = [
-        for (final id in o['serviceIds'] as List? ?? const []) id as int,
-      ];
-      final services = [
-        for (final id in serviceIds)
-          if (serviceNames[id]?.isNotEmpty ?? false) serviceNames[id]!,
-      ];
-      // The department's name, else the clinic's own words.
-      final specialty = departmentNames[o['specialityId']];
-      final title = [
-        specialty,
-        o['text'] as String?,
-        services.join(lang == 'ar' ? '، ' : ', '),
-      ].firstWhere((t) => t?.isNotEmpty ?? false, orElse: () => null);
-
       result.add(
-        Offer(
-          id: '${o['id']}',
-          discount: (o['discount'] as num).toDouble(),
-          // Missing on branches published before 2026-12-19: a percent.
-          isAmount: o['discountType'] == 'amount',
-          title: title ?? (lang == 'ar' ? 'عرض خاص' : 'Special offer'),
-          clinicId: '${branch['id']}',
+        offer(
+          o as Map<String, dynamic>,
+          branchId: '${branch['id']}',
           clinicLabel: name.isEmpty ? clinic : '$clinic – $name',
-          startDate: DateTime.tryParse(o['from'] as String? ?? ''),
-          endDate: end,
-          specialty: specialty,
-          specialityId: o['specialityId']?.toString(),
-          services: services,
-          serviceIds: [for (final id in serviceIds) '$id'],
+          serviceNames: serviceNames,
+          specialty: departmentNames[o['specialityId']],
+          lang: lang,
         ),
       );
     }
     return result;
+  }
+
+  /// One `Offer` object. It carries ids only: the names come from the caller.
+  static Offer offer(
+    Map<String, dynamic> o, {
+    required String branchId,
+    required String clinicLabel,
+    required Map<int, String> serviceNames,
+    required String? specialty,
+    required String lang,
+  }) {
+    final serviceIds = [
+      for (final id in o['serviceIds'] as List? ?? const []) id as int,
+    ];
+    final services = [
+      for (final id in serviceIds)
+        if (serviceNames[id]?.isNotEmpty ?? false) serviceNames[id]!,
+    ];
+    // The department's name, else the clinic's own words.
+    final title = [
+      specialty,
+      o['text'] as String?,
+      services.join(lang == 'ar' ? '، ' : ', '),
+    ].firstWhere((t) => t?.isNotEmpty ?? false, orElse: () => null);
+
+    return Offer(
+      id: '${o['id']}',
+      discount: (o['discount'] as num).toDouble(),
+      // Missing on branches published before 2026-12-19: a percent.
+      isAmount: o['discountType'] == 'amount',
+      title: title ?? (lang == 'ar' ? 'عرض خاص' : 'Special offer'),
+      clinicId: branchId,
+      clinicLabel: clinicLabel,
+      startDate: DateTime.tryParse(o['from'] as String? ?? ''),
+      endDate: DateTime.parse(o['to'] as String),
+      specialty: specialty,
+      specialityId: o['specialityId']?.toString(),
+      services: services,
+      serviceIds: [for (final id in serviceIds) '$id'],
+    );
   }
 
   /// "خصم ٢٠٪ على تنظيف الأسنان" for the first active offer, or null.

@@ -39,36 +39,30 @@ void main() {
     expect(const HomeFilter(emergency: true, discounts: true).activeCount, 2);
   });
 
-  test('B5: "(٥)" empty, "(١)" تقويم الأسنان; B4-Filtered shows 2', () async {
+  test('B5: any value of a group, every chosen group', () async {
     final cubit = OffersCubit(repo);
-    await Future<void>.delayed(Duration.zero);
-    expect(cubit.countFor(const OffersFilter()), 5);
+    await pumpEventQueue();
+    const braces = FilterChoice('تقويم الأسنان');
+    const cleaning = FilterChoice('تنظيف الأسنان');
+    expect(await cubit.countFor(const OffersFilter()), 5);
+    expect(await cubit.countFor(OffersFilter(specialties: {braces})), 1);
     expect(
-      cubit.countFor(const OffersFilter(specialties: {'تقويم الأسنان'})),
-      1,
-    );
-    expect(
-      cubit.countFor(
-        const OffersFilter(
-          specialties: {'تقويم الأسنان'},
-          services: {'تنظيف الأسنان'},
-        ),
+      await cubit.countFor(
+        OffersFilter(specialties: {braces}, services: {cleaning}),
       ),
-      2,
+      0,
     );
   });
 
-  test('B4-Offers-FromClinic: 3 offers, "فلتر (١)"', () async {
-    final cubit = OffersCubit(
-      repo,
-      clinicId: 'c1',
-      clinicName: 'عيادة تجريبية ١',
-    );
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.offers.length, 3);
-    expect(cubit.state.filter.count, 1);
-    await cubit.removeValue('عيادة تجريبية ١');
-    expect(cubit.state.offers.length, 5); // back to all offers (B4-Offers)
-  });
+  test(
+    'B4-Offers-FromClinic: only the offers of that clinic, "فلتر (١)"',
+    () async {
+      final cubit = OffersCubit(repo, clinicId: 'c1');
+      await pumpEventQueue();
+      expect(cubit.state.offers.length, 2);
+      expect(cubit.state.filter.count, 1);
+      await cubit.removeValue(cubit.state.filter.values.single);
+      expect(cubit.state.offers.length, 5); // back to all offers (B4-Offers)
+    },
+  );
 }

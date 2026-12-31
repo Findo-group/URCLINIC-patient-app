@@ -19,22 +19,18 @@ import '../widgets/offers_skeleton.dart';
 import '../widgets/offers_sort_label.dart';
 import '../widgets/offer_sheet.dart';
 
-/// B4-Offers, or B4-Offers-FromClinic when [clinicId] / [clinicName] set
+/// B4-Offers, or B4-Offers-FromClinic when [clinicId] set
 /// (+ B4-Offers-Filtered, B5 filter sheet, B6 sort sheet).
 class OffersScreen extends StatelessWidget {
-  const OffersScreen({super.key, this.clinicId, this.clinicName});
+  const OffersScreen({super.key, this.clinicId});
 
   final String? clinicId;
-  final String? clinicName;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (c) => OffersCubit(
-        c.read<ClinicRepository>(),
-        clinicId: clinicId,
-        clinicName: clinicName,
-      ),
+      create: (c) =>
+          OffersCubit(c.read<ClinicRepository>(), clinicId: clinicId),
       child: const _OffersView(),
     );
   }
@@ -52,23 +48,25 @@ class _OffersView extends StatelessWidget {
           AppBlueHeader(title: context.l10n.offersTitle),
           Expanded(
             child: BlocBuilder<OffersCubit, OffersState>(
-              builder: (context, state) => ListView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.s16,
-                  AppSpacing.s4,
-                  AppSpacing.s16,
-                  AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,
+              builder: (context, state) => _LoadMoreOnScroll(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s4,
+                    AppSpacing.s16,
+                    AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  children: [
+                    switch (state.status) {
+                      OffersStatus.loading => const OffersSkeleton(),
+                      OffersStatus.failure => AppErrorView(
+                        offline: state.offline,
+                        onRetry: cubit.load,
+                      ),
+                      OffersStatus.ready => _OffersBody(state: state),
+                    },
+                  ],
                 ),
-                children: [
-                  switch (state.status) {
-                    OffersStatus.loading => const OffersSkeleton(),
-                    OffersStatus.failure => AppErrorView(
-                      offline: state.offline,
-                      onRetry: cubit.load,
-                    ),
-                    OffersStatus.ready => _OffersBody(state: state),
-                  },
-                ],
               ),
             ),
           ),
@@ -76,6 +74,25 @@ class _OffersView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks for the next page as the end of the list comes near.
+class _LoadMoreOnScroll extends StatelessWidget {
+  const _LoadMoreOnScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.extentAfter < 300) {
+            context.read<OffersCubit>().loadMore();
+          }
+          return false;
+        },
+        child: child,
+      );
 }
 
 /// Filter and sort buttons, the chosen values, and the offers (or why there
@@ -90,7 +107,8 @@ class _OffersBody extends StatelessWidget {
     final cubit = context.read<OffersCubit>();
     final copy = context.l10n;
     final offers = state.offers;
-    if (state.source.isEmpty) return _Empty(copy.offersNoLive);
+    final nothingLive = state.total == 0 && state.filter.isEmpty;
+    if (nothingLive && !state.refreshing) return _Empty(copy.offersNoLive);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s14,
@@ -136,15 +154,16 @@ class _OffersBody extends StatelessWidget {
             children: [
               for (final v in state.filter.values)
                 AppChip(
-                  v,
+                  v.name,
                   on: true,
                   trailing: AppIcons.close,
-                  semanticLabel: copy.commonRemove(v),
+                  semanticLabel: copy.commonRemove(v.name),
                   onTap: () => cubit.removeValue(v),
                 ),
             ],
           ),
-        if (offers.isEmpty)
+        if (state.refreshing) const LinearProgressIndicator(),
+        if (offers.isEmpty && !state.refreshing)
           _Empty(
             copy.offersNoMatch,
             action: AppLink(
@@ -162,6 +181,7 @@ class _OffersBody extends StatelessWidget {
               dateStyle: OfferDateStyle.clinicAndUntil,
               onTap: () => openOffer(context, o),
             ),
+        if (state.loadingMore) const Center(child: CircularProgressIndicator()),
       ],
     );
   }

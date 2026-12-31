@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/bloc/count_cubit.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_filters.dart';
@@ -11,7 +13,7 @@ import '../../../core/l10n/l10n.dart';
 Future<OffersFilter?> showOffersFilterSheet(
   BuildContext context, {
   required OffersState state,
-  required int Function(OffersFilter) countFor,
+  required Future<int> Function(OffersFilter) countFor,
 }) {
   final key = GlobalKey<_OffersFilterBodyState>();
   return showAppSheet<OffersFilter>(
@@ -22,22 +24,19 @@ Future<OffersFilter?> showOffersFilterSheet(
       fontSize: 15,
       onTap: () => key.currentState?.clear(),
     ),
-    builder: (_) =>
-        _OffersFilterBody(key: key, state: state, countFor: countFor),
+    builder: (_) => BlocProvider(
+      create: (_) => CountCubit<OffersFilter>(countFor, state.filter),
+      child: _OffersFilterBody(key: key, state: state),
+    ),
   );
 }
 
 enum _Group { clinic, specialty, service }
 
 class _OffersFilterBody extends StatefulWidget {
-  const _OffersFilterBody({
-    super.key,
-    required this.state,
-    required this.countFor,
-  });
+  const _OffersFilterBody({super.key, required this.state});
 
   final OffersState state;
-  final int Function(OffersFilter) countFor;
 
   @override
   State<_OffersFilterBody> createState() => _OffersFilterBodyState();
@@ -48,39 +47,43 @@ class _OffersFilterBodyState extends State<_OffersFilterBody> {
   _Group? _open;
   String _query = '';
 
-  void clear() => setState(() => _draft = const OffersFilter());
+  void _change(OffersFilter draft) {
+    setState(() => _draft = draft);
+    context.read<CountCubit<OffersFilter>>().pick(draft);
+  }
 
-  Set<String> _selected(_Group g) => switch (g) {
+  void clear() => _change(const OffersFilter());
+
+  Set<FilterChoice> _selected(_Group g) => switch (g) {
     _Group.clinic => _draft.clinics,
     _Group.specialty => _draft.specialties,
     _Group.service => _draft.services,
   };
 
-  /// "الكل": no value chosen in this group means every one.
-  void _selectAll(_Group g) => setState(() {
-    _draft = switch (g) {
-      _Group.clinic => _draft.copyWith(clinics: const {}),
-      _Group.specialty => _draft.copyWith(specialties: const {}),
-      _Group.service => _draft.copyWith(services: const {}),
-    };
-  });
+  OffersFilter _with(_Group g, Set<FilterChoice> set) => switch (g) {
+    _Group.clinic => _draft.copyWith(clinics: set),
+    _Group.specialty => _draft.copyWith(specialties: set),
+    _Group.service => _draft.copyWith(services: set),
+  };
 
-  void _toggle(_Group g, String v, bool on) {
+  /// "الكل": no value chosen in this group means every one.
+  void _selectAll(_Group g) => _change(_with(g, const {}));
+
+  void _toggle(_Group g, FilterChoice v, bool on) {
     final set = {..._selected(g)};
     on ? set.add(v) : set.remove(v);
-    setState(() {
-      _draft = switch (g) {
-        _Group.clinic => _draft.copyWith(clinics: set),
-        _Group.specialty => _draft.copyWith(specialties: set),
-        _Group.service => _draft.copyWith(services: set),
-      };
-    });
+    _change(_with(g, set));
   }
 
-  Widget _group(_Group g, String title, String hint, List<String> options) {
+  Widget _group(
+    _Group g,
+    String title,
+    String hint,
+    List<FilterChoice> options,
+  ) {
     final selected = _selected(g);
     final shown = options
-        .where((o) => _query.isEmpty || o.contains(_query))
+        .where((o) => _query.isEmpty || o.name.contains(_query))
         .toList();
     return AppAccordion(
       title: title,
@@ -105,7 +108,7 @@ class _OffersFilterBodyState extends State<_OffersFilterBody> {
           ),
           for (final o in shown)
             AppCheckRow(
-              label: o,
+              label: o.name,
               checked: selected.contains(o),
               onChanged: (on) => _toggle(g, o, on),
             ),
@@ -130,27 +133,30 @@ class _OffersFilterBodyState extends State<_OffersFilterBody> {
                 _Group.clinic,
                 context.l10n.commonClinic,
                 context.l10n.commonClinicHint,
-                s.clinicOptions,
+                s.options.clinics,
               ),
               _group(
                 _Group.specialty,
                 context.l10n.commonSpecialties,
                 context.l10n.commonSpecialtyHint,
-                s.specialtyOptions,
+                s.options.specialities,
               ),
               _group(
                 _Group.service,
                 context.l10n.commonServices,
                 context.l10n.commonServiceHint,
-                s.serviceOptions,
+                s.options.services,
               ),
             ],
           ),
-          AppButton(
-            context.l10n.homeShowResults(
-              context.digits(widget.countFor(_draft)),
+          BlocBuilder<CountCubit<OffersFilter>, CountState>(
+            builder: (context, c) => AppButton(
+              c.count == null
+                  ? context.l10n.appointmentsShowResults
+                  : context.l10n.homeShowResults(context.digits(c.count!)),
+              loading: c.counting,
+              onPressed: () => Navigator.pop(context, _draft),
             ),
-            onPressed: () => Navigator.pop(context, _draft),
           ),
         ],
       ),

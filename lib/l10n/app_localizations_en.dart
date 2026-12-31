@@ -377,9 +377,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeClear => 'Clear';
 
   @override
-  String get mapSearchHint => 'Search for doctors, clinics or services';
-
-  @override
   String get mapEmptyNote =>
       'The map is empty because no clinics are registered yet. Clinics appear once registered.';
 

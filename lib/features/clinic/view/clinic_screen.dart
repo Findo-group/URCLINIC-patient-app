@@ -111,10 +111,8 @@ class _ClinicBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = context.l10n;
-    void clinicOffers() => context.push(
-      '${AppRoutes.clinicOffers}?id=${clinic.id}'
-      '&name=${Uri.encodeComponent(clinic.name)}',
-    );
+    void clinicOffers() =>
+        context.push('${AppRoutes.clinicOffers}?id=${clinic.id}');
     return ListView(
       padding: EdgeInsets.only(
         bottom: AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,

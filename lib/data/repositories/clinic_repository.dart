@@ -1,16 +1,29 @@
 import '../mock/mock_data.dart';
 import '../models/clinic.dart';
 import '../models/doctor.dart';
+import '../models/filter_options.dart';
 import '../models/home_feed.dart';
 import '../models/insurance_company.dart';
 import '../models/map_branch.dart';
 import '../models/offer.dart';
+import '../models/offers_filter.dart';
 
 /// Clinics, offers, doctors, slots and search.
 abstract interface class ClinicRepository {
   Future<HomeFeed> homeFeed();
-  Future<List<Offer>> allOffers();
-  Future<List<String>> offerSpecialties();
+
+  /// The choices of the offers filter (GET /offers/filters).
+  Future<FilterOptions> offerFilterOptions();
+
+  /// GET /offers: filtered, sorted and paged by the server.
+  Future<OffersPage> offers({
+    OffersFilter filter = const OffersFilter(),
+    OffersSort sort = OffersSort.soonest,
+    int page = 1,
+  });
+
+  /// The clinic of branch [branchId], as an offers filter choice.
+  Future<FilterChoice> clinicChoice(String branchId);
 
   /// Every insurance company (GET /insurance-companies). A branch lists the
   /// ones it accepts by id in `Clinic.insuranceIds`. [refresh] false reuses
@@ -20,10 +33,6 @@ abstract interface class ClinicRepository {
   /// The companies already loaded, shown in [lang] with no request. Null when
   /// nothing was loaded (always null for the mock).
   List<InsuranceCompany>? localizedInsuranceCompanies(String lang);
-
-  /// Offers of every branch of the clinic that branch [clinicId] belongs to
-  /// (B4 opened from the clinic page).
-  Future<List<Offer>> clinicOffers(String clinicId);
 
   /// Offers shown on the clinic page (D1) and the total count.
   Future<(List<Offer>, int)> branchOffers(String clinicId);
@@ -85,11 +94,43 @@ class MockClinicRepository implements ClinicRepository {
   @override
   Future<HomeFeed> homeFeed() async => MockData.homeFeed;
 
-  @override
-  Future<List<Offer>> allOffers() async => MockData.allOffers;
+  static String _clinicName(Offer o) => o.clinicLabel.split(' – ').first;
 
   @override
-  Future<List<String>> offerSpecialties() async => MockData.offerSpecialties;
+  Future<FilterOptions> offerFilterOptions() async {
+    List<FilterChoice> choices(Iterable<String> names) => [
+      for (final n in names.toSet().toList()..sort()) FilterChoice(n),
+    ];
+    return FilterOptions(
+      clinics: choices(MockData.allOffers.map(_clinicName)),
+      specialities: choices(MockData.offerSpecialties),
+      services: choices([
+        for (final o in MockData.allOffers) ...o.filterServices,
+      ]),
+    );
+  }
+
+  @override
+  Future<OffersPage> offers({
+    OffersFilter filter = const OffersFilter(),
+    OffersSort sort = OffersSort.soonest,
+    int page = 1,
+  }) async {
+    bool has(Set<FilterChoice> group, Iterable<String> values) =>
+        group.isEmpty || group.any((c) => values.contains(c.name));
+    final items = [
+      for (final o in MockData.allOffers)
+        if (has(filter.clinics, [_clinicName(o)]) &&
+            has(filter.specialties, [?o.specialty]) &&
+            has(filter.services, o.filterServices))
+          o,
+    ];
+    return (items: items, total: items.length);
+  }
+
+  @override
+  Future<FilterChoice> clinicChoice(String branchId) async =>
+      FilterChoice((await clinic(branchId)).name);
 
   @override
   Future<List<InsuranceCompany>> insuranceCompanies({
@@ -98,10 +139,6 @@ class MockClinicRepository implements ClinicRepository {
 
   @override
   List<InsuranceCompany>? localizedInsuranceCompanies(String lang) => null;
-
-  @override
-  Future<List<Offer>> clinicOffers(String clinicId) async =>
-      MockData.clinicOffers;
 
   @override
   Future<(List<Offer>, int)> branchOffers(String clinicId) async =>
