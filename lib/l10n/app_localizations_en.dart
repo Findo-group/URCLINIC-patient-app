@@ -1180,6 +1180,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorsReportNotFound =>
+      'One of the attached reports is no longer there, go back and add it again';
+
+  @override
   String get errorsSlotTaken => 'This time was just booked, pick another time';
 
   @override

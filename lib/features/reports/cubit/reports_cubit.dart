@@ -77,17 +77,44 @@ class ReportsState extends Equatable {
 /// The medical reports of one patient: the account holder ([dependantId]
 /// null) or a dependant. A picked file is uploaded at once, named after the
 /// file; a report belongs to the patient, not to an appointment.
+///
+/// With [newOnly] (the booking form) the list holds only what was uploaded
+/// here, to be sent with the appointment: the file's older reports are not
+/// loaded, so they cannot be deleted by mistake.
 class ReportsCubit extends Cubit<ReportsState> {
-  ReportsCubit(this._repo, this._picker, {this.dependantId})
-    : super(const ReportsState()) {
+  ReportsCubit(
+    this._repo,
+    this._picker, {
+    this.dependantId,
+    this.newOnly = false,
+  }) : super(const ReportsState()) {
     load();
   }
 
+  /// Most reports one appointment takes (`Booking.reportIds`).
+  static const maxPerBooking = 20;
+
   final MedicalRepository _repo;
   final ReportPicker _picker;
-  final String? dependantId;
+  final bool newOnly;
+  String? dependantId;
+
+  /// Whether another file may be added.
+  bool get canAdd =>
+      !state.isUploading && (!newOnly || state.reports.length < maxPerBooking);
+
+  /// The booking is now for someone else: their reports are not these.
+  void setPatient(String? id) {
+    if (id == dependantId) return;
+    dependantId = id;
+    load();
+  }
 
   Future<void> load() async {
+    if (newOnly) {
+      emit(const ReportsState(status: ReportsStatus.ready));
+      return;
+    }
     emit(const ReportsState());
     try {
       final reports = await _repo.reports(dependantId: dependantId);
@@ -104,7 +131,7 @@ class ReportsCubit extends Cubit<ReportsState> {
 
   /// Picks a file from [source], checks it and uploads it.
   Future<void> pick(ReportSource source) async {
-    if (state.isUploading) return;
+    if (!canAdd) return;
     emit(state.copyWith());
 
     final PickedReport? file;
@@ -136,9 +163,11 @@ class ReportsCubit extends Cubit<ReportsState> {
 
   Future<void> _upload(PickedReport file) async {
     emit(state.copyWith(uploadingName: () => file.uploadName));
+    final patient = dependantId;
     try {
-      final report = await _repo.uploadReport(file, dependantId: dependantId);
-      if (isClosed) return;
+      final report = await _repo.uploadReport(file, dependantId: patient);
+      // Uploaded for someone the form no longer books for.
+      if (isClosed || patient != dependantId) return;
       emit(
         state.copyWith(
           reports: [...state.reports, report],
@@ -147,7 +176,7 @@ class ReportsCubit extends Cubit<ReportsState> {
       );
     } catch (e, s) {
       developer.log('Report upload failed', error: e, stackTrace: s);
-      if (isClosed) return;
+      if (isClosed || patient != dependantId) return;
       emit(_failed(e));
     }
   }

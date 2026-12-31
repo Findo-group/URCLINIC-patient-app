@@ -8,10 +8,13 @@ import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_blue_header.dart';
 import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_overlays.dart';
+import '../../../data/datasources/report_picker.dart';
 import '../../../data/repositories/clinic_repository.dart';
+import '../../../data/repositories/medical_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../cubit/booking_cubit.dart';
 import '../cubit/booking_summary_cubit.dart';
+import '../../reports/cubit/reports_cubit.dart';
 import '../widgets/booking_bottom_bar.dart';
 import '../widgets/booking_form.dart';
 import '../widgets/booking_skeleton.dart';
@@ -37,16 +40,33 @@ class BookingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (c) => BookingCubit(
-        c.read<ClinicRepository>(),
-        c.read<ProfileRepository>(),
-        clinicId: clinicId,
-        departmentId: departmentId,
-        doctorId: doctorId,
-        lang: context.languageCode,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (c) => BookingCubit(
+            c.read<ClinicRepository>(),
+            c.read<ProfileRepository>(),
+            clinicId: clinicId,
+            departmentId: departmentId,
+            doctorId: doctorId,
+            lang: context.languageCode,
+          ),
+        ),
+        // Above the form, so the uploaded files survive a change of day.
+        BlocProvider(
+          create: (c) => ReportsCubit(
+            c.read<MedicalRepository>(),
+            c.read<ReportPicker>(),
+            newOnly: true,
+          ),
+        ),
+      ],
+      child: BlocListener<BookingCubit, BookingState>(
+        listenWhen: (a, b) => a.patientId != b.patientId,
+        listener: (context, s) =>
+            context.read<ReportsCubit>().setPatient(s.patientId),
+        child: _BookingView(department: department),
       ),
-      child: _BookingView(department: department),
     );
   }
 }
@@ -60,7 +80,12 @@ class _BookingView extends StatelessWidget {
   /// closes and the form shows the times again.
   Future<void> _openSummary(BuildContext context) async {
     final cubit = context.read<BookingCubit>();
-    final draft = cubit.draft(department: department);
+    final draft = cubit.draft(
+      department: department,
+      reportIds: [
+        for (final r in context.read<ReportsCubit>().state.reports) r.id,
+      ],
+    );
     final result = await showAppDialog<BookingSummaryState>(
       context,
       builder: (ctx) => BookingSummaryDialog(draft: draft),
@@ -82,7 +107,10 @@ class _BookingView extends StatelessWidget {
         bottomNavigationBar: s.status == BookingStatus.ready
             ? BookingBottomBar(
                 dateTime: s.chosenDateTime,
-                enabled: s.canContinue,
+                // A file still uploading would be left out.
+                enabled:
+                    s.canContinue &&
+                    !context.select((ReportsCubit c) => c.state.isUploading),
                 onNext: () => _openSummary(context),
               )
             : null,

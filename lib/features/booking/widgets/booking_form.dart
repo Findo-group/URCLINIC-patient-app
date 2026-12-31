@@ -96,8 +96,7 @@ class BookingForm extends StatelessWidget {
               // A report belongs to the patient, so it follows who the
               // booking is for.
               if (!s.forDependant || s.selectedDependant != null)
-                ReportsSection(
-                  dependantId: s.forDependant ? s.selectedDependant!.id : null,
+                ReportsView(
                   title: copy.bookingReportOptional,
                   addLabel: copy.pickerAddReport,
                 ),

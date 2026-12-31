@@ -2270,6 +2270,12 @@ abstract class AppLocalizations {
   /// **'الطبيب في إجازة لين {date}'**
   String bookingDoctorOnLeave(String date);
 
+  /// No description provided for @errorsReportNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحد التقارير المرفقة ما عاد موجود، ارجع وأضفه من جديد'**
+  String get errorsReportNotFound;
+
   /// No description provided for @errorsSlotTaken.
   ///
   /// In ar, this message translates to:

@@ -11,7 +11,11 @@ import 'package:urclinic_patient_app/features/booking/cubit/booking_summary_cubi
 
 import 'support/fake_api.dart';
 
-BookingDraft _draft({bool dependant = false}) => BookingDraft(
+BookingDraft _draft({
+  bool dependant = false,
+  List<String> reportIds = const [],
+}) => BookingDraft(
+  reportIds: reportIds,
   doctor: const Doctor(id: '2', name: 'د', title: 't', specialty: 's'),
   clinic: const Clinic(id: '7', name: 'عيادة'),
   department: 'تقويم',
@@ -61,6 +65,13 @@ void main() {
       'time': '09:05',
       'specialityId': 1,
     });
+  });
+
+  test('attached reports are sent as ids', () async {
+    final api = FakeApi({'POST /appointments': _created});
+    await _cubit(api, draft: _draft(reportIds: ['4', '9'])).confirm();
+    final body = api.to('POST /appointments').single.data as Map;
+    expect(body['reportIds'], [4, 9]);
   });
 
   test('for a dependant it sends dependantId', () async {

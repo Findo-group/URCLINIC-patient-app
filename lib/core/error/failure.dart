@@ -29,6 +29,7 @@ class Failure implements Exception {
         'sms_unavailable' => l10n.errorsSmsUnavailable,
         'too_many_requests' => l10n.errorsTooManyRequests,
         'slot_taken' => l10n.errorsSlotTaken,
+        'report_not_found' => l10n.errorsReportNotFound,
         'invalid_code' => l10n.errorsInvalidCode,
         'account_exists' => l10n.errorsAccountExists,
         'sms_cooldown' => l10n.errorsSmsCooldown,

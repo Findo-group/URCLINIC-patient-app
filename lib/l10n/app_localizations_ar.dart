@@ -1167,6 +1167,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get errorsReportNotFound =>
+      'أحد التقارير المرفقة ما عاد موجود، ارجع وأضفه من جديد';
+
+  @override
   String get errorsSlotTaken => 'هالوقت انحجز، اختر وقت ثاني';
 
   @override

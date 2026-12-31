@@ -68,6 +68,7 @@ class BookingSummaryCubit extends Cubit<BookingSummaryState> {
           dependantId: _draft.dependant?.id,
           dateTime: _draft.dateTime,
           note: _draft.medicalHistory.isEmpty ? null : _draft.medicalHistory,
+          reportIds: _draft.reportIds,
           idempotencyKey: _key,
         ),
       );

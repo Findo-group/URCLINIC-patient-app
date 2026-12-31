@@ -249,6 +249,24 @@ void main() {
     });
   });
 
+  test('booking: only new files, cleared for another patient', () async {
+    final api = _api();
+    final cubit = ReportsCubit(
+      ApiMedicalRepository(api.dio()),
+      _Picker([_file('scan.png')]),
+      newOnly: true,
+    );
+    expect(cubit.state.status, ReportsStatus.ready);
+    expect(api.to('GET /medical-file'), isEmpty);
+
+    await cubit.pick(ReportSource.photos);
+    await _settled(cubit);
+    expect(cubit.state.reports.single.id, '9');
+
+    cubit.setPatient('3');
+    expect(cubit.state.reports, isEmpty);
+  });
+
   test('the mock keeps one list per patient', () async {
     final repo = MockMedicalRepository();
     await repo.uploadReport(_file('me.pdf'));

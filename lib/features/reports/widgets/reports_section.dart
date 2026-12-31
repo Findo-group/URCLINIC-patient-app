@@ -47,7 +47,7 @@ class ReportsSection extends StatelessWidget {
         c.read<ReportPicker>(),
         dependantId: dependantId,
       ),
-      child: _ReportsView(
+      child: ReportsView(
         title: title,
         addLabel: addLabel,
         showFormatsHint: showFormatsHint,
@@ -56,11 +56,13 @@ class ReportsSection extends StatelessWidget {
   }
 }
 
-class _ReportsView extends StatelessWidget {
-  const _ReportsView({
+/// The list and add button of the [ReportsCubit] above it.
+class ReportsView extends StatelessWidget {
+  const ReportsView({
+    super.key,
     required this.title,
     required this.addLabel,
-    required this.showFormatsHint,
+    this.showFormatsHint = false,
   });
 
   final String title;
@@ -119,7 +121,7 @@ class _ReportsView extends StatelessWidget {
                   if (s.isUploading) const ReportsSkeleton(),
                   AppAddButton(
                     addLabel,
-                    onPressed: s.isUploading ? null : () => _add(context),
+                    onPressed: cubit.canAdd ? () => _add(context) : null,
                   ),
                   if (showFormatsHint)
                     Text(

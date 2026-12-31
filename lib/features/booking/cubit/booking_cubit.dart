@@ -85,6 +85,9 @@ class BookingState extends Equatable {
     return DateTime(day.year, day.month, day.day, slot.hour, slot.minute);
   }
 
+  /// The dependant the booking is for, or null for the account holder.
+  String? get patientId => forDependant ? selectedDependant?.id : null;
+
   bool get canContinue =>
       selectedSlot != null && (!forDependant || selectedDependant != null);
 
@@ -327,7 +330,11 @@ class BookingCubit extends Cubit<BookingState> {
       emit(state.copyWith(selectedDependant: () => d));
   void setHistory(String v) => emit(state.copyWith(history: v));
 
-  BookingDraft draft({required String department}) {
+  /// [reportIds] are the reports uploaded in this form.
+  BookingDraft draft({
+    required String department,
+    List<String> reportIds = const [],
+  }) {
     final s = state;
     return BookingDraft(
       doctor: s.doctor!,
@@ -339,6 +346,7 @@ class BookingCubit extends Cubit<BookingState> {
       dependant: s.forDependant ? s.selectedDependant : null,
       medicalHistory: s.history,
       area: s.area,
+      reportIds: reportIds,
     );
   }
 }

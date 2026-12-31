@@ -17,6 +17,7 @@ class BookingDraft extends Equatable {
     this.departmentId,
     this.medicalHistory = '',
     this.area,
+    this.reportIds = const [],
   });
 
   final Doctor doctor;
@@ -39,8 +40,18 @@ class BookingDraft extends Equatable {
   /// Area of the branch ("الجابرية"), shown in the summary and the address.
   final String? area;
 
+  /// Reports uploaded for this appointment.
+  final List<String> reportIds;
+
   @override
-  List<Object?> get props => [doctor, clinic, dateTime, dependant];
+  List<Object?> get props => [
+    doctor,
+    clinic,
+    dateTime,
+    dependant,
+    medicalHistory,
+    reportIds,
+  ];
 }
 
 /// What POST /appointments sends. [idempotencyKey] stays the same when the
@@ -54,6 +65,7 @@ class BookingRequest extends Equatable {
     this.departmentId,
     this.dependantId,
     this.note,
+    this.reportIds = const [],
   });
 
   final String clinicId;
@@ -68,6 +80,9 @@ class BookingRequest extends Equatable {
   /// The medical-history text, sent exactly as typed (null when empty).
   final String? note;
 
+  /// Reports of the same patient to attach (at most 20).
+  final List<String> reportIds;
+
   @override
   List<Object?> get props => [
     clinicId,
@@ -77,6 +92,7 @@ class BookingRequest extends Equatable {
     departmentId,
     dependantId,
     note,
+    reportIds,
   ];
 }
 
