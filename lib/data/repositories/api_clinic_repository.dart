@@ -9,6 +9,7 @@ import '../models/offer.dart';
 import '../models/offers_filter.dart';
 import '../utils/branch_mapper.dart';
 import '../utils/filters_mapper.dart';
+import '../utils/offer_mapper.dart';
 import '../utils/search_mapper.dart';
 import '../utils/server_text.dart';
 import 'clinic_repository.dart';
@@ -181,26 +182,10 @@ class ApiClinicRepository extends MockClinicRepository {
     final raw = (data['offers'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     var names = _offerFilters ?? await _loadOfferFilters();
-    var labels = FiltersMapper.branchLabels(names, _offerLang);
     // A branch published its first offer after the names were read.
-    if (raw.any((o) => !labels.containsKey(o['branchId']))) {
-      names = await _loadOfferFilters();
-      labels = FiltersMapper.branchLabels(names, _offerLang);
-    }
-    final specialities = FiltersMapper.names(names, 'specialities', _offerLang);
-    final services = FiltersMapper.names(names, 'services', _offerLang);
+    if (OfferMapper.misses(raw, names)) names = await _loadOfferFilters();
     return (
-      items: [
-        for (final o in raw)
-          BranchMapper.offer(
-            o,
-            branchId: '${o['branchId']}',
-            clinicLabel: labels[o['branchId']] ?? '',
-            serviceNames: services,
-            specialty: specialities[o['specialityId']],
-            lang: _offerLang,
-          ),
-      ],
+      items: OfferMapper.list(raw, names, _offerLang),
       total: data['total'] as int? ?? raw.length,
     );
   }

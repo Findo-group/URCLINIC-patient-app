@@ -2,7 +2,6 @@ import 'dart:developer' as developer;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:urclinic_patient_app/data/repositories/home_repository.dart';
 
 import '../../../core/error/failure.dart';
 import '../../../data/datasources/location_source.dart';
@@ -10,54 +9,16 @@ import '../../../data/models/geo_point.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/models/clinic.dart';
 import '../../../data/models/home_feed.dart';
+import '../../../data/models/home_query.dart';
 import '../../../data/models/insurance_company.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/repositories/appointment_repository.dart';
 import '../../../data/repositories/clinic_repository.dart';
+import '../../../data/repositories/home_repository.dart';
+
+export '../../../data/models/home_query.dart';
 
 enum HomeStatus { loading, ready, failure }
-
-/// B2 sort options. [nearest] takes the order from the server, for the
-/// device's place.
-enum HomeSort { az, za, nearest, discounts }
-
-/// B3 filter selection.
-class HomeFilter extends Equatable {
-  const HomeFilter({
-    this.emergency = false,
-    this.discounts = false,
-    this.insurerIds = const {},
-  });
-
-  final bool emergency;
-  final bool discounts;
-
-  /// Selected insurance companies (ids); any selection = "يقبل التأمين".
-  /// A branch matches when it accepts at least one of them.
-  final Set<int> insurerIds;
-
-  /// Number shown in "فلتر (n)".
-  int get activeCount =>
-      (emergency ? 1 : 0) + (discounts ? 1 : 0) + (insurerIds.isEmpty ? 0 : 1);
-
-  bool matches(Clinic c) =>
-      (!emergency || c.emergency) &&
-      (!discounts || c.offerLine != null) &&
-      (insurerIds.isEmpty || c.insuranceIds.any(insurerIds.contains));
-
-  HomeFilter copyWith({
-    bool? emergency,
-    bool? discounts,
-    Set<int>? insurerIds,
-  }) => HomeFilter(
-    emergency: emergency ?? this.emergency,
-    discounts: discounts ?? this.discounts,
-    insurerIds: insurerIds ?? this.insurerIds,
-  );
-
-  @override
-  List<Object?> get props => [emergency, discounts, insurerIds];
-}
 
 class HomeState extends Equatable {
   const HomeState({
@@ -67,18 +28,30 @@ class HomeState extends Equatable {
     this.insuranceCompanies = const [],
     this.status = HomeStatus.loading,
     this.offline = false,
-    this.nearestOrder = const [],
+    this.total = 0,
+    this.page = 1,
+    this.place,
+    this.refreshing = false,
+    this.loadingMore = false,
     this.locationIssue,
     this.sortFailures = 0,
   });
 
-  /// Branch ids, nearest first, for [HomeSort.nearest].
-  final List<String> nearestOrder;
+  /// The clinics of every page of the list.
+  final int total;
+  final int page;
 
-  /// Why the last "nearest" request failed; null for a network error.
+  /// The place the list is sorted from, for [HomeSort.nearest].
+  final GeoPoint? place;
+
+  /// A new filter or sort is on its way; [clinics] are still the old ones.
+  final bool refreshing;
+  final bool loadingMore;
+
+  /// Why the last filter or sort failed; null for a network error.
   final LocationIssue? locationIssue;
 
-  /// Grows on each failed "nearest" request.
+  /// Grows on each failed filter or sort.
   final int sortFailures;
 
   final HomeFeed? feed;
@@ -94,28 +67,10 @@ class HomeState extends Equatable {
   final HomeFilter filter;
   final HomeSort sort;
 
-  /// "العيادات" list after filter and sort.
-  List<Clinic> get clinics {
-    final list = [...?feed?.clinics.where(filter.matches)];
-    switch (sort) {
-      case HomeSort.az:
-        list.sort((a, b) => a.label.compareTo(b.label));
-      case HomeSort.za:
-        list.sort((a, b) => b.label.compareTo(a.label));
-      case HomeSort.nearest:
-        final rank = {for (final (i, id) in nearestOrder.indexed) id: i};
-        list.sort(
-          (a, b) =>
-              (rank[a.id] ?? rank.length).compareTo(rank[b.id] ?? rank.length),
-        );
-      case HomeSort.discounts:
-        list.sort(
-          (a, b) =>
-              (a.offerLine == null ? 1 : 0) - (b.offerLine == null ? 1 : 0),
-        );
-    }
-    return list;
-  }
+  /// "العيادات": the pages loaded so far, in the server's order.
+  List<Clinic> get clinics => feed?.clinics ?? const [];
+
+  bool get hasMore => clinics.length < total;
 
   HomeState copyWith({
     HomeFeed? feed,
@@ -124,7 +79,11 @@ class HomeState extends Equatable {
     List<InsuranceCompany>? insuranceCompanies,
     HomeStatus? status,
     bool? offline,
-    List<String>? nearestOrder,
+    int? total,
+    int? page,
+    GeoPoint? place,
+    bool? refreshing,
+    bool? loadingMore,
   }) => HomeState(
     feed: feed ?? this.feed,
     filter: filter ?? this.filter,
@@ -132,19 +91,26 @@ class HomeState extends Equatable {
     insuranceCompanies: insuranceCompanies ?? this.insuranceCompanies,
     status: status ?? this.status,
     offline: offline ?? this.offline,
-    nearestOrder: nearestOrder ?? this.nearestOrder,
+    total: total ?? this.total,
+    page: page ?? this.page,
+    place: place ?? this.place,
+    refreshing: refreshing ?? this.refreshing,
+    loadingMore: loadingMore ?? this.loadingMore,
     locationIssue: locationIssue,
     sortFailures: sortFailures,
   );
 
-  HomeState sortFailed(LocationIssue? issue) => HomeState(
+  /// The list stays as it was; the view says why.
+  HomeState listFailed(LocationIssue? issue) => HomeState(
     feed: feed,
     filter: filter,
     sort: sort,
     insuranceCompanies: insuranceCompanies,
     status: status,
     offline: offline,
-    nearestOrder: nearestOrder,
+    total: total,
+    page: page,
+    place: place,
     locationIssue: issue,
     sortFailures: sortFailures + 1,
   );
@@ -157,7 +123,11 @@ class HomeState extends Equatable {
     insuranceCompanies,
     status,
     offline,
-    nearestOrder,
+    total,
+    page,
+    place,
+    refreshing,
+    loadingMore,
     locationIssue,
     sortFailures,
   ];
@@ -186,8 +156,16 @@ class HomeCubit extends Cubit<HomeState> {
   final NotificationRepository? _notifications;
   final LocationSource? _location;
 
-  /// Only the last picked sort is applied, however long locating takes.
-  int _sortRequest = 0;
+  /// The filter and sort last asked for; [state] takes them once the server
+  /// answered.
+  HomeFilter _filter = const HomeFilter();
+  HomeSort _sort = HomeSort.az;
+
+  /// Only the last asked list is shown, however long it takes.
+  int _listRequest = 0;
+
+  HomeQuery get _shownQuery =>
+      HomeQuery(filter: state.filter, sort: state.sort, place: state.place);
 
   /// Loads everything the screen shows. The first load (and a retry after a
   /// failure) shows the skeleton; a refresh keeps the current content and a
@@ -205,18 +183,27 @@ class HomeCubit extends Cubit<HomeState> {
       final nextFuture = _nextAppointment();
       final insurersFuture = _insuranceCompanies();
       final unreadFuture = _hasUnread();
-      final remote = await _adverts.fetchHome();
+      // This list replaces whatever was on its way; a filter or sort still
+      // waited for is asked again below.
+      final request = ++_listRequest;
+      emit(state.copyWith(loadingMore: false));
+      final remote = await _adverts.fetchHome(_shownQuery);
       final next = await nextFuture;
       final insurers = await insurersFuture;
       final unread = await unreadFuture;
       if (isClosed) return;
+      // A filter or sort picked meanwhile keeps its own list.
+      final current = request == _listRequest;
 
       emit(
         state.copyWith(
+          total: current ? remote.total : null,
+          page: current ? 1 : null,
           feed: _withRemote(
             state.feed ?? base,
             remote,
             next,
+            clinics: current ? null : state.clinics,
           ).withUnread(unread ?? state.feed?.hasUnreadNotifications ?? false),
           insuranceCompanies: insurers,
           status: HomeStatus.ready,
@@ -225,11 +212,17 @@ class HomeCubit extends Cubit<HomeState> {
     } catch (e, s) {
       // Not addError(): in debug Bloc rethrows it as an uncaught error.
       developer.log('Home load failed', error: e, stackTrace: s);
-      if (isClosed || hasContent) return;
-      emit(
-        state.copyWith(status: HomeStatus.failure, offline: isNetworkError(e)),
-      );
+      if (isClosed) return;
+      if (!hasContent) {
+        emit(
+          state.copyWith(
+            status: HomeStatus.failure,
+            offline: isNetworkError(e),
+          ),
+        );
+      }
     }
+    if (!isClosed && state.refreshing) await _refreshList();
   }
 
   /// The bell's dot, or null when it could not be asked.
@@ -289,13 +282,16 @@ class HomeCubit extends Cubit<HomeState> {
         insuranceCompanies: _clinics.localizedInsuranceCompanies(lang),
       ),
     );
+    // The server orders names by the language they are asked in.
+    if (state.sort == HomeSort.az || state.sort == HomeSort.za) _refreshList();
   }
 
   HomeFeed _withRemote(
     HomeFeed current,
     HomeRemote remote,
-    Appointment? next,
-  ) => current.withRemote(
+    Appointment? next, {
+    List<Clinic>? clinics,
+  }) => current.withRemote(
     nextAppointment: next,
     banners: [
       for (final a in remote.adverts)
@@ -307,34 +303,97 @@ class HomeCubit extends Cubit<HomeState> {
           ),
     ],
     offers: remote.offers,
-    clinics: remote.clinics,
+    clinics: clinics ?? remote.clinics,
   );
 
   /// Sign-out: the next account must not see this one's home.
-  void reset() => emit(const HomeState());
+  void reset() {
+    _filter = const HomeFilter();
+    _sort = HomeSort.az;
+    _listRequest++;
+    emit(const HomeState());
+  }
 
-  int countFor(HomeFilter f) =>
-      state.feed?.clinics.where(f.matches).length ?? 0;
+  /// "عرض النتائج (n)" for a filter not applied yet.
+  Future<int> countFor(HomeFilter f) => _adverts.count(HomeQuery(filter: f));
 
-  void applyFilter(HomeFilter f) => emit(state.copyWith(filter: f));
-  Future<void> setSort(HomeSort s) async {
-    final request = ++_sortRequest;
-    if (s != HomeSort.nearest) {
-      emit(state.copyWith(sort: s));
+  Future<void> applyFilter(HomeFilter f) {
+    _filter = f;
+    return _refreshList();
+  }
+
+  Future<void> setSort(HomeSort s) {
+    _sort = s;
+    return _refreshList();
+  }
+
+  /// The first page of the list for the filter and sort asked for.
+  Future<void> _refreshList() async {
+    final request = ++_listRequest;
+    final filter = _filter;
+    final sort = _sort;
+    emit(state.copyWith(refreshing: true, loadingMore: false));
+    try {
+      GeoPoint? place;
+      if (sort == HomeSort.nearest) {
+        place = await _location?.current();
+        if (place == null) {
+          throw const LocationException(LocationIssue.unavailable);
+        }
+        if (isClosed || request != _listRequest) return;
+      }
+      final result = await _adverts.fetchClinics(
+        HomeQuery(filter: filter, sort: sort, place: place),
+      );
+      if (isClosed || request != _listRequest) return;
+      emit(
+        state.copyWith(
+          filter: filter,
+          sort: sort,
+          place: place,
+          feed: state.feed?.withClinics(result.clinics),
+          total: result.total,
+          page: 1,
+          refreshing: false,
+        ),
+      );
+    } catch (e, stack) {
+      developer.log('Clinic list failed', error: e, stackTrace: stack);
+      if (isClosed || request != _listRequest) return;
+      _filter = state.filter;
+      _sort = state.sort;
+      emit(state.listFailed(e is LocationException ? e.issue : null));
+    }
+  }
+
+  Future<void> loadMore() async {
+    final feed = state.feed;
+    if (feed == null ||
+        state.loadingMore ||
+        state.refreshing ||
+        !state.hasMore) {
       return;
     }
+    final request = _listRequest;
+    final page = state.page + 1;
+    emit(state.copyWith(loadingMore: true));
     try {
-      final from = await _location?.current();
-      if (from == null) {
-        throw const LocationException(LocationIssue.unavailable);
-      }
-      final order = await _adverts.nearestOrder(from);
-      if (isClosed || request != _sortRequest) return;
-      emit(state.copyWith(sort: s, nearestOrder: order));
-    } catch (e, stack) {
-      developer.log('Nearest sort failed', error: e, stackTrace: stack);
-      if (isClosed || request != _sortRequest) return;
-      emit(state.sortFailed(e is LocationException ? e.issue : null));
+      final result = await _adverts.fetchClinics(_shownQuery, page: page);
+      if (isClosed || request != _listRequest) return;
+      emit(
+        state.copyWith(
+          feed: state.feed!.withClinics([...state.clinics, ...result.clinics]),
+          // An empty page ends the list whatever the old total said.
+          total: result.clinics.isEmpty ? state.clinics.length : result.total,
+          page: page,
+          loadingMore: false,
+        ),
+      );
+    } catch (e, s) {
+      // The pages shown stay; scrolling again retries.
+      developer.log('Clinic page failed', error: e, stackTrace: s);
+      if (isClosed || request != _listRequest) return;
+      emit(state.copyWith(loadingMore: false));
     }
   }
 }

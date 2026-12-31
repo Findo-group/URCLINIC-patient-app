@@ -86,6 +86,35 @@ void main() {
           ],
           'branches': [_branch],
         },
+        '/offers': {
+          'offers': [
+            {
+              'id': 1,
+              'branchId': 7,
+              'specialityId': null,
+              'text': null,
+              'discount': 20,
+              'serviceIds': [4],
+              'to': '2099-01-01',
+            },
+          ],
+        },
+        '/offers/filters': {
+          'branches': [
+            {
+              'id': 7,
+              'clinicId': 3,
+              'clinicName': {'ar': 'عيادة تجريبية ١', 'en': 'Demo Clinic 1'},
+              'name': {'ar': 'فرع السالمية', 'en': 'Salmiya Branch'},
+            },
+          ],
+          'services': [
+            {
+              'ids': [4],
+              'name': {'ar': 'تقويم شفاف', 'en': 'Clear aligners'},
+            },
+          ],
+        },
       });
       final repo = HomeRepository(Dio()..httpClientAdapter = adapter);
       expect(repo.localized('en'), isNull, reason: 'nothing loaded yet');

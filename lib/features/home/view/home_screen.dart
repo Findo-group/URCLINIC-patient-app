@@ -123,79 +123,96 @@ class _HomeBody extends StatelessWidget {
         RefreshIndicator(
           onRefresh: () => context.read<HomeCubit>().load(),
           edgeOffset: MediaQuery.paddingOf(context).top,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(bottom: bottomInset + 96),
-            children: [
-              HomeHero(
-                greeting: feed.greeting,
-                name:
-                    context.select(
-                      (ProfileCubit c) => c.state.profile?.firstName,
-                    ) ??
-                    feed.firstName,
-                unread: feed.hasUnreadNotifications,
-              ),
-              if (next != null)
-                HomePadded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s16),
-                    child: NextAppointmentCard(
-                      appointment: next,
-                      onTap: () => context.go(AppRoutes.appointments),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              // Not the sideways rows: only the page's own scrolling.
+              if (n.depth == 0 && n.metrics.extentAfter < 300) {
+                context.read<HomeCubit>().loadMore();
+              }
+              return false;
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.only(bottom: bottomInset + 96),
+              children: [
+                HomeHero(
+                  greeting: feed.greeting,
+                  name:
+                      context.select(
+                        (ProfileCubit c) => c.state.profile?.firstName,
+                      ) ??
+                      feed.firstName,
+                  unread: feed.hasUnreadNotifications,
+                ),
+                if (next != null)
+                  HomePadded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s16),
+                      child: NextAppointmentCard(
+                        appointment: next,
+                        onTap: () => context.go(AppRoutes.appointments),
+                      ),
                     ),
                   ),
-                ),
-              if (feed.banners.isNotEmpty) ...[
-                SizedBox(height: next == null ? AppSpacing.s8 : AppSpacing.s12),
-                HomeBanners(
-                  banners: feed.banners,
-                  onTap: (b) => _openClinic(context, b.clinicId),
-                ),
-              ],
-              if (feed.offers.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.s16),
-                HomePadded(
-                  child: AppSectionHeader(
-                    context.l10n.commonOffers,
-                    action: context.l10n.homeSeeAll,
-                    onAction: () => context.push(AppRoutes.offers),
+                if (feed.banners.isNotEmpty) ...[
+                  SizedBox(
+                    height: next == null ? AppSpacing.s8 : AppSpacing.s12,
                   ),
-                ),
+                  HomeBanners(
+                    banners: feed.banners,
+                    onTap: (b) => _openClinic(context, b.clinicId),
+                  ),
+                ],
+                if (feed.offers.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  HomePadded(
+                    child: AppSectionHeader(
+                      context.l10n.commonOffers,
+                      action: context.l10n.homeSeeAll,
+                      onAction: () => context.push(AppRoutes.offers),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
+                  HomeHScroll(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s8,
+                    ),
+                    children: [
+                      for (final o in feed.offers)
+                        OfferCoupon(
+                          offer: o,
+                          compact: true,
+                          width: 178,
+                          onTap: () => openOffer(context, o),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.s16),
+                HomePadded(child: HomeClinicsHeader(state: state)),
                 const SizedBox(height: AppSpacing.s8),
-                HomeHScroll(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-                  children: [
-                    for (final o in feed.offers)
-                      OfferCoupon(
-                        offer: o,
-                        compact: true,
-                        width: 178,
-                        onTap: () => openOffer(context, o),
-                      ),
-                  ],
+                if (state.refreshing)
+                  const HomePadded(child: LinearProgressIndicator()),
+                HomePadded(
+                  child: state.clinics.isEmpty
+                      ? const _NoClinics()
+                      : AppList(
+                          radius: AppRadius.list,
+                          horizontal: AppSpacing.s12,
+                          children: [
+                            for (final c in state.clinics)
+                              ClinicTile(
+                                clinic: c,
+                                dense: true,
+                                onTap: () => _openClinic(context, c.id),
+                              ),
+                          ],
+                        ),
                 ),
+                if (state.loadingMore)
+                  const Center(child: CircularProgressIndicator()),
               ],
-              const SizedBox(height: AppSpacing.s16),
-              HomePadded(child: HomeClinicsHeader(state: state)),
-              const SizedBox(height: AppSpacing.s8),
-              HomePadded(
-                child: state.clinics.isEmpty
-                    ? const _NoClinics()
-                    : AppList(
-                        radius: AppRadius.list,
-                        horizontal: AppSpacing.s12,
-                        children: [
-                          for (final c in state.clinics)
-                            ClinicTile(
-                              clinic: c,
-                              dense: true,
-                              onTap: () => _openClinic(context, c.id),
-                            ),
-                        ],
-                      ),
-              ),
-            ],
+            ),
           ),
         ),
         PositionedDirectional(

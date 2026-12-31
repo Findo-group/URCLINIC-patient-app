@@ -33,8 +33,8 @@ void main() {
     final api = FakeApi({
       'GET /branches': const FakeReply({
         'branches': [
-          {'id': 2},
-          {'id': 1},
+          {'id': 2, 'clinicName': <String, String>{}},
+          {'id': 1, 'clinicName': <String, String>{}},
         ],
         'total': 2,
       }),
@@ -42,7 +42,7 @@ void main() {
     final cubit = _cubit(api, _Here());
     await cubit.setSort(HomeSort.nearest);
     expect(cubit.state.sort, HomeSort.nearest);
-    expect(cubit.state.nearestOrder, ['2', '1']);
+    expect(cubit.state.total, 2);
     expect(api.calls.single.queryParameters, {
       'sort': 'nearest',
       'lat': 29.3,
@@ -59,5 +59,30 @@ void main() {
     expect(cubit.state.locationIssue, LocationIssue.denied);
     expect(cubit.state.sortFailures, 1);
     expect(api.calls, isEmpty);
+  });
+
+  test('a filter and a sort go to the server together', () async {
+    final api = FakeApi({
+      'GET /branches': const FakeReply({'branches': <Object>[], 'total': 0}),
+    });
+    final cubit = _cubit(api, _Here());
+    await cubit.applyFilter(
+      const HomeFilter(emergency: true, discounts: true, insurerIds: {1, 2}),
+    );
+    await cubit.setSort(HomeSort.za);
+    expect(api.calls.last.queryParameters, {
+      'emergency': 1,
+      'hasOffers': 1,
+      'insuranceId': '1,2',
+      'sort': 'name_desc',
+      'page': 1,
+    });
+  });
+
+  test('a failed filter keeps the one shown', () async {
+    final cubit = _cubit(FakeApi({}), _Here());
+    await cubit.applyFilter(const HomeFilter(emergency: true));
+    expect(cubit.state.filter, const HomeFilter());
+    expect(cubit.state.sortFailures, 1);
   });
 }

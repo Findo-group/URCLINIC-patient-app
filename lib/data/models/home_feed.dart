@@ -48,6 +48,17 @@ class HomeFeed extends Equatable {
   final List<Offer> offers;
   final List<Clinic> clinics;
 
+  /// The list after a new filter, sort or page.
+  HomeFeed withClinics(List<Clinic> clinics) => HomeFeed(
+    greeting: greeting,
+    firstName: firstName,
+    hasUnreadNotifications: hasUnreadNotifications,
+    nextAppointment: nextAppointment,
+    banners: banners,
+    offers: offers,
+    clinics: clinics,
+  );
+
   HomeFeed withUnread(bool unread) => HomeFeed(
     greeting: greeting,
     firstName: firstName,

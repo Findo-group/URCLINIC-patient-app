@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_patient_app/data/models/appointment_filter.dart';
@@ -15,13 +17,25 @@ class _Home extends HomeRepository {
   final Object? error;
 
   @override
-  Future<HomeRemote> fetchHome() async {
+  Future<HomeRemote> fetchHome([HomeQuery query = const HomeQuery()]) async {
     if (error != null) throw error!;
     return (
       adverts: const <Advert>[],
       offers: MockData.homeFeed.offers,
       clinics: MockData.homeFeed.clinics,
+      total: MockData.homeFeed.clinics.length,
     );
+  }
+}
+
+/// The filtered list answers only when [answer] is completed.
+class _SlowList extends _Home {
+  final answer = Completer<void>();
+
+  @override
+  Future<HomeClinics> fetchClinics(HomeQuery query, {int page = 1}) async {
+    await answer.future;
+    return (clinics: MockData.homeFeed.clinics.take(1).toList(), total: 1);
   }
 }
 
@@ -82,5 +96,21 @@ void main() {
     expect(cubit.state.status, HomeStatus.ready);
     expect(cubit.state.feed!.nextAppointment, isNull);
     expect(cubit.state.feed!.clinics, isNotEmpty);
+  });
+
+  test('a refresh does not drop a filter still on its way', () async {
+    final home = _SlowList();
+    final cubit = HomeCubit(clinics, home, MockAppointmentRepository());
+    await _load(cubit);
+
+    const filter = HomeFilter(emergency: true);
+    final applied = cubit.applyFilter(filter);
+    final refreshed = cubit.load();
+    home.answer.complete();
+    await Future.wait([applied, refreshed]);
+
+    expect(cubit.state.filter, filter);
+    expect(cubit.state.clinics.length, 1);
+    expect(cubit.state.refreshing, isFalse);
   });
 }

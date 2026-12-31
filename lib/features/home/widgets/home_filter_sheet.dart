@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/bloc/count_cubit.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -14,7 +16,7 @@ Future<HomeFilter?> showHomeFilterSheet(
   BuildContext context, {
   required HomeFilter initial,
   required List<InsuranceCompany> insuranceCompanies,
-  required int Function(HomeFilter) countFor,
+  required Future<int> Function(HomeFilter) countFor,
 }) {
   final key = GlobalKey<_HomeFilterBodyState>();
   return showAppSheet<HomeFilter>(
@@ -25,11 +27,13 @@ Future<HomeFilter?> showHomeFilterSheet(
       fontSize: 15,
       onTap: () => key.currentState?.clear(),
     ),
-    builder: (_) => _HomeFilterBody(
-      key: key,
-      initial: initial,
-      companies: insuranceCompanies,
-      countFor: countFor,
+    builder: (_) => BlocProvider(
+      create: (_) => CountCubit<HomeFilter>(countFor, initial),
+      child: _HomeFilterBody(
+        key: key,
+        initial: initial,
+        companies: insuranceCompanies,
+      ),
     ),
   );
 }
@@ -39,12 +43,10 @@ class _HomeFilterBody extends StatefulWidget {
     super.key,
     required this.initial,
     required this.companies,
-    required this.countFor,
   });
 
   final HomeFilter initial;
   final List<InsuranceCompany> companies;
-  final int Function(HomeFilter) countFor;
 
   @override
   State<_HomeFilterBody> createState() => _HomeFilterBodyState();
@@ -55,12 +57,17 @@ class _HomeFilterBodyState extends State<_HomeFilterBody> {
 
   bool _insuranceOpen = false;
 
-  void clear() => setState(() => _draft = const HomeFilter());
+  void _change(HomeFilter draft) {
+    setState(() => _draft = draft);
+    context.read<CountCubit<HomeFilter>>().pick(draft);
+  }
+
+  void clear() => _change(const HomeFilter());
 
   void _toggleInsurer(int id, bool on) {
     final set = {..._draft.insurerIds};
     on ? set.add(id) : set.remove(id);
-    setState(() => _draft = _draft.copyWith(insurerIds: set));
+    _change(_draft.copyWith(insurerIds: set));
   }
 
   @override
@@ -80,16 +87,14 @@ class _HomeFilterBodyState extends State<_HomeFilterBody> {
                 danger: true,
                 subtitle: context.l10n.homeEmergencyHint,
                 checked: _draft.emergency,
-                onTap: () => setState(
-                  () => _draft = _draft.copyWith(emergency: !_draft.emergency),
-                ),
+                onTap: () =>
+                    _change(_draft.copyWith(emergency: !_draft.emergency)),
               ),
               AppFilterOption(
                 title: context.l10n.commonDiscounts,
                 checked: _draft.discounts,
-                onTap: () => setState(
-                  () => _draft = _draft.copyWith(discounts: !_draft.discounts),
-                ),
+                onTap: () =>
+                    _change(_draft.copyWith(discounts: !_draft.discounts)),
               ),
               // Hidden when the companies could not be loaded.
               if (widget.companies.isNotEmpty) ...[
@@ -118,8 +123,8 @@ class _HomeFilterBodyState extends State<_HomeFilterBody> {
                           label: context.l10n.homeAll,
                           boxFirst: false,
                           checked: allOn,
-                          onChanged: (on) => setState(
-                            () => _draft = _draft.copyWith(
+                          onChanged: (on) => _change(
+                            _draft.copyWith(
                               insurerIds: on
                                   ? {for (final c in widget.companies) c.id}
                                   : {},
@@ -139,11 +144,14 @@ class _HomeFilterBodyState extends State<_HomeFilterBody> {
               ],
             ],
           ),
-          AppButton(
-            context.l10n.homeShowResults(
-              context.digits(widget.countFor(_draft)),
+          BlocBuilder<CountCubit<HomeFilter>, CountState>(
+            builder: (context, c) => AppButton(
+              c.count == null
+                  ? context.l10n.appointmentsShowResults
+                  : context.l10n.homeShowResults(context.digits(c.count!)),
+              loading: c.counting,
+              onPressed: () => Navigator.pop(context, _draft),
             ),
-            onPressed: () => Navigator.pop(context, _draft),
           ),
         ],
       ),

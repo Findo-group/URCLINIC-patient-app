@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_patient_app/data/mock/mock_data.dart';
-import 'package:urclinic_patient_app/data/models/clinic.dart';
 import 'package:urclinic_patient_app/data/repositories/api_clinic_repository.dart';
 import 'package:urclinic_patient_app/data/repositories/clinic_repository.dart';
 import 'package:urclinic_patient_app/data/utils/branch_mapper.dart';
@@ -10,10 +9,6 @@ import 'package:urclinic_patient_app/features/home/cubit/home_cubit.dart';
 import 'support/fake_api.dart';
 
 void main() {
-  const accepts12 = Clinic(id: '1', name: 'أ', insuranceIds: [1, 2]);
-  const accepts3 = Clinic(id: '2', name: 'ب', insuranceIds: [3]);
-  const none = Clinic(id: '3', name: 'ج');
-
   test('BranchMapper keeps Branch.insuranceIds', () {
     final clinic = BranchMapper.clinic({
       'id': 2,
@@ -25,13 +20,10 @@ void main() {
     expect(BranchMapper.clinic({'id': 3}, 'ar').acceptsInsurance, isFalse);
   });
 
-  test('home filter: any selected company matches (OR)', () {
+  test('home filter: the selected companies go to the server', () {
     const f = HomeFilter(insurerIds: {2, 3});
-    expect(f.matches(accepts12), isTrue);
-    expect(f.matches(accepts3), isTrue);
-    expect(f.matches(none), isFalse);
-    expect(const HomeFilter(insurerIds: {5}).matches(accepts12), isFalse);
-    expect(const HomeFilter().matches(none), isTrue);
+    expect(const HomeQuery(filter: f).parameters['insuranceId'], '2,3');
+    expect(const HomeQuery().parameters.containsKey('insuranceId'), isFalse);
     expect(f.activeCount, 1);
   });
 

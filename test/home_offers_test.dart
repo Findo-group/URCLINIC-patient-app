@@ -13,11 +13,15 @@ class _FakeHomeRepository extends HomeRepository {
   _FakeHomeRepository() : super(Dio());
 
   @override
-  Future<HomeRemote> fetchHome() async => (
+  Future<HomeRemote> fetchHome([HomeQuery query = const HomeQuery()]) async => (
     adverts: const <Advert>[],
     offers: MockData.homeFeed.offers,
     clinics: MockData.homeFeed.clinics,
+    total: MockData.homeFeed.clinics.length,
   );
+
+  @override
+  Future<int> count(HomeQuery query) async => query.filter.emergency ? 2 : 5;
 }
 
 /// Counts must match the numbers printed in the demo.
@@ -31,9 +35,9 @@ void main() {
       MockAppointmentRepository(),
     );
     await cubit.load();
-    expect(cubit.countFor(const HomeFilter()), 5);
+    expect(await cubit.countFor(const HomeFilter()), 5);
     expect(
-      cubit.countFor(const HomeFilter(emergency: true, discounts: true)),
+      await cubit.countFor(const HomeFilter(emergency: true, discounts: true)),
       2,
     );
     expect(const HomeFilter(emergency: true, discounts: true).activeCount, 2);
