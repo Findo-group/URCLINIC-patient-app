@@ -1247,6 +1247,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerDetailsTitle => 'Offer details';
 
   @override
+  String get offerBooked => 'Booked with an offer';
+
+  @override
   String get offerBook => 'Book with this offer';
 
   @override

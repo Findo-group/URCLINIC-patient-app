@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/appointment.dart';
 import '../../l10n/appointment_patient_text.dart';
+import '../../l10n/discount_text.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
@@ -152,6 +153,12 @@ class AppointmentCard extends StatelessWidget {
                         style: small.copyWith(color: AppColors.ink),
                       ),
                   ],
+                  if (a.offer != null)
+                    AppTag(
+                      '${copy.offerBooked} · '
+                      '${discountText(context, value: a.offer!.discountLabel, isAmount: a.offer!.isAmount)}',
+                      tone: AppTagTone.warn,
+                    ),
                   if (a.dependantName != null)
                     Text(
                       copy.widgetPatientLine(a.dependantLabel(copy)!),

@@ -8,6 +8,7 @@ import '../../../core/widgets/app_error_view.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/repositories/appointment_repository.dart';
 import '../cubit/appointment_details_cubit.dart';
+import '../widgets/appointment_offer_card.dart';
 import '../widgets/appointment_details_card.dart';
 import '../widgets/appointment_details_extras.dart';
 import '../widgets/appointment_details_skeleton.dart';
@@ -93,6 +94,7 @@ class _Content extends StatelessWidget {
               EmergencyDetailsCard(appointment: a)
             else ...[
               AppointmentDetailsCard(appointment: a),
+              if (a.offer != null) AppointmentOfferCard(offer: a.offer!),
               if (a.status == AppointmentStatus.cancelled &&
                   a.cancelledBy == CancelledBy.clinic)
                 CancelReasonBox(reason: a.cancelReason ?? ''),

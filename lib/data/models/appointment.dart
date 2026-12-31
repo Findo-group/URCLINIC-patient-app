@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'offer.dart';
 import 'patient.dart';
 
 enum AppointmentStatus {
@@ -53,6 +54,33 @@ class AppointmentReport extends Equatable {
   List<Object?> get props => [id, name];
 }
 
+/// The offer an appointment was booked with, as it was at booking time.
+class AppointmentOffer extends Equatable {
+  const AppointmentOffer({
+    required this.title,
+    required this.discount,
+    this.isAmount = false,
+    this.services = const [],
+    this.from,
+    this.to,
+  });
+
+  /// The department's name, else the clinic's own words.
+  final String title;
+
+  /// A percent, or Kuwaiti dinars when [isAmount].
+  final double discount;
+  final bool isAmount;
+  final List<String> services;
+  final DateTime? from;
+  final DateTime? to;
+
+  String get discountLabel => formatDiscount(discount);
+
+  @override
+  List<Object?> get props => [title, discount, isAmount, services, from, to];
+}
+
 class Appointment extends Equatable {
   const Appointment({
     required this.number,
@@ -68,6 +96,7 @@ class Appointment extends Equatable {
     this.dependantName,
     this.holderName,
     this.relationship,
+    this.offer,
     this.cancelledBy,
     this.cancelReason,
     this.history,
@@ -98,6 +127,9 @@ class Appointment extends Equatable {
 
   /// What the dependant is to the account holder; null for the holder.
   final Relationship? relationship;
+
+  /// Null for a usual booking and for emergencies.
+  final AppointmentOffer? offer;
   final AppointmentStatus status;
   final CancelledBy? cancelledBy;
   final String? cancelReason;
@@ -129,6 +161,7 @@ class Appointment extends Equatable {
     dependantName: dependantName,
     holderName: holderName,
     relationship: relationship,
+    offer: offer,
     cancelledBy: cancelledBy,
     cancelReason: cancelReason,
     history: history,
@@ -151,6 +184,7 @@ class Appointment extends Equatable {
     dependantName,
     holderName,
     relationship,
+    offer,
     cancelledBy,
     cancelReason,
     history,

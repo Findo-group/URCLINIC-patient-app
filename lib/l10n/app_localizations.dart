@@ -2384,6 +2384,12 @@ abstract class AppLocalizations {
   /// **'تفاصيل العرض'**
   String get offerDetailsTitle;
 
+  /// No description provided for @offerBooked.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجز بعرض'**
+  String get offerBooked;
+
   /// No description provided for @offerBook.
   ///
   /// In ar, this message translates to:

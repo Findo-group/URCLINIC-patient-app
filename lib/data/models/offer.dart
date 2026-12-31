@@ -1,5 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+/// "10", "12.5" or "7.25": no trailing zeros, at most 3 decimals.
+String formatDiscount(double value) =>
+    value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+
 class Offer extends Equatable {
   const Offer({
     required this.id,
@@ -24,11 +28,7 @@ class Offer extends Equatable {
   /// `discountType: amount`: "٧٫٥ د.ك خصم" instead of "٢٠٪ خصم".
   final bool isAmount;
 
-  /// "10", "12.5" or "7.25": no trailing zeros, at most 3 decimals.
-  String get discountLabel {
-    final text = discount.toStringAsFixed(3);
-    return text.replaceFirst(RegExp(r'\.?0+$'), '');
-  }
+  String get discountLabel => formatDiscount(discount);
 
   /// "تنظيف الأسنان"
   final String title;

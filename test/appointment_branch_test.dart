@@ -22,6 +22,24 @@ void main() {
           'phone': '22222222',
           'mapsUrl': 'https://maps.google.com/?q=29.3,48.0',
         },
+        'offer': {
+          'id': 1,
+          'discountType': 'percent',
+          'discount': 20,
+          'text': null,
+          'from': '2026-12-26',
+          'to': '2027-01-25',
+          'speciality': {
+            'id': 1,
+            'name': {'ar': 'تقويم', 'en': 'Braces'},
+          },
+          'services': [
+            {
+              'id': 1,
+              'name': {'ar': 'تقويم شفاف', 'en': 'Aligners'},
+            },
+          ],
+        },
         'patient': {
           'isSelf': false,
           'relationship': 'children',
@@ -35,5 +53,8 @@ void main() {
     expect(a.mapsUrl, 'https://maps.google.com/?q=29.3,48.0');
     expect(a.dependantName, 'عمر');
     expect(a.relationship, Relationship.children);
+    expect(a.offer?.title, 'تقويم');
+    expect(a.offer?.discountLabel, '20');
+    expect(a.offer?.services, ['تقويم شفاف']);
   });
 }

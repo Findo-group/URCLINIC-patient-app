@@ -562,6 +562,7 @@
   "errorsLocationUnavailable": "We couldn't find your location. Try again",
   "mapMyLocation": "My location",
   "offerDetailsTitle": "Offer details",
+  "offerBooked": "Booked with an offer",
   "offerBook": "Book with this offer",
   "offerLabel": "Offer",
   "offerDiscount": "Discount",

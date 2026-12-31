@@ -1232,6 +1232,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get offerDetailsTitle => 'تفاصيل العرض';
 
   @override
+  String get offerBooked => 'حجز بعرض';
+
+  @override
   String get offerBook => 'احجز بهذا العرض';
 
   @override

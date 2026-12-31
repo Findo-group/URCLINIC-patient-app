@@ -200,6 +200,23 @@ class ApiAppointmentRepository implements AppointmentRepository {
     );
   }
 
+  static AppointmentOffer? _offer(Map<dynamic, dynamic>? o, String lang) {
+    if (o == null) return null;
+    final services = [
+      for (final s in o['services'] as List? ?? const [])
+        serverText((s as Map)['name'], lang),
+    ];
+    final speciality = serverText((o['speciality'] as Map?)?['name'], lang);
+    return AppointmentOffer(
+      title: speciality.isNotEmpty ? speciality : o['text'] as String? ?? '',
+      discount: (o['discount'] as num).toDouble(),
+      isAmount: o['discountType'] == 'amount',
+      services: services,
+      from: DateTime.tryParse('${o['from']}'),
+      to: DateTime.tryParse('${o['to']}'),
+    );
+  }
+
   static String? _nullIfEmpty(String v) => v.isEmpty ? null : v;
 
   /// Adds the title once: «د.» in Arabic, «Dr.» in English.
@@ -276,6 +293,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
       dependantName: isDependant
           ? _nullIfEmpty(serverText(patient?['name'], lang))
           : null,
+      offer: _offer(a['offer'] as Map?, lang),
       relationship: isDependant
           ? Relationship.values.asNameMap()[patient?['relationship']]
           : null,
