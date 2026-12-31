@@ -75,9 +75,9 @@ class _SearchViewState extends State<_SearchView> {
 
   Future<void> _filter() async {
     final cubit = context.read<SearchCubit>();
-    var options = cubit.state.options;
-    options ??= await context.read<ClinicRepository>().searchFilterOptions();
-    if (!mounted) return;
+    final options = cubit.state.options;
+    // Still loading, or it failed: the error view has the retry.
+    if (options == null) return;
     final f = await showSearchFilterSheet(
       context,
       initial: cubit.state.filter,
@@ -102,6 +102,11 @@ class _SearchViewState extends State<_SearchView> {
   /// A doctor, clinic, specialty or service opens its page. Results of the
   /// API carry their `clinicId`; the mock ones keep the demo's targets.
   void _open(SearchResult r) {
+    if (r.branchCount > 1) {
+      _controller.clear();
+      context.read<SearchCubit>().showClinics(r);
+      return;
+    }
     final clinic = r.clinicId == null ? '' : 'clinic=${r.clinicId}&';
     final deptId = r.departmentId == null ? '' : '&deptId=${r.departmentId}';
     switch (r.type) {
@@ -186,39 +191,46 @@ class _SearchViewState extends State<_SearchView> {
                     ),
                   ),
                   Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpacing.s16,
-                        0,
-                        AppSpacing.s16,
-                        AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,
-                      ),
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: AppSpacing.s10,
-                          children: [
-                            if (cubit.chips.isNotEmpty)
-                              Wrap(
-                                spacing: AppSpacing.s6,
-                                runSpacing: AppSpacing.s6,
-                                children: [
-                                  for (final c in cubit.chips)
-                                    AppChip(
-                                      searchChipLabel(context, c),
-                                      on: true,
-                                      trailing: AppIcons.close,
-                                      semanticLabel: context.l10n.commonRemove(
-                                        searchChipLabel(context, c),
-                                      ),
-                                      onTap: () => cubit.removeChip(c),
-                                    ),
-                                ],
-                              ),
-                            ..._content(context, s),
-                          ],
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (n.metrics.extentAfter < 300) cubit.loadMore();
+                        return false;
+                      },
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.s16,
+                          0,
+                          AppSpacing.s16,
+                          AppSpacing.s24 + MediaQuery.paddingOf(context).bottom,
                         ),
-                      ],
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: AppSpacing.s10,
+                            children: [
+                              if (cubit.chips.isNotEmpty)
+                                Wrap(
+                                  spacing: AppSpacing.s6,
+                                  runSpacing: AppSpacing.s6,
+                                  children: [
+                                    for (final c in cubit.chips)
+                                      AppChip(
+                                        searchChipLabel(context, c),
+                                        on: true,
+                                        trailing: AppIcons.close,
+                                        semanticLabel: context.l10n
+                                            .commonRemove(
+                                              searchChipLabel(context, c),
+                                            ),
+                                        onTap: () => cubit.removeChip(c),
+                                      ),
+                                  ],
+                                ),
+                              ..._content(context, s),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -238,6 +250,7 @@ class _SearchViewState extends State<_SearchView> {
     }
     if (s.isIdle) return const [SearchIdle()];
     if (s.results.isEmpty) {
+      if (s.refreshing) return const [SearchSkeleton()];
       return [
         SearchNoResults(
           onClearFilter: s.filter.isEmpty
@@ -248,8 +261,10 @@ class _SearchViewState extends State<_SearchView> {
     }
     return [
       const SearchResultsHeading(),
+      if (s.refreshing) const LinearProgressIndicator(),
       for (final r in s.results)
         SearchResultRow(result: r, onTap: () => _open(r)),
+      if (s.loadingMore) const Center(child: CircularProgressIndicator()),
     ];
   }
 }

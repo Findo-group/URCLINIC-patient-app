@@ -2,23 +2,20 @@ import 'package:dio/dio.dart';
 
 import '../models/clinic.dart';
 import '../models/doctor.dart';
-import '../models/filter_options.dart';
 import '../models/insurance_company.dart';
 import '../models/map_branch.dart';
 import '../models/home_feed.dart';
 import '../models/offer.dart';
 import '../models/offers_filter.dart';
-import '../models/search_branch.dart';
 import '../utils/branch_mapper.dart';
 import '../utils/filters_mapper.dart';
-import '../utils/local_search.dart';
+import '../utils/search_mapper.dart';
 import '../utils/server_text.dart';
 import 'clinic_repository.dart';
 
 /// Branch data from GET /branches/{id}: the clinic page, its offers and its
-/// doctors all come from that one response. Search runs locally on all the
-/// branches. Slots and the map are not connected yet and still come from the
-/// mock.
+/// doctors all come from that one response. The offers list and the search are
+/// filtered by the server (GET /offers, GET /search).
 class ApiClinicRepository extends MockClinicRepository {
   ApiClinicRepository(this._dio);
 
@@ -132,9 +129,7 @@ class ApiClinicRepository extends MockClinicRepository {
   @override
   List<InsuranceCompany>? localizedInsuranceCompanies(String lang) {
     if (_insurers == null) return null;
-    // The app is showing [lang] now: the branches are read in it too.
     _insurersLang = lang;
-    _allLang = lang;
     return _insurerNames(lang);
   }
 
@@ -148,37 +143,6 @@ class ApiClinicRepository extends MockClinicRepository {
             : null,
       ),
   ];
-
-  // Every published branch (all pages of GET /branches), kept for the offers
-  // list and its filter options.
-  List<Map<String, dynamic>> _allBranches = const [];
-  String _allLang = 'ar';
-  bool _branchesLoaded = false;
-
-  /// Safety stop so a wrong `total` can never loop forever.
-  static const _maxPages = 50;
-
-  Future<void> _loadAllBranches() async {
-    final branches = <Map<String, dynamic>>[];
-    var lang = 'ar';
-    for (var page = 1; page <= _maxPages; page++) {
-      final r = await _dio.get<Map<String, dynamic>>(
-        '/branches',
-        queryParameters: {'page': page},
-      );
-      lang = r.requestOptions.headers['X-Locale'] == 'en' ? 'en' : 'ar';
-      final data = r.data ?? const <String, dynamic>{};
-      final items = (data['branches'] as List? ?? const [])
-          .cast<Map<String, dynamic>>();
-      branches.addAll(items);
-      final total = data['total'] as int? ?? branches.length;
-      if (items.isEmpty || branches.length >= total) break;
-    }
-    _allBranches = branches;
-    _allLang = lang;
-    _branchesLoaded = true;
-    _index = null;
-  }
 
   // -------------------------------------------------------------- offers
   // GET /offers sends ids only; the names come with GET /offers/filters.
@@ -251,53 +215,81 @@ class ApiClinicRepository extends MockClinicRepository {
   }
 
   // -------------------------------------------------------------- search
-  // The search page works on the branches above, read once: no request is
-  // made while typing or filtering (see [LocalSearch]).
-  List<SearchBranch>? _index;
-  String _indexLang = 'ar';
+  // The results carry ids; GET /search/filters names them.
+  Map<String, dynamic>? _searchFilters;
+  String _searchLang = 'ar';
 
-  /// Loads what the search needs, once: every branch and the companies.
-  Future<void> _prepareSearch() async {
-    if (!_branchesLoaded) await _loadAllBranches();
-    if (_insurers == null) {
-      try {
-        await insuranceCompanies(refresh: false);
-      } on DioException {
-        // Only the insurance filter is lost; the search still works.
-      }
-    }
+  Future<Map<String, dynamic>> _loadSearchFilters() async {
+    final r = await _dio.get<Map<String, dynamic>>('/search/filters');
+    _searchLang = r.requestOptions.headers['X-Locale'] == 'en' ? 'en' : 'ar';
+    return _searchFilters = r.data ?? const {};
   }
-
-  List<SearchBranch> get _searchBranches {
-    if (_index == null || _indexLang != _allLang) {
-      _indexLang = _allLang;
-      _index = [
-        for (final b in _allBranches)
-          SearchBranch(
-            clinic: BranchMapper.clinic(b, _allLang, baseUrl: _base),
-            doctors: BranchMapper.doctors(b, _allLang, baseUrl: _base),
-          ),
-      ];
-    }
-    return _index!;
-  }
-
-  List<InsuranceCompany> get _companies => _insurerNames(_allLang);
-
-  @override
-  Future<List<SearchResult>> search(String query, SearchFilter filter) async {
-    await _prepareSearch();
-    return LocalSearch.run(_searchBranches, _companies, query, filter);
-  }
-
-  @override
-  int searchCount(String query, SearchFilter filter) =>
-      LocalSearch.run(_searchBranches, _companies, query, filter).length;
 
   @override
   Future<SearchFilterOptions> searchFilterOptions() async {
-    await _prepareSearch();
-    return LocalSearch.options(_searchBranches, _companies);
+    final json = await _loadSearchFilters();
+    final options = FiltersMapper.options(json, _searchLang);
+    var insurers = const <InsuranceCompany>[];
+    try {
+      insurers = await insuranceCompanies(refresh: false);
+    } on DioException {
+      // Only the insurance filter is lost; the search still works.
+    }
+    return SearchFilterOptions(
+      specialties: options.specialities,
+      clinics: options.clinics,
+      services: options.services,
+      insurers: [
+        for (final c in insurers) FilterChoice(c.name, [c.id]),
+      ],
+    );
+  }
+
+  /// The server's limit of `q`.
+  static const _maxQuery = 120;
+
+  @override
+  Future<SearchPage> search(
+    String query,
+    SearchFilter filter, {
+    SearchResultType? type,
+    int page = 1,
+  }) async {
+    final q = query.trim();
+    final insurers = choiceIds(filter.insurers);
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/search',
+      queryParameters: {
+        if (q.isNotEmpty)
+          'q': q.length > _maxQuery ? q.substring(0, _maxQuery) : q,
+        'specialityId': ?choiceIds(filter.specialties),
+        'clinicId': ?choiceIds(filter.clinics),
+        'serviceId': ?choiceIds(filter.services),
+        'insuranceId': ?insurers,
+        if (insurers == null && filter.anyInsurance) 'hasInsurance': 1,
+        'gender': ?filter.gender?.name,
+        if (filter.emergency) 'emergency': 1,
+        if (filter.discounts) 'hasOffers': 1,
+        'type': ?switch (type) {
+          null => null,
+          SearchResultType.specialty => 'speciality',
+          _ => type.name,
+        },
+        'page': page,
+      },
+    );
+    final data = r.data ?? const <String, dynamic>{};
+    final mapper = SearchMapper(
+      _searchFilters ?? await _loadSearchFilters(),
+      _searchLang,
+      baseUrl: _base,
+    );
+    final raw = (data['results'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+    return (
+      items: [for (final e in raw) ?mapper.result(e)],
+      total: data['total'] as int? ?? raw.length,
+    );
   }
 
   @override

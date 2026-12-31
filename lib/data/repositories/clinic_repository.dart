@@ -1,7 +1,6 @@
 import '../mock/mock_data.dart';
 import '../models/clinic.dart';
 import '../models/doctor.dart';
-import '../models/filter_options.dart';
 import '../models/home_feed.dart';
 import '../models/insurance_company.dart';
 import '../models/map_branch.dart';
@@ -76,13 +75,16 @@ abstract interface class ClinicRepository {
     required DateTime day,
   });
 
-  /// C1 results for [query] and [filter].
-  Future<List<SearchResult>> search(String query, SearchFilter filter);
+  /// GET /search: matched, filtered and paged by the server. [type] keeps
+  /// only one kind of result.
+  Future<SearchPage> search(
+    String query,
+    SearchFilter filter, {
+    SearchResultType? type,
+    int page = 1,
+  });
 
-  /// "عرض النتائج (n)" in the C2 filter: the results [query] and [filter]
-  /// would give. Call it after [search] / [searchFilterOptions] loaded.
-  int searchCount(String query, SearchFilter filter);
-
+  /// The choices of the search filter.
   Future<SearchFilterOptions> searchFilterOptions();
 }
 
@@ -198,15 +200,19 @@ class MockClinicRepository implements ClinicRepository {
   // Mock: any filter gives the demo's filtered list (C1-Chips);
   // otherwise any typed text gives the demo's results (C1-AllTypes).
   @override
-  Future<List<SearchResult>> search(String query, SearchFilter filter) async {
-    if (!filter.isEmpty) return MockData.filteredSearchResults;
-    return query.trim().isEmpty ? const [] : MockData.searchResults;
+  Future<SearchPage> search(
+    String query,
+    SearchFilter filter, {
+    SearchResultType? type,
+    int page = 1,
+  }) async {
+    final items = !filter.isEmpty
+        ? MockData.filteredSearchResults
+        : (query.trim().isEmpty
+              ? const <SearchResult>[]
+              : MockData.searchResults);
+    return (items: items, total: items.length);
   }
-
-  @override
-  int searchCount(String query, SearchFilter filter) => filter.isEmpty
-      ? MockData.searchResults.length
-      : MockData.filteredSearchResults.length;
 
   @override
   Future<SearchFilterOptions> searchFilterOptions() async =>

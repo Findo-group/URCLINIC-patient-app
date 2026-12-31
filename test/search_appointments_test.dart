@@ -29,13 +29,13 @@ void main() {
     test('C2 → C1-Chips: filter (٣) gives 2 doctors; removing chips', () async {
       final c = SearchCubit(MockClinicRepository());
       await settle();
-      const f = SearchFilter(
-        specialties: {'تقويم الأسنان'},
-        insurers: {'شركة تأمين تجريبية ١'},
+      final f = SearchFilter(
+        specialties: {const FilterChoice('تقويم الأسنان')},
+        insurers: {const FilterChoice('شركة تأمين تجريبية ١')},
         gender: DoctorGender.female,
       );
-      expect(c.countFor(const SearchFilter()), 6);
-      expect(c.countFor(f), 2);
+      expect(await c.countFor(const SearchFilter()), 0);
+      expect(await c.countFor(f), 2);
       await c.applyFilter(f);
       expect(c.state.filter.count, 3);
       expect(c.chips, const [
@@ -61,7 +61,9 @@ void main() {
     test('C2 option lists', () async {
       final o = await MockClinicRepository().searchFilterOptions();
       expect(o.insurers.length, 5);
-      expect(o.specialties.where((s) => s.contains('تقو')), ['تقويم الأسنان']);
+      expect(o.specialties.where((s) => s.name.contains('تقو')), [
+        const FilterChoice('تقويم الأسنان'),
+      ]);
     });
   });
 

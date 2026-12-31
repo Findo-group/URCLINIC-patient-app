@@ -203,6 +203,9 @@ class _Tag extends StatelessWidget {
 String? _subtitle(BuildContext context, SearchResult r) {
   if (r.subtitle != null) return r.subtitle;
   final copy = context.l10n;
+  if (r.branchCount > 1) {
+    return copy.searchInBranches(context.digits(r.branchCount));
+  }
   final parts = [
     if (r.type == SearchResultType.doctor && r.departmentName != null)
       r.departmentName!,

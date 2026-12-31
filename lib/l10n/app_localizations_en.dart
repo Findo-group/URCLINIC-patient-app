@@ -707,6 +707,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Doctors · Clinics · Specialities · Services';
 
   @override
+  String searchInBranches(String count) {
+    return 'In $count branches';
+  }
+
+  @override
   String get searchAllDoctors => 'All doctors in this speciality';
 
   @override

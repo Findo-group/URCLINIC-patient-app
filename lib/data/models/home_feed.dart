@@ -3,9 +3,11 @@ import 'package:equatable/equatable.dart';
 import 'appointment.dart';
 import 'clinic.dart';
 import 'doctor.dart';
+import 'filter_options.dart';
 import 'offer.dart';
 
 export 'doctor.dart' show DoctorGender;
+export 'filter_options.dart';
 
 class HomeBanner extends Equatable {
   const HomeBanner({
@@ -97,6 +99,8 @@ class SearchResult extends Equatable {
     this.departmentId,
     this.departmentName,
     this.imageUrl,
+    this.choice,
+    this.branchCount = 1,
   });
 
   final SearchResultType type;
@@ -119,6 +123,11 @@ class SearchResult extends Equatable {
   /// Doctor photo or clinic logo (API only; null = placeholder).
   final String? imageUrl;
 
+  /// A speciality or service as a filter choice, and how many branches have
+  /// it. With several, tapping it lists those clinics.
+  final FilterChoice? choice;
+  final int branchCount;
+
   @override
   List<Object?> get props => [
     type,
@@ -127,8 +136,13 @@ class SearchResult extends Equatable {
     targetId,
     clinicId,
     departmentId,
+    choice,
+    branchCount,
   ];
 }
+
+/// One page of search results; [total] counts the matches of every page.
+typedef SearchPage = ({List<SearchResult> items, int total});
 
 /// C2 search filter.
 class SearchFilter extends Equatable {
@@ -143,10 +157,10 @@ class SearchFilter extends Equatable {
     this.discounts = false,
   });
 
-  final Set<String> specialties;
-  final Set<String> clinics;
-  final Set<String> services;
-  final Set<String> insurers;
+  final Set<FilterChoice> specialties;
+  final Set<FilterChoice> clinics;
+  final Set<FilterChoice> services;
+  final Set<FilterChoice> insurers;
 
   /// Insurance "الكل": every branch that accepts any insurance (the server
   /// takes `hasInsurance=true`, F4). Chosen companies replace it.
@@ -169,10 +183,10 @@ class SearchFilter extends Equatable {
   bool get isEmpty => count == 0;
 
   SearchFilter copyWith({
-    Set<String>? specialties,
-    Set<String>? clinics,
-    Set<String>? services,
-    Set<String>? insurers,
+    Set<FilterChoice>? specialties,
+    Set<FilterChoice>? clinics,
+    Set<FilterChoice>? services,
+    Set<FilterChoice>? insurers,
     bool? anyInsurance,
     DoctorGender? Function()? gender,
     bool? emergency,
@@ -210,8 +224,8 @@ class SearchFilterOptions {
     required this.insurers,
   });
 
-  final List<String> specialties;
-  final List<String> clinics;
-  final List<String> services;
-  final List<String> insurers;
+  final List<FilterChoice> specialties;
+  final List<FilterChoice> clinics;
+  final List<FilterChoice> services;
+  final List<FilterChoice> insurers;
 }

@@ -695,6 +695,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchResultsTypes => 'أطباء · عيادات · تخصصات · خدمات';
 
   @override
+  String searchInBranches(String count) {
+    return 'في $count فروع';
+  }
+
+  @override
   String get searchAllDoctors => 'كل الأطباء في هذا التخصص';
 
   @override

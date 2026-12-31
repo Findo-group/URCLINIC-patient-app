@@ -78,7 +78,7 @@ final _screens = <String, GoRouterWidgetBuilder>{
   // Opened directly (placeholder links): demo query "أسنان", or the
   // C1-Chips filter.
   AppRoutes.searchResults: (_, s) => s.uri.queryParameters['v'] == 'chips'
-      ? const SearchScreen(filter: _chipsFilter)
+      ? SearchScreen(filter: _chipsFilter)
       : const SearchScreen(query: _demoQuery),
   AppRoutes.searchFilter: (_, _) =>
       const SearchScreen(query: _demoQuery, openFilter: true),
@@ -173,9 +173,9 @@ String? _deptId(GoRouterState s) {
 }
 
 const _demoQuery = 'أسنان';
-const _chipsFilter = SearchFilter(
-  specialties: {'تقويم الأسنان'},
-  insurers: {'شركة تأمين تجريبية ١'},
+final _chipsFilter = SearchFilter(
+  specialties: {FilterChoice('تقويم الأسنان')},
+  insurers: {FilterChoice('شركة تأمين تجريبية ١')},
   gender: DoctorGender.female,
 );
 

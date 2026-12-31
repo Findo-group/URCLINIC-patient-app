@@ -256,6 +256,14 @@
   "searchNoResults": "No results",
   "searchResultsTitle": "Search results",
   "searchResultsTypes": "Doctors · Clinics · Specialities · Services",
+  "searchInBranches": "In {count} branches",
+  "@searchInBranches": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "searchAllDoctors": "All doctors in this speciality",
   "searchFilterButton": "Search filter",
   "searchDoctor": "Doctor",

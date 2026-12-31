@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/bloc/count_cubit.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text.dart';
@@ -15,7 +17,7 @@ Future<SearchFilter?> showSearchFilterSheet(
   BuildContext context, {
   required SearchFilter initial,
   required SearchFilterOptions options,
-  required int Function(SearchFilter) countFor,
+  required Future<int> Function(SearchFilter) countFor,
 }) {
   final key = GlobalKey<_SearchFilterBodyState>();
   return showAppSheet<SearchFilter>(
@@ -26,11 +28,9 @@ Future<SearchFilter?> showSearchFilterSheet(
       fontSize: 15,
       onTap: () => key.currentState?.clear(),
     ),
-    builder: (_) => _SearchFilterBody(
-      key: key,
-      initial: initial,
-      options: options,
-      countFor: countFor,
+    builder: (_) => BlocProvider(
+      create: (_) => CountCubit<SearchFilter>(countFor, initial),
+      child: _SearchFilterBody(key: key, initial: initial, options: options),
     ),
   );
 }
@@ -42,12 +42,10 @@ class _SearchFilterBody extends StatefulWidget {
     super.key,
     required this.initial,
     required this.options,
-    required this.countFor,
   });
 
   final SearchFilter initial;
   final SearchFilterOptions options;
-  final int Function(SearchFilter) countFor;
 
   @override
   State<_SearchFilterBody> createState() => _SearchFilterBodyState();
@@ -58,26 +56,29 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
   _Group? _open;
   String _query = '';
 
-  void clear() => setState(() => _draft = const SearchFilter());
+  void _change(SearchFilter draft) {
+    setState(() => _draft = draft);
+    context.read<CountCubit<SearchFilter>>().pick(draft);
+  }
 
-  Set<String> _selected(_Group g) => switch (g) {
+  void clear() => _change(const SearchFilter());
+
+  Set<FilterChoice> _selected(_Group g) => switch (g) {
     _Group.specialty => _draft.specialties,
     _Group.clinic => _draft.clinics,
     _Group.service => _draft.services,
     _Group.insurance => _draft.insurers,
   };
 
-  void _toggle(_Group g, String v, bool on) {
+  void _toggle(_Group g, FilterChoice v, bool on) {
     final set = {..._selected(g)};
     on ? set.add(v) : set.remove(v);
-    setState(() {
-      _draft = switch (g) {
-        _Group.specialty => _draft.copyWith(specialties: set),
-        _Group.clinic => _draft.copyWith(clinics: set),
-        _Group.service => _draft.copyWith(services: set),
-        // Choosing companies replaces "any insurance".
-        _Group.insurance => _draft.copyWith(insurers: set, anyInsurance: false),
-      };
+    _change(switch (g) {
+      _Group.specialty => _draft.copyWith(specialties: set),
+      _Group.clinic => _draft.copyWith(clinics: set),
+      _Group.service => _draft.copyWith(services: set),
+      // Choosing companies replaces "any insurance".
+      _Group.insurance => _draft.copyWith(insurers: set, anyInsurance: false),
     });
   }
 
@@ -87,25 +88,25 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
       : _selected(g).isEmpty;
 
   /// "الكل": clears the group; for insurance it asks for any company.
-  void _selectAll(_Group g) => setState(() {
-    _draft = switch (g) {
-      _Group.specialty => _draft.copyWith(specialties: const {}),
-      _Group.clinic => _draft.copyWith(clinics: const {}),
-      _Group.service => _draft.copyWith(services: const {}),
-      _Group.insurance => _draft.copyWith(
-        insurers: const {},
-        anyInsurance: true,
-      ),
-    };
+  void _selectAll(_Group g) => _change(switch (g) {
+    _Group.specialty => _draft.copyWith(specialties: const {}),
+    _Group.clinic => _draft.copyWith(clinics: const {}),
+    _Group.service => _draft.copyWith(services: const {}),
+    _Group.insurance => _draft.copyWith(insurers: const {}, anyInsurance: true),
   });
 
-  Widget _group(_Group g, String title, String hint, List<String> options) {
+  Widget _group(
+    _Group g,
+    String title,
+    String hint,
+    List<FilterChoice> options,
+  ) {
     final selected = _selected(g);
     // Selected options first, like the demo (C2-Selected).
     final shown = [
       ...options.where(selected.contains),
       ...options.where((o) => !selected.contains(o)),
-    ].where((o) => _query.isEmpty || o.contains(_query));
+    ].where((o) => _query.isEmpty || o.name.contains(_query));
     return AppAccordion(
       title: title,
       count:
@@ -133,7 +134,7 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
           ),
           for (final o in shown)
             AppCheckRow(
-              label: o,
+              label: o.name,
               checked: selected.contains(o),
               onChanged: (on) => _toggle(g, o, on),
             ),
@@ -147,11 +148,8 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
       label: label,
       selected: _draft.gender == g,
       background: AppColors.page,
-      onTap: () => setState(
-        () => _draft = _draft.copyWith(
-          gender: () => _draft.gender == g ? null : g,
-        ),
-      ),
+      onTap: () =>
+          _change(_draft.copyWith(gender: () => _draft.gender == g ? null : g)),
     ),
   );
 
@@ -226,20 +224,25 @@ class _SearchFilterBodyState extends State<_SearchFilterBody> {
                 _switch(
                   context.l10n.commonEmergency,
                   _draft.emergency,
-                  (v) => setState(() => _draft = _draft.copyWith(emergency: v)),
+                  (v) => _change(_draft.copyWith(emergency: v)),
                 ),
                 _switch(
                   context.l10n.commonDiscounts,
                   _draft.discounts,
-                  (v) => setState(() => _draft = _draft.copyWith(discounts: v)),
+                  (v) => _change(_draft.copyWith(discounts: v)),
                 ),
               ],
             ),
           ),
         ),
-        AppButton(
-          context.l10n.homeShowResults(context.digits(widget.countFor(_draft))),
-          onPressed: () => Navigator.pop(context, _draft),
+        BlocBuilder<CountCubit<SearchFilter>, CountState>(
+          builder: (context, c) => AppButton(
+            c.count == null
+                ? context.l10n.appointmentsShowResults
+                : context.l10n.homeShowResults(context.digits(c.count!)),
+            loading: c.counting,
+            onPressed: () => Navigator.pop(context, _draft),
+          ),
         ),
       ],
     );

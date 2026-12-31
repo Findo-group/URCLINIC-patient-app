@@ -259,6 +259,14 @@
   "searchNoResults": "ما في نتائج",
   "searchResultsTitle": "نتائج البحث",
   "searchResultsTypes": "أطباء · عيادات · تخصصات · خدمات",
+  "searchInBranches": "في {count} فروع",
+  "@searchInBranches": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "searchAllDoctors": "كل الأطباء في هذا التخصص",
   "searchFilterButton": "فلتر البحث",
   "searchDoctor": "طبيب",

@@ -1424,6 +1424,12 @@ abstract class AppLocalizations {
   /// **'أطباء · عيادات · تخصصات · خدمات'**
   String get searchResultsTypes;
 
+  /// No description provided for @searchInBranches.
+  ///
+  /// In ar, this message translates to:
+  /// **'في {count} فروع'**
+  String searchInBranches(String count);
+
   /// No description provided for @searchAllDoctors.
   ///
   /// In ar, this message translates to:
